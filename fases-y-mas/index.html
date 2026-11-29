@@ -1,0 +1,2533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuaderno Interactivo: Espacio de Fases, Poincaré y Dinámica Simpléctica</title>
+  <style>
+    :root {
+      --bg-page: #f4f3ef;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8f7f4;
+      --bg-dark: #090d16;
+      --border: #dcdad3;
+      --border-strong: #c4c1b7;
+      --text-main: #18181b;
+      --text-muted: #52525b;
+      --text-soft: #71717a;
+      --accent-blue: #1d4ed8;
+      --accent-blue-bg: #eff6ff;
+      --accent-blue-border: #bfdbfe;
+      --accent-violet: #6d28d9;
+      --accent-violet-bg: #f5f3ff;
+      --accent-violet-border: #ddd6fe;
+      --accent-emerald: #047857;
+      --accent-emerald-bg: #ecfdf5;
+      --accent-emerald-border: #a7f3d0;
+      --accent-amber: #b45309;
+      --accent-amber-bg: #fffbeb;
+      --accent-amber-border: #fde68a;
+      --accent-red: #dc2626;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", Times, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Cabecera superior y navegación por pestañas */
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-blue);
+      background: var(--accent-blue-bg);
+      border: 1px solid var(--accent-blue-border);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .tabs-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 8px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    .tab-btn.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Contenedor principal */
+    .main-container {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    @media (min-width: 1024px) {
+      body {
+        overflow: hidden;
+      }
+      .main-container {
+        overflow: hidden;
+      }
+    }
+
+    .tab-panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      padding: 9px 14px;
+      gap: 8px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Tarjetas y cajas conceptuales */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 13px;
+    }
+
+    .objective-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .objective-text {
+      flex: 1;
+      min-width: 280px;
+    }
+
+    .obj-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-right: 6px;
+      vertical-align: middle;
+    }
+
+    .obj-blue { background: var(--accent-blue-bg); color: var(--accent-blue); border: 1px solid var(--accent-blue-border); }
+    .obj-violet { background: var(--accent-violet-bg); color: var(--accent-violet); border: 1px solid var(--accent-violet-border); }
+    .obj-emerald { background: var(--accent-emerald-bg); color: var(--accent-emerald); border: 1px solid var(--accent-emerald-border); }
+    .obj-amber { background: var(--accent-amber-bg); color: var(--accent-amber); border: 1px solid var(--accent-amber-border); }
+
+    .obj-headline {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .concept-cols {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid #eceae3;
+      font-size: 11.4px;
+      color: var(--text-muted);
+      line-height: 1.42;
+    }
+
+    @media (min-width: 1024px) {
+      .concept-cols {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .concept-cols p strong {
+      color: var(--text-main);
+    }
+
+    .math-inline {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--bg-subtle);
+      border: 1px solid #e4e4e7;
+      padding: 0 4px;
+      border-radius: 4px;
+      color: var(--text-main);
+    }
+
+    .math-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--accent-blue-bg);
+      color: var(--accent-blue);
+      border: 1px solid var(--accent-blue-border);
+      padding: 5px 10px;
+      border-radius: 7px;
+      white-space: nowrap;
+      align-self: center;
+    }
+
+    /* Barra de controles */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      flex-shrink: 0;
+    }
+
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ctrl-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      margin-right: 2px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .btn:hover {
+      background: #eceae3;
+    }
+
+    .btn.active-dark {
+      background: #18181b;
+      color: #ffffff;
+      border-color: #18181b;
+      font-weight: 600;
+    }
+
+    .btn-blue {
+      background: var(--accent-blue);
+      color: #ffffff;
+      border-color: var(--accent-blue);
+      font-weight: 600;
+    }
+    .btn-blue:hover { background: #1e40af; }
+
+    .btn-violet {
+      background: var(--accent-violet);
+      color: #ffffff;
+      border-color: var(--accent-violet);
+      font-weight: 600;
+    }
+    .btn-violet:hover { background: #5b21b6; }
+
+    .btn-emerald {
+      background: var(--accent-emerald);
+      color: #ffffff;
+      border-color: var(--accent-emerald);
+      font-weight: 600;
+    }
+    .btn-emerald:hover { background: #065f46; }
+
+    .btn-soft-emerald {
+      background: var(--accent-emerald-bg);
+      color: var(--accent-emerald);
+      border-color: var(--accent-emerald-border);
+    }
+
+    .btn-soft-amber {
+      background: var(--accent-amber-bg);
+      color: var(--accent-amber);
+      border-color: var(--accent-amber-border);
+    }
+
+    .btn-soft-blue {
+      background: var(--accent-blue-bg);
+      color: var(--accent-blue);
+      border-color: var(--accent-blue-border);
+    }
+
+    .btn-red {
+      background: var(--accent-red);
+      color: #ffffff;
+      border-color: var(--accent-red);
+      font-weight: 600;
+    }
+
+    select.ctrl-select {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+
+    /* Grids de trabajo */
+    .grid-3-panel1 {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 1024px) {
+      .grid-3-panel1 {
+        grid-template-columns: 3fr 4fr 5fr;
+      }
+    }
+
+    .grid-poincare {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 1024px) {
+      .grid-poincare {
+        grid-template-columns: 4.2fr 4.8fr 3fr;
+      }
+    }
+
+    .grid-2-equal {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 1024px) {
+      .grid-2-equal {
+        grid-template-columns: 1.15fr 0.85fr;
+      }
+    }
+
+    .viz-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      min-height: 210px;
+    }
+
+    .viz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .viz-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-main);
+    }
+
+    .viz-hint {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 500;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fafafa;
+      overflow: hidden;
+    }
+
+    .canvas-wrap.dark-bg {
+      background: #090d16;
+      border-color: #1e293b;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .overlay-badge {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-main);
+      pointer-events: none;
+    }
+
+    .overlay-badge.bottom-bar {
+      left: 7px;
+      right: 7px;
+      bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .overlay-badge.top-left {
+      top: 7px;
+      left: 7px;
+    }
+
+    .overlay-badge.bottom-left {
+      bottom: 8px;
+      left: 8px;
+    }
+
+    .overlay-badge.bottom-right {
+      bottom: 8px;
+      right: 8px;
+    }
+
+    .overlay-badge.dark {
+      background: rgba(15, 23, 42, 0.88);
+      border-color: #334155;
+      color: #e2e8f0;
+    }
+
+    .viz-footer {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 5px;
+      line-height: 1.3;
+      flex-shrink: 0;
+    }
+
+    /* Bloques de texto matemático y explicaciones */
+    .theory-scroll {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .formula-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-main);
+      text-align: center;
+      line-height: 1.55;
+    }
+
+    .callout {
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 11.5px;
+      line-height: 1.45;
+    }
+
+    .callout-amber {
+      background: var(--accent-amber-bg);
+      border: 1px solid var(--accent-amber-border);
+      color: #451a03;
+    }
+
+    .callout-blue {
+      background: var(--accent-blue-bg);
+      border: 1px solid var(--accent-blue-border);
+      color: #172554;
+    }
+
+    .callout-emerald {
+      background: var(--accent-emerald-bg);
+      border: 1px solid var(--accent-emerald-border);
+      color: #022c22;
+    }
+
+    .callout-violet {
+      background: var(--accent-violet-bg);
+      border: 1px solid var(--accent-violet-border);
+      color: #2e1065;
+    }
+
+    .callout-neutral {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .callout h4 {
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .callout ul {
+      padding-left: 16px;
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Controles avanzados en Hénon */
+    .param-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .param-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .param-item-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-main);
+    }
+
+    .param-item-head strong {
+      color: var(--accent-blue);
+    }
+
+    /* Pestaña 5: Síntesis y diagrama de flujo */
+    .flow-diagram {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .flow-node {
+      flex: 1;
+      min-width: 155px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .flow-node strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .flow-node span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .flow-arrow {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text-soft);
+      font-size: 15px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .summary-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+    }
+
+    .summary-card h4 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+
+    .summary-card p {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .synthesis-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+    }
+
+    .synthesis-box h3 {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .synthesis-box p {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.54;
+      margin-bottom: 7px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABECERA Y NAVEGACIÓN -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">Sistemas Dinámicos</span>
+      <h1 class="brand-title">Del Cálculo Clásico a la Geometría del Espacio de Fases</h1>
+    </div>
+
+    <nav class="tabs-nav" aria-label="Módulos del cuaderno">
+      <button class="tab-btn active" data-tab="1">1. Espacio de Fases</button>
+      <button class="tab-btn" data-tab="2">2. Sección de Poincaré</button>
+      <button class="tab-btn" data-tab="3">3. Mapas 2D Simplécticos</button>
+      <button class="tab-btn" data-tab="4">4. Hénon Conservativo</button>
+      <button class="tab-btn" data-tab="5">5. Visión de Conjunto</button>
+    </nav>
+  </header>
+
+  <main class="main-container">
+
+    <!-- =================================================================== -->
+    <!-- PESTAÑA 1: EL ESPACIO DE FASES (EL CAMBIO DE PARADIGMA)             -->
+    <!-- =================================================================== -->
+    <section id="panel-1" class="tab-panel active">
+      <div class="card objective-banner">
+        <div class="objective-text">
+          <div class="obj-headline">
+            <span class="obj-badge obj-blue">Objetivo</span>
+            Pasar de calcular trayectorias temporales sueltas <em>x(t)</em> a leer el retrato geométrico global <em>(x, dx/dt)</em> de todos los estados posibles del sistema.
+          </div>
+          <div class="concept-cols">
+            <p>
+              <strong>El enfoque clásico vs. el enfoque geométrico:</strong> En la mecánica y el control clásicos estamos acostumbrados a resolver una ecuación diferencial para obtener funciones explícitas del tiempo, como <span class="math-inline">x(t)</span> y <span class="math-inline">v(t) = dx/dt</span>. Ese enfoque responde a una pregunta puntual: <em>«¿Dónde estará la partícula en el instante t = 4.2 s?»</em>. El <strong>espacio de fases</strong> (o espacio de estados) propone eliminar el tiempo como eje y representar el estado completo del sistema como un punto <span class="math-inline">z = (q, p)</span> o <span class="math-inline">(x, dx/dt)</span>.
+            </p>
+            <p>
+              <strong>Por qué hacen falta dos coordenadas y por qué las curvas no se cruzan:</strong> En mecánica newtoniana, conocer solo la posición <span class="math-inline">x(t₀)</span> no basta para predecir el movimiento: hace falta también la velocidad inicial <span class="math-inline">dx/dt(t₀)</span>. Toda EDO de segundo orden <span class="math-inline">d²x/dt² = f(x, dx/dt)</span> se reescribe como un campo vectorial autónomo en el plano: <span class="math-inline">dx/dt = v</span>, <span class="math-inline">dv/dt = f(x, v)</span>. Por el <strong>Teorema de Picard-Lindelöf</strong> (existencia y unicidad), por cada punto pasa una única trayectoria: <strong>dos curvas en el espacio de fases jamás pueden cruzarse</strong>.
+            </p>
+          </div>
+        </div>
+        <div id="m1-eq-badge" class="math-pill">θ'' + ω₀²·sin(θ) = 0</div>
+      </div>
+
+      <div class="card controls-bar">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Sistema:</span>
+          <button class="btn active-dark m1-sys-btn" data-sys="pendulum">Péndulo No Lineal</button>
+          <button class="btn m1-sys-btn" data-sys="harmonic">Oscilador Armónico</button>
+          <button class="btn m1-sys-btn" data-sys="damped">Amortiguado</button>
+
+          <div id="m1-zeta-wrap" class="ctrl-group hidden" style="margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--border);">
+            <span style="font-family: var(--font-mono); font-size: 11px;">ζ = <strong id="m1-zeta-val">0.15</strong></span>
+            <input type="range" id="m1-zeta" min="0.03" max="1.10" step="0.01" value="0.15" style="width: 85px;">
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <span class="ctrl-label">Regímenes:</span>
+          <button id="m1-preset-low" class="btn btn-soft-emerald">Libración (órbita cerrada)</button>
+          <button id="m1-preset-sep" class="btn btn-soft-amber">Cerca separatriz / silla</button>
+          <button id="m1-preset-rot" class="btn btn-soft-blue">Rotación (órbita abierta)</button>
+          <button id="m1-play" class="btn btn-blue">Pausar</button>
+          <button id="m1-clear" class="btn">Limpiar trazas</button>
+        </div>
+      </div>
+
+      <div class="grid-3-panel1">
+        <!-- 1. Sistema físico -->
+        <div class="viz-card">
+          <div class="viz-header">
+            <span class="viz-title">1. Sistema Físico</span>
+            <span id="m1-phys-tag" style="font-family: var(--font-mono); font-size: 10px; color: var(--text-soft);">Péndulo rígido</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="c1-physical"></canvas>
+            <div id="m1-phys-readout" class="overlay-badge bottom-bar">
+              <span>θ = 0.00 rad</span>
+              <span>ω = 0.00 rad/s</span>
+            </div>
+          </div>
+          <div class="viz-footer">
+            El vector naranja indica la velocidad instantánea tangencial.
+          </div>
+        </div>
+
+        <!-- 2. Gráficas temporales -->
+        <div class="viz-card">
+          <div class="viz-header">
+            <span class="viz-title">2. Enfoque Clásico: x(t), v(t)</span>
+            <div style="font-family: var(--font-mono); font-size: 10.5px; display: flex; gap: 8px;">
+              <span style="color: #1d4ed8; font-weight: 700;">— x(t)</span>
+              <span style="color: #c2410c; font-weight: 700;">— v(t)</span>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="c1-time"></canvas>
+          </div>
+          <div class="viz-footer">
+            Evolución en el tiempo para una única condición inicial; la línea vertical marca el instante actual.
+          </div>
+        </div>
+
+        <!-- 3. Plano de fases -->
+        <div class="viz-card">
+          <div class="viz-header">
+            <span class="viz-title">3. Retrato de Fase: Plano (x, v)</span>
+            <span class="viz-hint btn-soft-blue">Clic para lanzar (x₀, v₀)</span>
+          </div>
+          <div class="canvas-wrap" style="cursor: crosshair;">
+            <canvas id="c1-phase"></canvas>
+            <div id="m1-phase-readout" class="overlay-badge top-left">E = 0.00 J/kg</div>
+          </div>
+          <div id="m1-note" class="viz-footer">
+            Las líneas discontinuas son las <strong>separatrices</strong> que unen los puntos silla inestables en (±π, 0) (péndulo invertido).
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PESTAÑA 2: SECCIÓN DE POINCARÉ (FLUJO CONTINUO 3D -> MAPA 2D)       -->
+    <!-- =================================================================== -->
+    <section id="panel-2" class="tab-panel">
+      <div class="card objective-banner">
+        <div class="objective-text">
+          <div class="obj-headline">
+            <span class="obj-badge obj-violet">Objetivo</span>
+            Comprender cómo una trayectoria continua en 3 dimensiones se reduce exactamente a una función recursiva discreta en 2 dimensiones mediante un corte transversal.
+          </div>
+          <div class="concept-cols">
+            <p>
+              <strong>El salto a 3 dimensiones:</strong> Por el Teorema de Poincaré-Bendixson, en un plano autónomo 2D (como el péndulo libre) las trayectorias están tan restringidas por no poder cruzarse que nunca puede existir caos. Sin embargo, cuando añadimos un forzamiento externo periódico —como un motor de frecuencia <span class="math-inline">Ω</span> y periodo <span class="math-inline">T = 2π/Ω</span>—, la fase del forzamiento <span class="math-inline">φ = Ωt</span> actúa como una tercera coordenada cíclica en el espacio extendido <span class="math-inline">(x, v, φ)</span>.
+            </p>
+            <p>
+              <strong>El plano estroboscópico Σ y el mapa de primer retorno:</strong> En 3D las curvas se enrollan formando un ovillo difícil de interpretar. Henri Poincaré propuso colocar un plano transversal <span class="math-inline">Σ</span> (por ejemplo, encendiendo un flash cada periodo <span class="math-inline">T</span> cuando <span class="math-inline">φ = 0</span>) y anotar solo los puntos de impacto <span class="math-inline">P₀, P₁, P₂…</span> El flujo continuo 3D queda así reducido a un mapa discreto 2D: <span class="math-inline">P<sub>n+1</sub> = Π(P<sub>n</sub>)</span>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card controls-bar">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Régimen del Flujo 3D:</span>
+          <button class="btn active-dark m2-regime-btn" data-reg="periodic">1. Órbita Periódica (Resonancia 1:3)</button>
+          <button class="btn m2-regime-btn" data-reg="quasi">2. Órbita Cuasiperiódica (Frecuencias inconmensurables)</button>
+          <button class="btn m2-regime-btn" data-reg="chaotic">3. Régimen Caótico (Oscilador de Duffing forzado)</button>
+        </div>
+        <div class="ctrl-group">
+          <button id="m2-burst" class="btn btn-violet">+150 periodos T</button>
+          <button id="m2-reset" class="btn">Reiniciar traza</button>
+        </div>
+      </div>
+
+      <div class="grid-poincare">
+        <!-- Flujo continuo 3D -->
+        <div class="viz-card">
+          <div class="viz-header">
+            <span class="viz-title">1. Trayectoria Continua 3D (x, v, φ)</span>
+            <span style="font-size: 10.5px; color: var(--text-soft);">Arrastra para rotar</span>
+          </div>
+          <div class="canvas-wrap dark-bg" style="cursor: grab;">
+            <canvas id="c2-flow3d"></canvas>
+            <div class="overlay-badge dark bottom-left">Plano de corte Σ en φ = 0 (cada periodo T)</div>
+          </div>
+        </div>
+
+        <!-- Plano 2D de Poincaré -->
+        <div class="viz-card">
+          <div class="viz-header">
+            <span class="viz-title" style="color: var(--accent-violet);">2. Sección de Poincaré 2D: P<sub>n+1</sub> = Π(P<sub>n</sub>)</span>
+            <span id="m2-hit-counter" class="viz-hint" style="background: var(--accent-violet-bg); color: var(--accent-violet); border: 1px solid var(--accent-violet-border);">Impactos n = 0</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="c2-poincare2d"></canvas>
+            <div class="overlay-badge bottom-left">Ejes del plano Σ: (x(nT), v(nT))</div>
+          </div>
+        </div>
+
+        <!-- Diagnóstico en Σ -->
+        <div class="viz-card theory-scroll">
+          <span class="viz-title" style="color: var(--accent-violet);">Cómo leer el mapa 2D Σ</span>
+          <div id="m2-regime-note" class="callout callout-violet"></div>
+          <div class="callout callout-neutral">
+            <h4>Diccionario 3D → 2D</h4>
+            <ul>
+              <li><strong>Curva cerrada en 3D</strong> (periodo <span class="math-inline">k·T</span>) → <strong>k puntos aislados</strong> que se repiten cíclicamente en <span class="math-inline">Σ</span>.</li>
+              <li><strong>Toro 2D en 3D</strong> (dos frecuencias sin relación racional) → <strong>una curva cerrada suave</strong> rellenada punto a punto en <span class="math-inline">Σ</span>.</li>
+              <li><strong>Atractor extraño en 3D</strong> → <strong>una estructura fractal</strong> de hojas plegadas en <span class="math-inline">Σ</span>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PESTAÑA 3: MAPAS 2D CONSERVATIVOS Y GEOMETRÍA SIMPLÉCTICA           -->
+    <!-- =================================================================== -->
+    <section id="panel-3" class="tab-panel">
+      <div class="card controls-bar">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Mapa Estándar de Chirikov (Rotor Pateado):</span>
+          <span style="font-family: var(--font-mono); font-size: 11.5px;">Impulso K = <strong id="m3-k-val" style="color: var(--accent-blue);">0.85</strong></span>
+          <input type="range" id="m3-k-slider" min="0.00" max="2.40" step="0.05" value="0.85" style="width: 120px;">
+          <button class="btn m3-k-preset" data-k="0.25">K = 0.25 (Orden)</button>
+          <button class="btn active-dark m3-k-preset" data-k="0.85">K = 0.85 (Mixto)</button>
+          <button class="btn m3-k-preset" data-k="1.65">K = 1.65 (Caos global)</button>
+        </div>
+
+        <div class="ctrl-group">
+          <button id="m3-patch-step" class="btn btn-emerald">Deformar parche (det J = 1)</button>
+          <button id="m3-patch-reset" class="btn">Reiniciar parche</button>
+          <button id="m3-reseed" class="btn btn-blue">Repoblar órbitas</button>
+        </div>
+      </div>
+
+      <div class="grid-2-equal">
+        <div class="viz-card">
+          <div class="viz-header">
+            <span class="viz-title">Espacio de Fases Toroidal (θₙ, pₙ) ∈ [0, 2π)²</span>
+            <span class="viz-hint btn-soft-blue">Clic en el plano para lanzar nueva órbita</span>
+          </div>
+          <div class="canvas-wrap dark-bg" style="cursor: crosshair;">
+            <canvas id="c3-chirikov"></canvas>
+            <div id="m3-area-badge" class="overlay-badge dark bottom-left">
+              Parche verde: Paso n = 0 | Área = A₀ (det J = 1.000)
+            </div>
+          </div>
+        </div>
+
+        <div class="viz-card theory-scroll">
+          <div class="callout callout-emerald">
+            <span class="obj-badge obj-emerald">Objetivo</span>
+            <strong>Generalizar la recursión 1D (mapa logístico) al plano 2D y entender qué es una transformación simpléctica y por qué impone reglas geométricas estrictas.</strong>
+          </div>
+
+          <p style="font-size: 11.8px; color: var(--text-muted); line-height: 1.46;">
+            En el <strong>mapa logístico 1D</strong> (<span class="math-inline">x<sub>n+1</sub> = r·x<sub>n</sub>(1 − x<sub>n</sub>)</span>), una derivada <span class="math-inline">|f'(x)| &lt; 1</span> contrae segmentos hacia un punto fijo. Si queremos modelar directamente una sección de Poincaré de un sistema mecánico <strong>sin rozamiento</strong> mediante un mapa 2D <span class="math-inline">(q<sub>n+1</sub>, p<sub>n+1</sub>) = F(q<sub>n</sub>, p<sub>n</sub>)</span>, la física exige respetar la <strong>geometría simpléctica</strong>.
+          </p>
+
+          <div class="callout callout-amber">
+            <h4>¿Qué es la geometría simpléctica y por qué es tan útil?</h4>
+            <p>
+              En mecánica hamiltoniana, cada grado de libertad empareja una posición y su momento conjugado <span class="math-inline">(q, p)</span>. Una aplicación es <strong>simpléctica</strong> cuando conserva la forma diferencial <span class="math-inline">dq ∧ dp</span>; en dos dimensiones, esto equivale exactamente a <strong>conservar el área orientada</strong> de cualquier región:
+            </p>
+            <div class="formula-box" style="margin: 6px 0;">
+              det J(q<sub>n</sub>, p<sub>n</sub>) = det [ ∂(q<sub>n+1</sub>, p<sub>n+1</sub>) / ∂(q<sub>n</sub>, p<sub>n</sub>) ] = 1
+            </div>
+            <ul>
+              <li><strong>Cero disipación artificial:</strong> Un integrador numérico convencional puede inventarse fricción o ganancia de energía tras miles de ciclos; un mapa simpléctico mantiene fiel la física conservativa a largo plazo.</li>
+              <li><strong>Convivencia de orden y caos:</strong> Como el área no puede encogerse hacia un punto atractor, si el mapa estira una nube en una dirección, debe comprimirla en otra (pulsa <em>«Deformar parche»</em> para verlo).</li>
+            </ul>
+          </div>
+
+          <div class="callout callout-blue">
+            <h4>El Rotor Pateado y la ruptura de curvas invariantes (KAM)</h4>
+            <div style="font-family: var(--font-mono); font-size: 11px; margin: 4px 0;">
+              p<sub>n+1</sub> = p<sub>n</sub> + K·sin(θ<sub>n</sub>) (mód 2π) &nbsp;|&nbsp; θ<sub>n+1</sub> = θ<sub>n</sub> + p<sub>n+1</sub> (mód 2π)
+            </div>
+            <p>
+              Modela una barra giratoria sin fricción que recibe un golpe periódico de intensidad <span class="math-inline">K</span>. Para <span class="math-inline">K</span> bajo, sobreviven curvas cerradas onduladas (<strong>curvas KAM</strong>, teorema de Kolmogórov-Arnold-Moser) que actúan como muros que impiden que el momento <span class="math-inline">p</span> se dispare. Al superar <span class="math-inline">K<sub>c</sub> ≈ 0.9716</span>, la última barrera se rompe en islas resonantes y el caos invade todo el plano.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PESTAÑA 4: EL MAPA DE HÉNON (LABORATORIO INTERACTIVO COMPLETO)      -->
+    <!-- =================================================================== -->
+    <section id="panel-4" class="tab-panel">
+      <div class="card controls-bar">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Formulación:</span>
+          <button class="btn active-dark m4-form-btn" data-form="angular">1. Forma Angular (α) — Conservativa pura</button>
+          <button class="btn m4-form-btn" data-form="canonical">2. Forma Canónica (a, b) — Conservativa vs. Disipativa</button>
+        </div>
+
+        <div class="ctrl-group">
+          <button class="btn m4-preset" data-preset="kam">Anillos suaves</button>
+          <button class="btn m4-preset" data-preset="islands5">Cadena 5 islas</button>
+          <button class="btn m4-preset" data-preset="islands6">Cadena 6 islas</button>
+          <button class="btn m4-preset" data-preset="chaotic">Mar caótico</button>
+          <button class="btn btn-soft-amber m4-preset" data-preset="dissipative">Atractor disipativo</button>
+        </div>
+      </div>
+
+      <div class="grid-2-equal">
+        <div class="viz-card">
+          <div class="viz-header">
+            <span id="m4-canvas-title" class="viz-title">Mapa de Hénon Conservativo — Forma Angular (xₙ, yₙ)</span>
+            <div style="display: flex; gap: 5px;">
+              <button id="m4-reseed" class="btn btn-emerald" style="padding: 2px 8px; font-size: 10.5px;">Repoblar</button>
+              <button id="m4-clear" class="btn" style="padding: 2px 8px; font-size: 10.5px;">Limpiar</button>
+            </div>
+          </div>
+          <div class="canvas-wrap dark-bg" style="cursor: crosshair;">
+            <canvas id="c4-henon"></canvas>
+            <div id="m4-det-badge" class="overlay-badge dark bottom-left">
+              det J = 1.0000 (Simpléctico: conserva área)
+            </div>
+            <div class="overlay-badge dark bottom-right">
+              Clic: añadir órbita
+            </div>
+          </div>
+        </div>
+
+        <div class="viz-card theory-scroll">
+          <div class="callout callout-amber">
+            <span class="obj-badge obj-amber">Objetivo</span>
+            <strong>Explorar el mapa polinómico cuadrático más simple que reproduce la dinámica completa de una sección de Poincaré hamiltoniana.</strong>
+          </div>
+
+          <!-- Panel de parámetros interactivos -->
+          <div id="m4-params-angular" class="param-grid">
+            <div class="param-item">
+              <div class="param-item-head">
+                <span>Ángulo rotación α:</span>
+                <strong id="m4-alpha-val">1.22 rad (69.9°)</strong>
+              </div>
+              <input type="range" id="m4-alpha" min="0.15" max="2.95" step="0.01" value="1.22">
+            </div>
+            <div class="param-item">
+              <div class="param-item-head">
+                <span>Radio de siembra R:</span>
+                <strong id="m4-rad-val">0.85</strong>
+              </div>
+              <input type="range" id="m4-rad" min="0.20" max="1.25" step="0.02" value="0.85">
+            </div>
+            <div class="param-item">
+              <div class="param-item-head">
+                <span>Nº de órbitas:</span>
+                <strong id="m4-norb-val">32</strong>
+              </div>
+              <input type="range" id="m4-norb" min="4" max="60" step="2" value="32">
+            </div>
+            <div class="param-item">
+              <div class="param-item-head">
+                <span>Zoom encuadre:</span>
+                <strong id="m4-zoom-val">1.0×</strong>
+              </div>
+              <input type="range" id="m4-zoom" min="0.6" max="3.0" step="0.1" value="1.0">
+            </div>
+          </div>
+
+          <div id="m4-params-canonical" class="param-grid hidden">
+            <div class="param-item">
+              <div class="param-item-head">
+                <span>No linealidad a:</span>
+                <strong id="m4-a-val">0.42</strong>
+              </div>
+              <input type="range" id="m4-a" min="0.05" max="1.45" step="0.01" value="0.42">
+            </div>
+            <div class="param-item">
+              <div class="param-item-head">
+                <span>Jacobiano b (−det J):</span>
+                <strong id="m4-b-val">-1.00</strong>
+              </div>
+              <input type="range" id="m4-b" min="-1.00" max="0.50" step="0.02" value="-1.00">
+            </div>
+            <div class="param-item">
+              <div class="param-item-head">
+                <span>Nº de órbitas:</span>
+                <strong id="m4-norb2-val">30</strong>
+              </div>
+              <input type="range" id="m4-norb2" min="1" max="55" step="1" value="30">
+            </div>
+            <div class="param-item">
+              <div class="param-item-head">
+                <span>Zoom encuadre:</span>
+                <strong id="m4-zoom2-val">1.0×</strong>
+              </div>
+              <input type="range" id="m4-zoom2" min="0.6" max="3.0" step="0.1" value="1.0">
+            </div>
+          </div>
+
+          <div id="m4-formula-box" class="formula-box">
+            x<sub>n+1</sub> = x<sub>n</sub>·cos(α) − (y<sub>n</sub> − x<sub>n</sub>²)·sin(α)<br/>
+            y<sub>n+1</sub> = x<sub>n</sub>·sin(α) + (y<sub>n</sub> − x<sub>n</sub>²)·cos(α) &nbsp;|&nbsp; det J ≡ 1
+          </div>
+
+          <p style="font-size: 11.6px; color: var(--text-muted); line-height: 1.46;">
+            <strong>Por qué Hénon inventó este mapa (1969):</strong> En astrofísica, calcular la sección de Poincaré de estrellas orbitando una galaxia exigía integrar ecuaciones diferenciales durante horas. Michel Hénon demostró que basta componer una <em>cizalladura parabólica</em> (<span class="math-inline">y' = y − x²</span>, con jacobiano 1) seguida de una <em>rotación rígida</em> de ángulo <span class="math-inline">α</span> (también de jacobiano 1) para reproducir toda la geometría simpléctica: centros elípticos, cadenas de islas cuando <span class="math-inline">α ≈ 2π·p/q</span> (prueba <span class="math-inline">α ≈ 1.256 ≈ 2π/5</span> o <span class="math-inline">1.047 ≈ 2π/6</span>) y mar caótico exterior.
+          </p>
+
+          <p style="font-size: 11.6px; color: var(--text-muted); line-height: 1.46;">
+            <strong>De simpléctico a disipativo:</strong> En la <em>Forma Canónica</em> (<span class="math-inline">x<sub>n+1</sub> = 1 − a·x<sub>n</sub>² + y<sub>n</sub></span>, <span class="math-inline">y<sub>n+1</sub> = b·x<sub>n</sub></span>), el determinante jacobiano es <span class="math-inline">det J = −b</span>. Con <span class="math-inline">b = −1</span> se conserva el área; al subir <span class="math-inline">b</span> hacia <span class="math-inline">0.3</span> (<span class="math-inline">|det J| &lt; 1</span>), el área colapsa en cada paso y surge el célebre atractor extraño disipativo.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PESTAÑA 5: VISIÓN DE CONJUNTO Y SÍNTESIS                            -->
+    <!-- =================================================================== -->
+    <section id="panel-5" class="tab-panel" style="overflow-y: auto;">
+      <div class="card" style="flex-shrink: 0;">
+        <div class="obj-headline">
+          <span class="obj-badge" style="background: #e4e4e7; color: #18181b;">Objetivo</span>
+          Conectar las cuatro piezas anteriores en un hilo lógico único y entender cómo complementan al cálculo diferencial e integral clásico.
+        </div>
+      </div>
+
+      <!-- Esquema visual de conexión -->
+      <div class="flow-diagram">
+        <div class="flow-node">
+          <strong style="color: var(--accent-blue);">1. Espacio de Fases</strong>
+          <span>De x(t) al campo (x, v) sin cruces</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">
+          <strong style="color: var(--accent-violet);">2. Sección Poincaré</strong>
+          <span>Flujo continuo 3D → Mapa 2D Σ</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">
+          <strong style="color: var(--accent-emerald);">3. Mapas Simplécticos</strong>
+          <span>Recursión 2D con det J = 1</span>
+        </div>
+        <span class="flow-arrow">→</span>
+        <div class="flow-node">
+          <strong style="color: var(--accent-amber);">4. Hénon Conservativo</strong>
+          <span>Modelo polinómico mínimo</span>
+        </div>
+      </div>
+
+      <!-- Resumen de un párrafo por cada pestaña -->
+      <div class="summary-grid">
+        <div class="summary-card">
+          <h4 style="color: var(--accent-blue);">1. El Espacio de Fases</h4>
+          <p>
+            En lugar de integrar una ecuación diferencial para conocer una trayectoria aislada <span class="math-inline">x(t)</span> en función del tiempo, representamos cada estado instantáneo como un punto <span class="math-inline">(x, v)</span>. La ecuación se convierte en un campo vectorial autónomo cuyas trayectorias no pueden cruzarse por el Teorema de Picard-Lindelöf, revelando de golpe equilibrios estables (centros), inestables (puntos silla) y separatrices.
+          </p>
+        </div>
+
+        <div class="summary-card">
+          <h4 style="color: var(--accent-violet);">2. La Sección de Poincaré</h4>
+          <p>
+            Cuando un sistema incorpora una tercera dimensión —como un forzamiento periódico de periodo <span class="math-inline">T</span>—, ya puede aparecer el caos. Cortando la trayectoria continua 3D con un plano transversal <span class="math-inline">Σ</span> cada periodo <span class="math-inline">T</span>, transformamos el flujo continuo en una función recursiva discreta 2D <span class="math-inline">P<sub>n+1</sub> = Π(P<sub>n</sub>)</span> donde las órbitas periódicas dejan puntos fijos, las cuasiperiódicas dibujan curvas cerradas y el caos genera nubes fractales.
+          </p>
+        </div>
+
+        <div class="summary-card">
+          <h4 style="color: var(--accent-emerald);">3. Mapas 2D y Geometría Simpléctica</h4>
+          <p>
+            Al igual que el mapa logístico estudia iteraciones en 1D, los mapas conservativos 2D estudian aplicaciones recursivas del plano que preservan la estructura hamiltoniana de posición y momento. En 2D, ser simpléctico significa conservar exactamente el área orientada (<span class="math-inline">det J = 1</span>), lo que evita fricción numérica artificial y explica por qué las curvas invariantes KAM actúan como barreras frente al caos hasta que la perturbación supera un umbral crítico.
+          </p>
+        </div>
+
+        <div class="summary-card">
+          <h4 style="color: var(--accent-amber);">4. El Mapa de Hénon Conservativo</h4>
+          <p>
+            Condensa toda la riqueza de una sección de Poincaré conservativa en una transformación cuadrática elemental: una cizalladura parabólica seguida de una rotación de ángulo <span class="math-inline">α</span> (con <span class="math-inline">det J ≡ 1</span>). Permite explorar al instante el equilibrio entre estabilidad y caos sin integrar ecuaciones diferenciales pesadas, y contrastarlo con el caso disipativo (<span class="math-inline">|det J| &lt; 1</span>) en el que el área colapsa hacia un atractor extraño.
+          </p>
+        </div>
+      </div>
+
+      <!-- Síntesis integradora -->
+      <div class="synthesis-box">
+        <h3>Cómo encajan las piezas y por qué esta mirada complementa al cálculo clásico</h3>
+        <p>
+          El cálculo diferencial e integral clásico es insustituible cuando buscamos soluciones analíticas exactas, tasas de cambio locales o integrales primeras como la energía. Sin embargo, la inmensa mayoría de los sistemas reales en ingeniería —desde vibraciones no lineales y mecanismos articulados hasta dinámica orbital o control— no admiten una fórmula cerrada <span class="math-inline">x(t)</span>.
+        </p>
+        <p style="margin-bottom: 0;">
+          La teoría geométrica de sistemas dinámicos construye un puente ordenado para dominar esos problemas: primero pasa de <span class="math-inline">x(t)</span> al <strong>retrato de fase</strong> para ver todas las soluciones posibles a la vez; después reduce la dimensión de flujos 3D a <strong>mapas 2D mediante secciones de Poincaré</strong>; y finalmente analiza esos mapas respetando la <strong>geometría simpléctica</strong> (<span class="math-inline">det J = 1</span>) mediante modelos limpios como Chirikov o Hénon, permitiendo saber con rigor qué regiones del espacio de estados permanecerán confinadas de forma segura y cuáles derivarán hacia el caos.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      function boot() {
+        setupTabs();
+        initModule1();
+        initModule2();
+        initModule3();
+        initModule4();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot);
+      } else {
+        boot();
+      }
+
+      let activeTab = "1";
+
+      function fitCanvas(canvas) {
+        if (!canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        const w = rect.width > 10 ? rect.width : (canvas.parentElement ? canvas.parentElement.clientWidth : 400);
+        const h = rect.height > 10 ? rect.height : (canvas.parentElement ? canvas.parentElement.clientHeight : 300);
+        if (w <= 0 || h <= 0) return null;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.round(w * dpr);
+        const targetH = Math.round(h * dpr);
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function setupTabs() {
+        const tabBtns = document.querySelectorAll(".tab-btn");
+        const panels = document.querySelectorAll(".tab-panel");
+
+        tabBtns.forEach(btn => {
+          btn.addEventListener("click", () => {
+            activeTab = btn.dataset.tab;
+            tabBtns.forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+            panels.forEach(p => p.classList.toggle("active", p.id === "panel-" + activeTab));
+          });
+        });
+      }
+
+      // =========================================================================
+      // MÓDULO 1: ESPACIO DE FASES (VISTA TRIPLE SIMULTÁNEA)
+      // =========================================================================
+      function initModule1() {
+        const cPhys = document.getElementById("c1-physical");
+        const cTime = document.getElementById("c1-time");
+        const cPhase = document.getElementById("c1-phase");
+
+        const sysBtns = document.querySelectorAll(".m1-sys-btn");
+        const zetaWrap = document.getElementById("m1-zeta-wrap");
+        const zetaSlider = document.getElementById("m1-zeta");
+        const zetaVal = document.getElementById("m1-zeta-val");
+        const eqBadge = document.getElementById("m1-eq-badge");
+        const physTag = document.getElementById("m1-phys-tag");
+        const physReadout = document.getElementById("m1-phys-readout");
+        const phaseReadout = document.getElementById("m1-phase-readout");
+        const noteEl = document.getElementById("m1-note");
+
+        const btnLow = document.getElementById("m1-preset-low");
+        const btnSep = document.getElementById("m1-preset-sep");
+        const btnRot = document.getElementById("m1-preset-rot");
+        const btnPlay = document.getElementById("m1-play");
+        const btnClear = document.getElementById("m1-clear");
+
+        let sys = "pendulum";
+        let zeta = 0.15;
+        const omega0 = 1.65;
+        let playing = true;
+
+        let state = { x: 1.15, v: 0.0, t: 0 };
+        let trail = [];
+        let bgTrails = [];
+
+        function deriv(x, v) {
+          if (sys === "pendulum") {
+            return { dx: v, dv: -(omega0 * omega0) * Math.sin(x) };
+          } else if (sys === "harmonic") {
+            return { dx: v, dv: -(omega0 * omega0) * x };
+          } else {
+            return { dx: v, dv: -2 * zeta * omega0 * v - (omega0 * omega0) * x };
+          }
+        }
+
+        function energy(x, v) {
+          if (sys === "pendulum") {
+            return 0.5 * v * v + (omega0 * omega0) * (1 - Math.cos(x));
+          }
+          return 0.5 * v * v + 0.5 * (omega0 * omega0) * x * x;
+        }
+
+        function rk4(s, dt) {
+          const k1 = deriv(s.x, s.v);
+          const k2 = deriv(s.x + 0.5 * dt * k1.dx, s.v + 0.5 * dt * k1.dv);
+          const k3 = deriv(s.x + 0.5 * dt * k2.dx, s.v + 0.5 * dt * k2.dv);
+          const k4 = deriv(s.x + dt * k3.dx, s.v + dt * k3.dv);
+          return {
+            x: s.x + (dt / 6) * (k1.dx + 2 * k2.dx + 2 * k3.dx + k4.dx),
+            v: s.v + (dt / 6) * (k1.dv + 2 * k2.dv + 2 * k3.dv + k4.dv),
+            t: s.t + dt
+          };
+        }
+
+        function launch(x0, v0, saveOld = true) {
+          if (saveOld && trail.length > 15) {
+            bgTrails.push([...trail]);
+            if (bgTrails.length > 8) bgTrails.shift();
+          }
+          state = { x: x0, v: v0, t: 0 };
+          trail = [{ ...state }];
+        }
+
+        function setSystem(newSys) {
+          sys = newSys;
+          sysBtns.forEach(b => b.classList.toggle("active-dark", b.dataset.sys === sys));
+          bgTrails = [];
+
+          if (sys === "pendulum") {
+            zetaWrap.classList.add("hidden");
+            eqBadge.textContent = "θ'' + ω₀²·sin(θ) = 0";
+            physTag.textContent = "Péndulo rígido";
+            noteEl.innerHTML = "Las líneas discontinuas son las <strong>separatrices</strong> que unen los puntos silla inestables en (±π, 0) (péndulo invertido).";
+            launch(1.15, 0.0, false);
+          } else if (sys === "harmonic") {
+            zetaWrap.classList.add("hidden");
+            eqBadge.textContent = "x'' + ω₀²·x = 0";
+            physTag.textContent = "Masa-Muelle ideal";
+            noteEl.innerHTML = "Sistema conservativo lineal: cada nivel de energía E₀ forma una elipse cerrada concéntrica alrededor del <strong>centro</strong> (0, 0).";
+            launch(1.4, 0.0, false);
+          } else {
+            zetaWrap.classList.remove("hidden");
+            eqBadge.textContent = "x'' + 2ζω₀·x' + ω₀²·x = 0";
+            physTag.textContent = "Masa-Muelle amortiguado";
+            noteEl.innerHTML = "La fricción disipa energía (dE/dt ≤ 0): todas las trayectorias caen en espiral hacia el <strong>atractor puntual</strong> (0, 0).";
+            launch(1.8, 0.6, false);
+          }
+        }
+
+        sysBtns.forEach(b => b.addEventListener("click", () => setSystem(b.dataset.sys)));
+        zetaSlider.addEventListener("input", e => {
+          zeta = parseFloat(e.target.value);
+          zetaVal.textContent = zeta.toFixed(2);
+        });
+
+        btnLow.addEventListener("click", () => launch(sys === "pendulum" ? 0.75 : 0.8, 0.0));
+        btnSep.addEventListener("click", () => launch(sys === "pendulum" ? 0.0 : 1.5, sys === "pendulum" ? 2 * omega0 - 0.06 : 1.5));
+        btnRot.addEventListener("click", () => launch(sys === "pendulum" ? -Math.PI : 0.0, sys === "pendulum" ? 1.4 : 3.0));
+
+        btnPlay.addEventListener("click", () => {
+          playing = !playing;
+          btnPlay.textContent = playing ? "Pausar" : "Reanudar";
+        });
+        btnClear.addEventListener("click", () => {
+          bgTrails = [];
+          trail = [{ ...state }];
+        });
+
+        function getBounds() {
+          if (sys === "pendulum") return { xMin: -4.8, xMax: 4.8, vMin: -4.5, vMax: 4.5 };
+          return { xMin: -2.4, xMax: 2.4, vMin: -3.9, vMax: 3.9 };
+        }
+
+        cPhase.addEventListener("pointerdown", e => {
+          const rect = cPhase.getBoundingClientRect();
+          const b = getBounds();
+          const x0 = b.xMin + ((e.clientX - rect.left) / rect.width) * (b.xMax - b.xMin);
+          const v0 = b.vMax - ((e.clientY - rect.top) / rect.height) * (b.vMax - b.vMin);
+          launch(x0, v0, true);
+        });
+
+        function drawPhysical() {
+          const fit = fitCanvas(cPhys);
+          if (!fit) return;
+          const { ctx, w, h } = fit;
+          ctx.clearRect(0, 0, w, h);
+
+          if (sys === "pendulum") {
+            const cx = w * 0.5;
+            const cy = h * 0.44;
+            const L = Math.min(w, h) * 0.34;
+            const theta = state.x;
+
+            ctx.strokeStyle = "#e4e4e7";
+            ctx.setLineDash([3, 3]);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(cx, cy, L, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.strokeStyle = "#d4d4d8";
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx, cy + L + 14);
+            ctx.stroke();
+
+            const wrappedTheta = ((theta + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+            if (Math.abs(wrappedTheta) > 0.04) {
+              ctx.strokeStyle = "#1d4ed8";
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              const startA = Math.PI / 2;
+              const endA = Math.PI / 2 - wrappedTheta;
+              ctx.arc(cx, cy, 24, Math.min(startA, endA), Math.max(startA, endA));
+              ctx.stroke();
+            }
+
+            const bx = cx + L * Math.sin(theta);
+            const by = cy + L * Math.cos(theta);
+
+            ctx.strokeStyle = "#27272a";
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(bx, by);
+            ctx.stroke();
+
+            const tx = Math.cos(theta);
+            const ty = -Math.sin(theta);
+            const vxEnd = bx + tx * state.v * 14;
+            const vyEnd = by + ty * state.v * 14;
+
+            if (Math.abs(state.v) > 0.05) {
+              ctx.strokeStyle = "#c2410c";
+              ctx.fillStyle = "#c2410c";
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(bx, by);
+              ctx.lineTo(vxEnd, vyEnd);
+              ctx.stroke();
+
+              const ang = Math.atan2(vyEnd - by, vxEnd - bx);
+              ctx.beginPath();
+              ctx.moveTo(vxEnd, vyEnd);
+              ctx.lineTo(vxEnd - 6 * Math.cos(ang - 0.45), vyEnd - 6 * Math.sin(ang - 0.45));
+              ctx.lineTo(vxEnd - 6 * Math.cos(ang + 0.45), vyEnd - 6 * Math.sin(ang + 0.45));
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            ctx.fillStyle = "#52525b";
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#1d4ed8";
+            ctx.beginPath();
+            ctx.arc(bx, by, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            physReadout.innerHTML = `<span>θ = ${wrappedTheta.toFixed(2)} rad</span><span>ω = ${state.v.toFixed(2)} rad/s</span>`;
+          } else {
+            const wallX = 24;
+            const eqX = w * 0.52;
+            const cy = h * 0.46;
+            const scaleX = (w * 0.36) / 2.2;
+            const massX = Math.max(wallX + 26, Math.min(w - 24, eqX + state.x * scaleX));
+
+            ctx.strokeStyle = "#71717a";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(wallX, cy - 34);
+            ctx.lineTo(wallX, cy + 24);
+            ctx.lineTo(w - 14, cy + 24);
+            ctx.stroke();
+
+            ctx.strokeStyle = "#d4d4d8";
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(eqX, cy - 30);
+            ctx.lineTo(eqX, cy + 24);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const coils = 10;
+            const springStart = wallX;
+            const springEnd = massX - 15;
+            const span = springEnd - springStart;
+            ctx.strokeStyle = "#52525b";
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(springStart, cy);
+            for (let i = 1; i < coils; i++) {
+              const sx = springStart + (i / coils) * span;
+              const sy = cy + (i % 2 === 0 ? -7 : 7);
+              ctx.lineTo(sx, sy);
+            }
+            ctx.lineTo(springEnd, cy);
+            ctx.stroke();
+
+            ctx.fillStyle = "#1d4ed8";
+            ctx.fillRect(massX - 15, cy - 15, 30, 30);
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(massX - 15, cy - 15, 30, 30);
+
+            if (Math.abs(state.v) > 0.05) {
+              const vxEnd = massX + state.v * 14;
+              ctx.strokeStyle = "#c2410c";
+              ctx.fillStyle = "#c2410c";
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(massX, cy - 24);
+              ctx.lineTo(vxEnd, cy - 24);
+              ctx.stroke();
+
+              const dir = Math.sign(state.v);
+              ctx.beginPath();
+              ctx.moveTo(vxEnd, cy - 24);
+              ctx.lineTo(vxEnd - dir * 6, cy - 28);
+              ctx.lineTo(vxEnd - dir * 6, cy - 20);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            physReadout.innerHTML = `<span>x = ${state.x.toFixed(2)} m</span><span>v = ${state.v.toFixed(2)} m/s</span>`;
+          }
+        }
+
+        function drawTime() {
+          const fit = fitCanvas(cTime);
+          if (!fit) return;
+          const { ctx, w, h } = fit;
+          ctx.clearRect(0, 0, w, h);
+
+          const padL = 26, padR = 12, padT = 12, padB = 18;
+          const pw = w - padL - padR;
+          const ph = h - padT - padB;
+          const midY = padT + ph / 2;
+
+          ctx.strokeStyle = "#e4e4e7";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padL, midY); ctx.lineTo(padL + pw, midY);
+          ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph);
+          ctx.stroke();
+
+          ctx.fillStyle = "#71717a";
+          ctx.font = "10px monospace";
+          ctx.fillText("0", 12, midY + 3);
+          ctx.fillText("t", padL + pw - 8, midY + 12);
+
+          if (trail.length < 2) return;
+
+          const winT = 12;
+          const latestT = trail[trail.length - 1].t;
+          const startT = Math.max(0, latestT - winT);
+          const maxVal = 3.8;
+
+          const toX = t => padL + ((t - startT) / winT) * pw;
+          const toY = val => midY - (val / maxVal) * (ph * 0.45);
+
+          ctx.strokeStyle = "#1d4ed8";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          let started = false;
+          for (const p of trail) {
+            if (p.t < startT) continue;
+            const xv = sys === "pendulum" ? ((p.x + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI : p.x;
+            const cx = toX(p.t), cy = toY(xv);
+            if (!started) { ctx.moveTo(cx, cy); started = true; }
+            else ctx.lineTo(cx, cy);
+          }
+          ctx.stroke();
+
+          ctx.strokeStyle = "#c2410c";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          started = false;
+          for (const p of trail) {
+            if (p.t < startT) continue;
+            const cx = toX(p.t), cy = toY(p.v);
+            if (!started) { ctx.moveTo(cx, cy); started = true; }
+            else ctx.lineTo(cx, cy);
+          }
+          ctx.stroke();
+
+          const last = trail[trail.length - 1];
+          const lx = toX(last.t);
+          ctx.strokeStyle = "rgba(24, 24, 27, 0.25)";
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.moveTo(lx, padT);
+          ctx.lineTo(lx, padT + ph);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const xNow = sys === "pendulum" ? ((last.x + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI : last.x;
+          ctx.fillStyle = "#1d4ed8";
+          ctx.beginPath(); ctx.arc(lx, toY(xNow), 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#c2410c";
+          ctx.beginPath(); ctx.arc(lx, toY(last.v), 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        function drawPhase() {
+          const fit = fitCanvas(cPhase);
+          if (!fit) return;
+          const { ctx, w, h } = fit;
+          ctx.clearRect(0, 0, w, h);
+
+          const b = getBounds();
+          const toPx = x => ((x - b.xMin) / (b.xMax - b.xMin)) * w;
+          const toPy = v => ((b.vMax - v) / (b.vMax - b.vMin)) * h;
+
+          ctx.strokeStyle = "#f4f4f5";
+          ctx.lineWidth = 1;
+          for (let gx = Math.ceil(b.xMin); gx <= b.xMax; gx += 1) {
+            ctx.beginPath(); ctx.moveTo(toPx(gx), 0); ctx.lineTo(toPx(gx), h); ctx.stroke();
+          }
+          for (let gv = Math.ceil(b.vMin); gv <= b.vMax; gv += 1) {
+            ctx.beginPath(); ctx.moveTo(0, toPy(gv)); ctx.lineTo(w, toPy(gv)); ctx.stroke();
+          }
+
+          ctx.strokeStyle = "#d4d4d8";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, toPy(0)); ctx.lineTo(w, toPy(0));
+          ctx.moveTo(toPx(0), 0); ctx.lineTo(toPx(0), h);
+          ctx.stroke();
+
+          ctx.fillStyle = "#71717a";
+          ctx.font = "10px monospace";
+          ctx.fillText(sys === "pendulum" ? "θ" : "x", w - 14, toPy(0) - 5);
+          ctx.fillText(sys === "pendulum" ? "ω" : "v", toPx(0) + 6, 13);
+
+          const cols = 15, rows = 11;
+          ctx.strokeStyle = "rgba(113, 113, 122, 0.38)";
+          ctx.fillStyle = "rgba(113, 113, 122, 0.48)";
+          ctx.lineWidth = 1;
+          for (let i = 1; i < cols; i++) {
+            for (let j = 1; j < rows; j++) {
+              const gx = b.xMin + (i / cols) * (b.xMax - b.xMin);
+              const gv = b.vMin + (j / rows) * (b.vMax - b.vMin);
+              const d = deriv(gx, gv);
+              const vx = (d.dx / (b.xMax - b.xMin)) * w;
+              const vy = -(d.dv / (b.vMax - b.vMin)) * h;
+              const mag = Math.hypot(vx, vy);
+              if (mag < 1e-4) continue;
+              const len = Math.min(12, 4 + mag * 0.07);
+              const sx = toPx(gx), sy = toPy(gv);
+              const ex = sx + (vx / mag) * len, ey = sy + (vy / mag) * len;
+
+              ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+              const ang = Math.atan2(ey - sy, ex - sx);
+              ctx.beginPath();
+              ctx.moveTo(ex, ey);
+              ctx.lineTo(ex - 3 * Math.cos(ang - 0.5), ey - 3 * Math.sin(ang - 0.5));
+              ctx.lineTo(ex - 3 * Math.cos(ang + 0.5), ey - 3 * Math.sin(ang + 0.5));
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+
+          if (sys === "pendulum") {
+            ctx.strokeStyle = "rgba(217, 119, 6, 0.65)";
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.4;
+            [1, -1].forEach(sign => {
+              ctx.beginPath();
+              for (let px = 0; px <= w; px += 4) {
+                const xVal = b.xMin + (px / w) * (b.xMax - b.xMin);
+                const vVal = sign * 2 * omega0 * Math.cos(xVal / 2);
+                const py = toPy(vVal);
+                if (px === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+              }
+              ctx.stroke();
+            });
+            ctx.setLineDash([]);
+
+            [-Math.PI, Math.PI].forEach(sx => {
+              ctx.fillStyle = "#dc2626";
+              ctx.beginPath(); ctx.arc(toPx(sx), toPy(0), 4, 0, Math.PI * 2); ctx.fill();
+            });
+          }
+
+          ctx.fillStyle = "#047857";
+          ctx.beginPath(); ctx.arc(toPx(0), toPy(0), 4.5, 0, Math.PI * 2); ctx.fill();
+
+          bgTrails.forEach(tr => {
+            if (tr.length < 2) return;
+            ctx.strokeStyle = "rgba(29, 78, 216, 0.25)";
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            tr.forEach((p, i) => {
+              if (i === 0) ctx.moveTo(toPx(p.x), toPy(p.v));
+              else ctx.lineTo(toPx(p.x), toPy(p.v));
+            });
+            ctx.stroke();
+          });
+
+          if (trail.length >= 2) {
+            ctx.strokeStyle = "#1d4ed8";
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            trail.forEach((p, i) => {
+              if (i === 0) ctx.moveTo(toPx(p.x), toPy(p.v));
+              else ctx.lineTo(toPx(p.x), toPy(p.v));
+            });
+            ctx.stroke();
+          }
+
+          const curr = trail[trail.length - 1];
+          if (curr) {
+            ctx.fillStyle = "#dc2626";
+            ctx.beginPath();
+            ctx.arc(toPx(curr.x), toPy(curr.v), 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            phaseReadout.textContent = `E = ${energy(curr.x, curr.v).toFixed(2)} J/kg`;
+          }
+        }
+
+        let lastT = 0;
+        function loop(ts) {
+          if (!lastT) lastT = ts;
+          const dtFrame = Math.min(0.05, (ts - lastT) / 1000);
+          lastT = ts;
+
+          if (activeTab === "1") {
+            if (playing) {
+              const steps = 4;
+              const dt = dtFrame / steps;
+              for (let i = 0; i < steps; i++) {
+                state = rk4(state, dt);
+                if (sys === "pendulum" && Math.abs(state.x) > Math.PI * 1.52) {
+                  state.x = ((state.x + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+                  trail = [{ ...state }];
+                }
+              }
+              trail.push({ ...state });
+              if (trail.length > 600) trail.shift();
+            }
+            drawPhysical();
+            drawTime();
+            drawPhase();
+          }
+          requestAnimationFrame(loop);
+        }
+
+        setSystem("pendulum");
+        requestAnimationFrame(loop);
+      }
+
+      // =========================================================================
+      // MÓDULO 2: SECCIÓN DE POINCARÉ (FLUJO CONTINUO 3D -> MAPA DISCRETO 2D)
+      // =========================================================================
+      function initModule2() {
+        const c3D = document.getElementById("c2-flow3d");
+        const c2D = document.getElementById("c2-poincare2d");
+        const btns = document.querySelectorAll(".m2-regime-btn");
+        const btnBurst = document.getElementById("m2-burst");
+        const btnReset = document.getElementById("m2-reset");
+        const counterEl = document.getElementById("m2-hit-counter");
+        const noteEl = document.getElementById("m2-regime-note");
+
+        let regime = "periodic";
+        let yaw = 0.58, pitch = 0.36;
+        let dragging = false, lastMouse = { x: 0, y: 0 };
+
+        // Estado continuo (x, v, phi)
+        let state = { x: 0.8, v: 0.0, phi: 0.0 };
+        let trail3D = [];
+        let hits = [];
+        let periodCount = 0;
+
+        // Ecuación de Duffing forzada: x'' + delta*x' - x + x^3 = gamma*cos(phi), phi' = omega
+        function getParams() {
+          if (regime === "periodic") {
+            // Subarmónico de periodo 3T -> exactamente 3 puntos fijos cíclicos en Sigma
+            return { delta: 0.15, gamma: 0.28, omega: 1.2, mode: "analytic3" };
+          } else if (regime === "quasi") {
+            // Flujo sobre toro con razones de frecuencia irracionales -> curva cerrada en Sigma
+            return { mode: "torus" };
+          } else {
+            // Régimen caótico clásico de Duffing -> atractor fractal en Sigma
+            return { delta: 0.25, gamma: 0.40, omega: 1.0, mode: "duffing" };
+          }
+        }
+
+        function resetSimulation() {
+          trail3D = [];
+          hits = [];
+          periodCount = 0;
+          if (regime === "periodic") {
+            state = { x: 0.9, v: 0.0, phi: 0.0 };
+          } else if (regime === "quasi") {
+            state = { x: 0.85, v: 0.0, phi: 0.0 };
+          } else {
+            state = { x: 0.2, v: 0.1, phi: 0.0 };
+            // Precalentar transitorio inicial
+            for (let i = 0; i < 600; i++) advanceStep(0.02, false);
+            trail3D = [];
+            hits = [];
+            periodCount = 0;
+          }
+          recordHit();
+        }
+
+        function recordHit() {
+          hits.push({ x: state.x, v: state.v, n: periodCount });
+          if (hits.length > 1400) hits.shift();
+          counterEl.textContent = `Impactos n = ${periodCount}`;
+        }
+
+        function advanceStep(dt, record = true) {
+          const p = getParams();
+          const twoPi = Math.PI * 2;
+          const prevPhi = state.phi;
+
+          if (p.mode === "analytic3") {
+            // Trayectoria periódica exacta en 3D con periodo 3T
+            const omega = 1.0;
+            state.phi += omega * dt;
+            const th = state.phi / 3;
+            state.x = 0.82 * Math.cos(th) + 0.28 * Math.cos(2 * th + 0.4);
+            state.v = -0.82 * Math.sin(th) - 0.56 * Math.sin(2 * th + 0.4);
+          } else if (p.mode === "torus") {
+            // Flujo cuasiperiódico con relación áurea sqrt(2)-1
+            const omega = 1.0;
+            const ratio = Math.SQRT2 - 1;
+            state.phi += omega * dt;
+            const th1 = state.phi * ratio + 0.3;
+            const r = 0.78 + 0.16 * Math.cos(state.phi);
+            state.x = r * Math.cos(th1);
+            state.v = r * Math.sin(th1);
+          } else {
+            // Integración RK4 de Duffing forzado: x'' + delta*x' - x + x^3 = gamma*cos(phi)
+            const f = (x, v, phi) => ({
+              dx: v,
+              dv: -p.delta * v + x - x * x * x + p.gamma * Math.cos(phi)
+            });
+            const k1 = f(state.x, state.v, state.phi);
+            const k2 = f(state.x + 0.5 * dt * k1.dx, state.v + 0.5 * dt * k1.dv, state.phi + 0.5 * dt * p.omega);
+            const k3 = f(state.x + 0.5 * dt * k2.dx, state.v + 0.5 * dt * k2.dv, state.phi + 0.5 * dt * p.omega);
+            const k4 = f(state.x + dt * k3.dx, state.v + dt * k3.dv, state.phi + dt * p.omega);
+
+            state.x += (dt / 6) * (k1.dx + 2 * k2.dx + 2 * k3.dx + k4.dx);
+            state.v += (dt / 6) * (k1.dv + 2 * k2.dv + 2 * k3.dv + k4.dv);
+            state.phi += p.omega * dt;
+          }
+
+          if (record) {
+            trail3D.push({ x: state.x, v: state.v, phi: state.phi % twoPi });
+            if (trail3D.length > 360) trail3D.shift();
+          }
+
+          if (Math.floor(state.phi / twoPi) > Math.floor(prevPhi / twoPi)) {
+            periodCount++;
+            if (record) recordHit();
+          }
+        }
+
+        function setRegime(newReg) {
+          regime = newReg;
+          btns.forEach(b => b.classList.toggle("active-dark", b.dataset.reg === regime));
+
+          if (regime === "periodic") {
+            noteEl.innerHTML = "<strong>Órbita periódica (subarmónico 3T):</strong> La curva continua 3D da tres vueltas antes de cerrarse sobre sí misma. Por eso en el plano Σ solo aparecen <strong>3 puntos fijos</strong> que van saltando P₀ → P₁ → P₂ → P₀.";
+          } else if (regime === "quasi") {
+            noteEl.innerHTML = "<strong>Órbita cuasiperiódica:</strong> La relación entre la frecuencia propia y la del forzamiento es irracional. La trayectoria nunca repite exactamente el mismo punto y va rellenando una <strong>curva cerrada suave</strong> en Σ.";
+          } else {
+            noteEl.innerHTML = "<strong>Régimen caótico (Duffing forzado):</strong> En 3D la trayectoria parece un ovillo enredado, pero al cortarla cada periodo T en Σ emerge una <strong>estructura fractal</strong> ordenada de láminas estiradas y plegadas.";
+          }
+          resetSimulation();
+        }
+
+        btns.forEach(b => b.addEventListener("click", () => setRegime(b.dataset.reg)));
+        btnReset.addEventListener("click", resetSimulation);
+        btnBurst.addEventListener("click", () => {
+          for (let i = 0; i < 150 * 60; i++) {
+            advanceStep((Math.PI * 2) / 60, true);
+          }
+        });
+
+        c3D.addEventListener("pointerdown", e => {
+          dragging = true;
+          lastMouse = { x: e.clientX, y: e.clientY };
+        });
+        window.addEventListener("pointerup", () => { dragging = false; });
+        window.addEventListener("pointermove", e => {
+          if (!dragging) return;
+          yaw += (e.clientX - lastMouse.x) * 0.008;
+          pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - lastMouse.y) * 0.008));
+          lastMouse = { x: e.clientX, y: e.clientY };
+        });
+
+        function proj3D(x, y, z, w, h) {
+          const x1 = x * Math.cos(yaw) - y * Math.sin(yaw);
+          const y1 = x * Math.sin(yaw) + y * Math.cos(yaw);
+          const y2 = y1 * Math.cos(pitch) - z * Math.sin(pitch);
+          const z2 = y1 * Math.sin(pitch) + z * Math.cos(pitch);
+          const scale = 230 / (4.8 + y2);
+          return { px: w / 2 + x1 * scale, py: h / 2 - z2 * scale };
+        }
+
+        function embed3D(x, v, phi) {
+          // Coordenadas cilíndricas extendidas alrededor de un toro de radio mayor R
+          const R = 1.45;
+          const rScale = 0.52;
+          const rad = R + x * rScale;
+          return {
+            X: rad * Math.cos(phi),
+            Y: rad * Math.sin(phi),
+            Z: v * rScale
+          };
+        }
+
+        function drawFlow3D() {
+          const fit = fitCanvas(c3D);
+          if (!fit) return;
+          const { ctx, w, h } = fit;
+          ctx.clearRect(0, 0, w, h);
+
+          // Anillo guía del espacio extendido
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let i = 0; i <= 64; i++) {
+            const ph = (i / 64) * Math.PI * 2;
+            const p = proj3D(1.45 * Math.cos(ph), 1.45 * Math.sin(ph), 0, w, h);
+            if (i === 0) ctx.moveTo(p.px, p.py);
+            else ctx.lineTo(p.px, p.py);
+          }
+          ctx.stroke();
+
+          // Plano estroboscópico Sigma en phi = 0
+          const c1 = proj3D(0.55, 0, -0.95, w, h);
+          const c2 = proj3D(2.35, 0, -0.95, w, h);
+          const c3 = proj3D(2.35, 0, 0.95, w, h);
+          const c4 = proj3D(0.55, 0, 0.95, w, h);
+
+          ctx.fillStyle = "rgba(139, 92, 246, 0.24)";
+          ctx.strokeStyle = "rgba(167, 139, 250, 0.9)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(c1.px, c1.py); ctx.lineTo(c2.px, c2.py);
+          ctx.lineTo(c3.px, c3.py); ctx.lineTo(c4.px, c4.py);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Trayectoria continua 3D
+          if (trail3D.length > 1) {
+            ctx.strokeStyle = "rgba(56, 189, 248, 0.85)";
+            ctx.lineWidth = 1.7;
+            ctx.beginPath();
+            trail3D.forEach((pt, idx) => {
+              const e = embed3D(pt.x, pt.v, pt.phi);
+              const p = proj3D(e.X, e.Y, e.Z, w, h);
+              if (idx === 0) ctx.moveTo(p.px, p.py);
+              else ctx.lineTo(p.px, p.py);
+            });
+            ctx.stroke();
+          }
+
+          // Puntos de impacto recientes sobre el plano Sigma
+          hits.slice(-40).forEach(hit => {
+            const e = embed3D(hit.x, hit.v, 0);
+            const p = proj3D(e.X, e.Y, e.Z, w, h);
+            ctx.fillStyle = "#f59e0b";
+            ctx.beginPath();
+            ctx.arc(p.px, p.py, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // Partícula instantánea en 3D
+          const currE = embed3D(state.x, state.v, state.phi % (Math.PI * 2));
+          const pCurr = proj3D(currE.X, currE.Y, currE.Z, w, h);
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(pCurr.px, pCurr.py, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        function drawPoincare2D() {
+          const fit = fitCanvas(c2D);
+          if (!fit) return;
+          const { ctx, w, h } = fit;
+          ctx.clearRect(0, 0, w, h);
+
+          const xRange = 1.65;
+          const vRange = 1.45;
+          const toPx = x => ((x + xRange) / (2 * xRange)) * w;
+          const toPy = v => ((vRange - v) / (2 * vRange)) * h;
+
+          ctx.strokeStyle = "#f4f4f5";
+          ctx.lineWidth = 1;
+          for (let gx = -1.5; gx <= 1.5; gx += 0.5) {
+            ctx.beginPath(); ctx.moveTo(toPx(gx), 0); ctx.lineTo(toPx(gx), h); ctx.stroke();
+          }
+          for (let gv = -1.0; gv <= 1.0; gv += 0.5) {
+            ctx.beginPath(); ctx.moveTo(0, toPy(gv)); ctx.lineTo(w, toPy(gv)); ctx.stroke();
+          }
+
+          ctx.strokeStyle = "#d4d4d8";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(0, toPy(0)); ctx.lineTo(w, toPy(0));
+          ctx.moveTo(toPx(0), 0); ctx.lineTo(toPx(0), h);
+          ctx.stroke();
+
+          ctx.fillStyle = "#71717a";
+          ctx.font = "10px monospace";
+          ctx.fillText("x(nT)", w - 34, toPy(0) - 5);
+          ctx.fillText("v(nT)", toPx(0) + 6, 13);
+
+          // Dibujar impactos P_n en Sigma
+          hits.forEach((pt, idx) => {
+            const px = toPx(pt.x);
+            const py = toPy(pt.v);
+            const isLast = idx === hits.length - 1;
+
+            if (regime === "periodic") {
+              ctx.fillStyle = isLast ? "#dc2626" : "#6d28d9";
+              ctx.beginPath();
+              ctx.arc(px, py, isLast ? 6.5 : 4.8, 0, Math.PI * 2);
+              ctx.fill();
+              if (idx < 3) {
+                ctx.fillStyle = "#18181b";
+                ctx.font = "10px monospace";
+                ctx.fillText("P" + idx, px + 7, py - 4);
+              }
+            } else {
+              ctx.fillStyle = isLast ? "#dc2626" : "#6d28d9";
+              if (isLast) {
+                ctx.beginPath();
+                ctx.arc(px, py, 4.8, 0, Math.PI * 2);
+                ctx.fill();
+              } else {
+                ctx.fillRect(px - 1.1, py - 1.1, 2.2, 2.2);
+              }
+            }
+          });
+        }
+
+        function loop() {
+          if (activeTab === "2") {
+            for (let s = 0; s < 3; s++) {
+              advanceStep(0.032, true);
+            }
+            drawFlow3D();
+            drawPoincare2D();
+          }
+          requestAnimationFrame(loop);
+        }
+
+        setRegime("periodic");
+        requestAnimationFrame(loop);
+      }
+
+      // =========================================================================
+      // MÓDULO 3: MAPAS 2D CONSERVATIVOS (CHIRIKOV + CONSERVACIÓN DE ÁREA)
+      // =========================================================================
+      function initModule3() {
+        const canvas = document.getElementById("c3-chirikov");
+        const kSlider = document.getElementById("m3-k-slider");
+        const kVal = document.getElementById("m3-k-val");
+        const kPresets = document.querySelectorAll(".m3-k-preset");
+        const btnPatchStep = document.getElementById("m3-patch-step");
+        const btnPatchReset = document.getElementById("m3-patch-reset");
+        const btnReseed = document.getElementById("m3-reseed");
+        const areaBadge = document.getElementById("m3-area-badge");
+
+        let K = 0.85;
+        let orbits = [];
+        const palette = ["#38bdf8", "#fbbf24", "#f472b6", "#a78bfa", "#fb923c", "#2dd4bf", "#e879f9", "#60a5fa"];
+
+        // Parche de condiciones iniciales para demostrar det J = 1
+        let patchPts = [];
+        let patchStep = 0;
+
+        function buildInitialPatch() {
+          patchPts = [];
+          patchStep = 0;
+          const thC = 3.14;
+          const pC = 2.15;
+          const half = 0.14;
+          const perSide = 35;
+          // Perímetro de un cuadrado pequeño en [0, 2pi)^2
+          for (let i = 0; i <= perSide; i++) {
+            const t = -half + (2 * half * i) / perSide;
+            patchPts.push({ th: thC + t, p: pC - half });
+          }
+          for (let i = 0; i <= perSide; i++) {
+            const t = -half + (2 * half * i) / perSide;
+            patchPts.push({ th: thC + half, p: pC + t });
+          }
+          for (let i = 0; i <= perSide; i++) {
+            const t = half - (2 * half * i) / perSide;
+            patchPts.push({ th: thC + t, p: pC + half });
+          }
+          for (let i = 0; i <= perSide; i++) {
+            const t = half - (2 * half * i) / perSide;
+            patchPts.push({ th: thC - half, p: pC + t });
+          }
+          updateAreaBadge();
+        }
+
+        function stepPatch() {
+          const twoPi = Math.PI * 2;
+          patchPts = patchPts.map(pt => {
+            const pNext = pt.p + K * Math.sin(pt.th);
+            const thNext = pt.th + pNext;
+            return { th: thNext, p: pNext };
+          });
+          patchStep++;
+          updateAreaBadge();
+        }
+
+        function updateAreaBadge() {
+          areaBadge.textContent = `Parche verde: Paso n = ${patchStep} | Área = A₀ (det J = 1.000)`;
+        }
+
+        function computeOrbit(th0, p0, nIter = 850) {
+          const twoPi = Math.PI * 2;
+          const pts = [];
+          let th = ((th0 % twoPi) + twoPi) % twoPi;
+          let p = ((p0 % twoPi) + twoPi) % twoPi;
+          for (let i = 0; i < nIter; i++) {
+            pts.push({ th, p });
+            p = (((p + K * Math.sin(th)) % twoPi) + twoPi) % twoPi;
+            th = (((th + p) % twoPi) + twoPi) % twoPi;
+          }
+          return pts;
+        }
+
+        function seedOrbits() {
+          orbits = [];
+          const twoPi = Math.PI * 2;
+          for (let i = 0; i < 36; i++) {
+            const th0 = (i % 6) * (twoPi / 6) + 0.14;
+            const p0 = (Math.floor(i / 6) + 0.5) * (twoPi / 6);
+            orbits.push({
+              th0, p0,
+              color: palette[i % palette.length],
+              pts: computeOrbit(th0, p0, 820)
+            });
+          }
+        }
+
+        function setK(newK) {
+          K = newK;
+          kSlider.value = K;
+          kVal.textContent = K.toFixed(2);
+          kPresets.forEach(b => b.classList.toggle("active-dark", Math.abs(parseFloat(b.dataset.k) - K) < 0.02));
+          orbits.forEach(o => { o.pts = computeOrbit(o.th0, o.p0, 820); });
+          buildInitialPatch();
+        }
+
+        kSlider.addEventListener("input", e => setK(parseFloat(e.target.value)));
+        kPresets.forEach(b => b.addEventListener("click", () => setK(parseFloat(b.dataset.k))));
+        btnPatchStep.addEventListener("click", stepPatch);
+        btnPatchReset.addEventListener("click", buildInitialPatch);
+        btnReseed.addEventListener("click", seedOrbits);
+
+        canvas.addEventListener("pointerdown", e => {
+          const rect = canvas.getBoundingClientRect();
+          const size = Math.min(rect.width, rect.height) - 26;
+          const ox = (rect.width - size) / 2;
+          const oy = (rect.height - size) / 2;
+          const nx = (e.clientX - rect.left - ox) / size;
+          const ny = 1 - (e.clientY - rect.top - oy) / size;
+          if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+
+          const twoPi = Math.PI * 2;
+          const th0 = nx * twoPi;
+          const p0 = ny * twoPi;
+          orbits.push({
+            th0, p0,
+            color: palette[orbits.length % palette.length],
+            pts: computeOrbit(th0, p0, 1200)
+          });
+        });
+
+        function draw() {
+          if (activeTab === "3") {
+            const fit = fitCanvas(canvas);
+            if (fit) {
+              const { ctx, w, h } = fit;
+              ctx.clearRect(0, 0, w, h);
+
+              const size = Math.min(w, h) - 26;
+              const ox = (w - size) / 2;
+              const oy = (h - size) / 2;
+              const twoPi = Math.PI * 2;
+
+              ctx.strokeStyle = "#334155";
+              ctx.lineWidth = 1.5;
+              ctx.strokeRect(ox, oy, size, size);
+
+              // Órbitas del mapa de Chirikov
+              orbits.forEach(orb => {
+                ctx.fillStyle = orb.color;
+                for (let i = 0; i < orb.pts.length; i++) {
+                  const pt = orb.pts[i];
+                  const px = ox + (pt.th / twoPi) * size;
+                  const py = oy + (1 - pt.p / twoPi) * size;
+                  ctx.fillRect(px, py, 1.85, 1.85);
+                }
+              });
+
+              // Dibujar el parche verde (sin envolver coordenadas para evitar saltos de línea, recortado al cuadro)
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(ox, oy, size, size);
+              ctx.clip();
+
+              if (patchPts.length > 2) {
+                // Dibujar en varias copias periódicas por si cruza bordes del toro
+                [-twoPi, 0, twoPi].forEach(shiftTh => {
+                  [-twoPi, 0, twoPi].forEach(shiftP => {
+                    ctx.fillStyle = "rgba(16, 185, 129, 0.35)";
+                    ctx.strokeStyle = "#10b981";
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    patchPts.forEach((pt, idx) => {
+                      const px = ox + ((pt.th + shiftTh) / twoPi) * size;
+                      const py = oy + (1 - (pt.p + shiftP) / twoPi) * size;
+                      if (idx === 0) ctx.moveTo(px, py);
+                      else ctx.lineTo(px, py);
+                    });
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                  });
+                });
+              }
+              ctx.restore();
+
+              ctx.fillStyle = "#94a3b8";
+              ctx.font = "10px monospace";
+              ctx.fillText("θ = 0", ox, oy + size + 12);
+              ctx.fillText("θ = 2π", ox + size - 34, oy + size + 12);
+              ctx.fillText("p = 2π", ox - 38, oy + 10);
+            }
+          }
+          requestAnimationFrame(draw);
+        }
+
+        seedOrbits();
+        buildInitialPatch();
+        requestAnimationFrame(draw);
+      }
+
+      // =========================================================================
+      // MÓDULO 4: MAPA DE HÉNON CONSERVATIVO (LABORATORIO MULTI-PARÁMETRO)
+      // =========================================================================
+      function initModule4() {
+        const canvas = document.getElementById("c4-henon");
+        const formBtns = document.querySelectorAll(".m4-form-btn");
+        const presetBtns = document.querySelectorAll(".m4-preset");
+        const btnReseed = document.getElementById("m4-reseed");
+        const btnClear = document.getElementById("m4-clear");
+        const titleEl = document.getElementById("m4-canvas-title");
+        const detBadge = document.getElementById("m4-det-badge");
+        const formulaBox = document.getElementById("m4-formula-box");
+
+        const panelAngular = document.getElementById("m4-params-angular");
+        const panelCanonical = document.getElementById("m4-params-canonical");
+
+        // Controles forma angular
+        const alphaSlider = document.getElementById("m4-alpha");
+        const alphaVal = document.getElementById("m4-alpha-val");
+        const radSlider = document.getElementById("m4-rad");
+        const radVal = document.getElementById("m4-rad-val");
+        const norbSlider = document.getElementById("m4-norb");
+        const norbVal = document.getElementById("m4-norb-val");
+        const zoomSlider = document.getElementById("m4-zoom");
+        const zoomVal = document.getElementById("m4-zoom-val");
+
+        // Controles forma canónica
+        const aSlider = document.getElementById("m4-a");
+        const aVal = document.getElementById("m4-a-val");
+        const bSlider = document.getElementById("m4-b");
+        const bVal = document.getElementById("m4-b-val");
+        const norb2Slider = document.getElementById("m4-norb2");
+        const norb2Val = document.getElementById("m4-norb2-val");
+        const zoom2Slider = document.getElementById("m4-zoom2");
+        const zoom2Val = document.getElementById("m4-zoom2-val");
+
+        let form = "angular";
+        let alpha = 1.22;
+        let seedRad = 0.85;
+        let nOrbits = 32;
+        let zoom = 1.0;
+
+        let aParam = 0.42;
+        let bParam = -1.00;
+
+        let orbits = [];
+        const palette = [
+          "#38bdf8", "#34d399", "#fbbf24", "#a78bfa",
+          "#f472b6", "#fb923c", "#2dd4bf", "#60a5fa",
+          "#e879f9", "#facc15"
+        ];
+
+        function iteratePoint(x0, y0, maxIter = 3200) {
+          const pts = [];
+          let x = x0, y = y0;
+
+          if (form === "angular") {
+            const c = Math.cos(alpha);
+            const s = Math.sin(alpha);
+            for (let i = 0; i < maxIter; i++) {
+              if (x * x + y * y > 16) break;
+              pts.push({ x, y });
+              const u = y - x * x;
+              const nx = x * c - u * s;
+              const ny = x * s + u * c;
+              x = nx;
+              y = ny;
+            }
+          } else {
+            for (let i = 0; i < maxIter; i++) {
+              if (x * x + y * y > 20) break;
+              pts.push({ x, y });
+              const nx = 1 - aParam * x * x + y;
+              const ny = bParam * x;
+              x = nx;
+              y = ny;
+            }
+          }
+          return pts;
+        }
+
+        function seedAll() {
+          orbits = [];
+          if (form === "angular") {
+            for (let i = 1; i <= nOrbits; i++) {
+              const r = (i / (nOrbits + 1)) * seedRad;
+              const x0 = r;
+              const y0 = 0.0;
+              orbits.push({
+                x0, y0,
+                color: palette[i % palette.length],
+                pts: iteratePoint(x0, y0, 3400)
+              });
+            }
+          } else {
+            const isDissipative = Math.abs(bParam) < 0.98;
+            if (isDissipative && nOrbits <= 5) {
+              for (let i = 0; i < nOrbits; i++) {
+                const x0 = -0.3 + i * 0.25;
+                const y0 = 0.1;
+                orbits.push({
+                  x0, y0,
+                  color: palette[i % palette.length],
+                  pts: iteratePoint(x0, y0, 12000)
+                });
+              }
+            } else {
+              for (let i = 1; i <= nOrbits; i++) {
+                const r = (i / (nOrbits + 1)) * 0.78;
+                const x0 = r * 0.7;
+                const y0 = r * 0.2;
+                orbits.push({
+                  x0, y0,
+                  color: palette[i % palette.length],
+                  pts: iteratePoint(x0, y0, isDissipative ? 6000 : 3200)
+                });
+              }
+            }
+          }
+        }
+
+        function updateUI() {
+          formBtns.forEach(b => b.classList.toggle("active-dark", b.dataset.form === form));
+
+          if (form === "angular") {
+            panelAngular.classList.remove("hidden");
+            panelCanonical.classList.add("hidden");
+            titleEl.textContent = "Mapa de Hénon Conservativo — Forma Angular (xₙ, yₙ)";
+            const deg = ((alpha * 180) / Math.PI).toFixed(1);
+            alphaVal.textContent = `${alpha.toFixed(2)} rad (${deg}°)`;
+            radVal.textContent = seedRad.toFixed(2);
+            norbVal.textContent = nOrbits;
+            zoomVal.textContent = zoom.toFixed(1) + "×";
+
+            formulaBox.innerHTML = `
+              x<sub>n+1</sub> = x<sub>n</sub>·cos(α) − (y<sub>n</sub> − x<sub>n</sub>²)·sin(α)<br/>
+              y<sub>n+1</sub> = x<sub>n</sub>·sin(α) + (y<sub>n</sub> − x<sub>n</sub>²)·cos(α) &nbsp;|&nbsp; det J ≡ 1
+            `;
+            detBadge.style.color = "#34d399";
+            detBadge.style.borderColor = "#065f46";
+            detBadge.textContent = "det J = cos²(α) + sin²(α) = 1.0000 (Simpléctico)";
+          } else {
+            panelAngular.classList.add("hidden");
+            panelCanonical.classList.remove("hidden");
+            titleEl.textContent = "Mapa de Hénon — Forma Canónica (xₙ, yₙ)";
+            aVal.textContent = aParam.toFixed(2);
+            bVal.textContent = bParam.toFixed(2);
+            norb2Val.textContent = nOrbits;
+            zoom2Val.textContent = zoom.toFixed(1) + "×";
+
+            formulaBox.innerHTML = `
+              x<sub>n+1</sub> = 1 − a·x<sub>n</sub>² + y<sub>n</sub> &nbsp;&nbsp;|&nbsp;&nbsp; y<sub>n+1</sub> = b·x<sub>n</sub><br/>
+              det J = −b = ${(-bParam).toFixed(2)}
+            `;
+            const det = -bParam;
+            if (Math.abs(det - 1) < 0.015) {
+              detBadge.style.color = "#34d399";
+              detBadge.style.borderColor = "#065f46";
+              detBadge.textContent = `det J = −b = ${det.toFixed(2)} (Conserva área)`;
+            } else {
+              detBadge.style.color = "#fbbf24";
+              detBadge.style.borderColor = "#92400e";
+              detBadge.textContent = `det J = −b = ${det.toFixed(2)} (|det J| < 1: contrae área hacia atractor)`;
+            }
+          }
+          seedAll();
+        }
+
+        formBtns.forEach(b => b.addEventListener("click", () => {
+          form = b.dataset.form;
+          updateUI();
+        }));
+
+        presetBtns.forEach(b => b.addEventListener("click", () => {
+          const p = b.dataset.preset;
+          if (p === "kam") {
+            form = "angular"; alpha = 0.78; seedRad = 0.72; nOrbits = 28; zoom = 1.1;
+          } else if (p === "islands5") {
+            form = "angular"; alpha = 1.26; seedRad = 0.86; nOrbits = 34; zoom = 1.0;
+          } else if (p === "islands6") {
+            form = "angular"; alpha = 1.06; seedRad = 0.88; nOrbits = 34; zoom = 1.0;
+          } else if (p === "chaotic") {
+            form = "angular"; alpha = 1.52; seedRad = 0.92; nOrbits = 36; zoom = 0.9;
+          } else if (p === "dissipative") {
+            form = "canonical"; aParam = 1.40; bParam = 0.30; nOrbits = 2; zoom = 0.8;
+          }
+          alphaSlider.value = alpha;
+          radSlider.value = seedRad;
+          norbSlider.value = nOrbits;
+          zoomSlider.value = zoom;
+          aSlider.value = aParam;
+          bSlider.value = bParam;
+          norb2Slider.value = nOrbits;
+          zoom2Slider.value = zoom;
+          updateUI();
+        }));
+
+        alphaSlider.addEventListener("input", e => { alpha = parseFloat(e.target.value); updateUI(); });
+        radSlider.addEventListener("input", e => { seedRad = parseFloat(e.target.value); updateUI(); });
+        norbSlider.addEventListener("input", e => { nOrbits = parseInt(e.target.value, 10); updateUI(); });
+        zoomSlider.addEventListener("input", e => { zoom = parseFloat(e.target.value); updateUI(); });
+
+        aSlider.addEventListener("input", e => { aParam = parseFloat(e.target.value); updateUI(); });
+        bSlider.addEventListener("input", e => { bParam = parseFloat(e.target.value); updateUI(); });
+        norb2Slider.addEventListener("input", e => { nOrbits = parseInt(e.target.value, 10); updateUI(); });
+        zoom2Slider.addEventListener("input", e => { zoom = parseFloat(e.target.value); updateUI(); });
+
+        btnReseed.addEventListener("click", seedAll);
+        btnClear.addEventListener("click", () => { orbits = []; });
+
+        function getViewBounds() {
+          const half = 1.25 / zoom;
+          if (form === "angular") {
+            return { xMin: -half, xMax: half, yMin: -half, yMax: half };
+          } else {
+            return { xMin: -half * 1.15, xMax: half * 1.15, yMin: -half * 1.15, yMax: half * 1.15 };
+          }
+        }
+
+        canvas.addEventListener("pointerdown", e => {
+          const rect = canvas.getBoundingClientRect();
+          const b = getViewBounds();
+          const x0 = b.xMin + ((e.clientX - rect.left) / rect.width) * (b.xMax - b.xMin);
+          const y0 = b.yMax - ((e.clientY - rect.top) / rect.height) * (b.yMax - b.yMin);
+          orbits.push({
+            x0, y0,
+            color: palette[orbits.length % palette.length],
+            pts: iteratePoint(x0, y0, 5000)
+          });
+        });
+
+        function drawHenon() {
+          if (activeTab === "4") {
+            const fit = fitCanvas(canvas);
+            if (fit) {
+              const { ctx, w, h } = fit;
+              ctx.clearRect(0, 0, w, h);
+
+              const b = getViewBounds();
+              const toPx = x => ((x - b.xMin) / (b.xMax - b.xMin)) * w;
+              const toPy = y => ((b.yMax - y) / (b.yMax - b.yMin)) * h;
+
+              // Cuadrícula sutil en fondo oscuro
+              ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
+              ctx.lineWidth = 1;
+              for (let g = -2; g <= 2; g += 0.5) {
+                ctx.beginPath(); ctx.moveTo(toPx(g), 0); ctx.lineTo(toPx(g), h); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, toPy(g)); ctx.lineTo(w, toPy(g)); ctx.stroke();
+              }
+
+              // Ejes principales
+              ctx.strokeStyle = "rgba(148, 163, 184, 0.32)";
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(0, toPy(0)); ctx.lineTo(w, toPy(0));
+              ctx.moveTo(toPx(0), 0); ctx.lineTo(toPx(0), h);
+              ctx.stroke();
+
+              ctx.fillStyle = "#94a3b8";
+              ctx.font = "10px monospace";
+              ctx.fillText("xₙ", w - 20, toPy(0) - 5);
+              ctx.fillText("yₙ", toPx(0) + 6, 13);
+
+              // Órbitas
+              orbits.forEach(orb => {
+                ctx.fillStyle = orb.color;
+                for (let i = 0; i < orb.pts.length; i++) {
+                  const p = orb.pts[i];
+                  const px = toPx(p.x);
+                  const py = toPy(p.y);
+                  if (px < 0 || px > w || py < 0 || py > h) continue;
+                  ctx.fillRect(px - 0.85, py - 0.85, 1.7, 1.7);
+                }
+              });
+            }
+          }
+          requestAnimationFrame(drawHenon);
+        }
+
+        updateUI();
+        requestAnimationFrame(drawHenon);
+      }
+    })();
+  </script>
+</body>
+</html>
