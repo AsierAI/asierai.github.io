@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Superficies Reotómicas 3D</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        input[type="range"] {
+            accent-color: #0ea5e9;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+
+    <!-- Lienzo 3D -->
+    <div id="canvas-container"></div>
+
+    <!-- Botón flotante único (Controles) -->
+    <div class="fixed top-4 right-4 z-20 flex items-center gap-2">
+        <button id="exitGameBtn" class="hidden px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium shadow-lg transition">
+            Salir del juego
+        </button>
+        <button id="toggleControlsBtn" class="px-4 py-2 rounded-xl bg-slate-900/85 hover:bg-slate-800/95 backdrop-blur-md border border-slate-700/70 text-xs font-medium text-slate-100 shadow-lg transition">
+            Controles
+        </button>
+    </div>
+
+    <!-- HUD mínimo durante el modo juego -->
+    <div id="gameHud" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2">
+        <div class="flex items-center gap-3 px-4 py-2 rounded-2xl bg-slate-900/80 backdrop-blur-md border border-slate-700/60 text-[11px] text-slate-200 shadow-xl">
+            <span id="speedHud" class="font-mono text-sky-400 font-semibold">0 km/h</span>
+            <span class="text-slate-600">|</span>
+            <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700">A/D</kbd> Girar</span>
+            <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700">S</kbd> Derrapar</span>
+            <span><kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700">Espacio</kbd> Saltar</span>
+        </div>
+        <div class="flex sm:hidden items-center gap-2">
+            <button id="touchLeft" class="w-12 h-11 rounded-xl bg-slate-900/85 border border-slate-700 text-sm font-bold active:bg-sky-600">←</button>
+            <button id="touchBrake" class="px-3.5 h-11 rounded-xl bg-slate-900/85 border border-slate-700 text-xs font-medium active:bg-amber-600">Derrape</button>
+            <button id="touchJump" class="px-4 h-11 rounded-xl bg-sky-600/90 border border-sky-400/50 text-xs font-semibold active:bg-sky-500">Saltar</button>
+            <button id="touchRight" class="w-12 h-11 rounded-xl bg-slate-900/85 border border-slate-700 text-sm font-bold active:bg-sky-600">→</button>
+        </div>
+    </div>
+
+    <!-- Panel desplegable minimalista -->
+    <div id="controlsPanel" class="hidden fixed top-16 right-4 z-20 w-72 rounded-2xl bg-slate-900/90 backdrop-blur-md border border-slate-700/70 p-4 shadow-2xl space-y-3.5 text-xs">
+        
+        <!-- Tipología -->
+        <div class="space-y-1">
+            <label class="text-[11px] font-medium text-slate-400">Tipología</label>
+            <select id="presetSelect" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-100 outline-none">
+                <option value="single">Helicoide Simple</option>
+                <option value="dipole" selected>Dipolo Opuesto</option>
+                <option value="trio">Trío Arquitectónico</option>
+                <option value="quad">Cuatro Ejes</option>
+                <option value="sourceVortex">Vórtice + Fuente</option>
+                <option value="flowing10">10 Nodos Fluyendo</option>
+            </select>
+        </div>
+
+        <!-- Visualización -->
+        <div class="space-y-1">
+            <label class="text-[11px] font-medium text-slate-400">Visualización</label>
+            <div class="grid grid-cols-3 gap-1 bg-slate-800/90 p-1 rounded-lg border border-slate-700/60">
+                <button data-mode="height" class="mode-btn py-1 rounded-md bg-sky-600 text-white font-medium transition">Altura</button>
+                <button data-mode="slope" class="mode-btn py-1 rounded-md text-slate-300 hover:text-white transition">Pendiente</button>
+                <button data-mode="conformal" class="mode-btn py-1 rounded-md text-slate-300 hover:text-white transition">Malla</button>
+            </div>
+        </div>
+
+        <!-- Niveles y Paso -->
+        <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1">
+                <div class="flex justify-between text-[11px] text-slate-400">
+                    <span>Niveles</span>
+                    <span id="sheetsVal" class="text-slate-200 font-mono">5</span>
+                </div>
+                <input id="sheetsSlider" type="range" min="1" max="20" step="1" value="5" class="w-full">
+            </div>
+            <div class="space-y-1">
+                <div class="flex justify-between text-[11px] text-slate-400">
+                    <span>Paso (h)</span>
+                    <span id="pitchVal" class="text-slate-200 font-mono">1.4</span>
+                </div>
+                <input id="pitchSlider" type="range" min="0.7" max="2.6" step="0.1" value="1.4" class="w-full">
+            </div>
+        </div>
+
+        <!-- Gestión de Vórtices -->
+        <div class="space-y-2 pt-1 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-medium text-slate-400">Vórtices (<span id="vortexCount">2</span>/15)</span>
+                <button id="addVortexBtn" class="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-500 text-white text-[11px]">+ Añadir</button>
+            </div>
+            <div id="vortexList" class="max-h-36 overflow-y-auto space-y-1.5 pr-0.5"></div>
+        </div>
+
+        <!-- Tema y Botón Jugar -->
+        <div class="pt-2 border-t border-slate-800 flex items-center gap-2">
+            <button id="themeBtn" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+                Maqueta Blanca
+            </button>
+            <button id="playBtn" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-md transition">
+                Jugar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- ESTADO GLOBAL ---
+        const state = {
+            vortices: [
+                { id: 1, x: -1.3, y: 0, gamma: 1 },
+                { id: 2, x: 1.3, y: 0, gamma: -1 }
+            ],
+            nextId: 3,
+            source: 0,
+            sheets: 5,
+            pitch: 1.4,
+            mode: 'height',
+            dark: true,
+            radius: 5.2,
+            res: 88,
+            playing: false,
+            dynamicVortices: false,
+            grounded: true
+        };
+
+        // --- AUDIO PROCEDURAL (WEB AUDIO API) ---
+        const sound = {
+            ctx: null,
+            carveGain: null,
+            windGain: null,
+            windFilter: null,
+            init() {
+                if (this.ctx) {
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    return;
+                }
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                this.ctx = new AudioCtx();
+
+                const bufferSize = this.ctx.sampleRate * 2;
+                const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+                // Ruido de viento / deslizamiento suave
+                const windSrc = this.ctx.createBufferSource();
+                windSrc.buffer = noiseBuffer;
+                windSrc.loop = true;
+                this.windFilter = this.ctx.createBiquadFilter();
+                this.windFilter.type = 'lowpass';
+                this.windFilter.frequency.value = 260;
+                this.windGain = this.ctx.createGain();
+                this.windGain.gain.value = 0;
+                windSrc.connect(this.windFilter);
+                this.windFilter.connect(this.windGain);
+                this.windGain.connect(this.ctx.destination);
+                windSrc.start();
+
+                // Ruido de canto / derrape sobre baldosa-nieve
+                const carveSrc = this.ctx.createBufferSource();
+                carveSrc.buffer = noiseBuffer;
+                carveSrc.loop = true;
+                const carveFilter = this.ctx.createBiquadFilter();
+                carveFilter.type = 'bandpass';
+                carveFilter.frequency.value = 1450;
+                carveFilter.Q.value = 2.4;
+                this.carveGain = this.ctx.createGain();
+                this.carveGain.gain.value = 0;
+                carveSrc.connect(carveFilter);
+                carveFilter.connect(this.carveGain);
+                this.carveGain.connect(this.ctx.destination);
+                carveSrc.start();
+            },
+            update(speed, driftIntensity, grounded) {
+                if (!this.ctx || !state.playing) {
+                    if (this.windGain) this.windGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+                    if (this.carveGain) this.carveGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+                    return;
+                }
+                const now = this.ctx.currentTime;
+                const normSpeed = Math.min(1, speed / 7.5);
+                this.windFilter.frequency.setTargetAtTime(220 + normSpeed * 780, now, 0.08);
+                this.windGain.gain.setTargetAtTime(normSpeed * 0.075, now, 0.08);
+
+                const carveVol = grounded ? Math.min(0.11, driftIntensity * normSpeed * 0.14) : 0;
+                this.carveGain.gain.setTargetAtTime(carveVol, now, 0.05);
+            },
+            jump() {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.exponentialRampToValueAtTime(320, now + 0.14);
+                g.gain.setValueAtTime(0.08, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.connect(g);
+                g.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.16);
+            },
+            land(impact) {
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(115, now);
+                osc.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+                g.gain.setValueAtTime(Math.min(0.18, impact * 0.04), now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.connect(g);
+                g.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.19);
+            }
+        };
+
+        // --- ESCENA THREE.JS ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x020617);
+        scene.fog = new THREE.FogExp2(0x020617, 0.045);
+
+        const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.05, 160);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight.position.set(7, 16, 9);
+        scene.add(dirLight);
+        const backLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+        backLight.position.set(-8, -10, -7);
+        scene.add(backLight);
+
+        const surfaceGroup = new THREE.Group();
+        const pillarsGroup = new THREE.Group();
+        const arenaGroup = new THREE.Group();
+        scene.add(surfaceGroup, pillarsGroup, arenaGroup);
+
+        // --- TEXTURA PROCEDURAL DE BALDOSAS CUADRADAS ---
+        function createTileTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, 256, 256);
+
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.fillRect(128, 128, 128, 128);
+
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.34)';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(0, 0, 256, 256);
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(128, 0); ctx.lineTo(128, 256);
+            ctx.moveTo(0, 128); ctx.lineTo(256, 128);
+            ctx.stroke();
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.anisotropy = 4;
+            return tex;
+        }
+        const tileTexture = createTileTexture();
+
+        // --- MATEMÁTICA DE SUPERFICIES REOTÓMICAS ---
+        function wrapAngle(a) {
+            while (a > Math.PI) a -= 2 * Math.PI;
+            while (a < -Math.PI) a += 2 * Math.PI;
+            return a;
+        }
+
+        function deltaPhase(x0, y0, x1, y1) {
+            let d = 0;
+            for (const v of state.vortices) {
+                const a0 = Math.atan2(y0 - v.y, x0 - v.x);
+                const a1 = Math.atan2(y1 - v.y, x1 - v.x);
+                d += v.gamma * wrapAngle(a1 - a0);
+            }
+            return d;
+        }
+
+        function sourceOffset(x, y) {
+            if (!state.source) return 0;
+            let s = 0;
+            for (const v of state.vortices) {
+                const r2 = (x - v.x) ** 2 + (y - v.y) ** 2 + 0.04;
+                s += 0.5 * Math.log(r2);
+            }
+            return state.source * s;
+        }
+
+        function evalBaseHeight(x, y) {
+            const scale = state.pitch / (2 * Math.PI);
+            let ph = 0;
+            for (const v of state.vortices) ph += v.gamma * Math.atan2(y - v.y, x - v.x);
+            return ph * scale + sourceOffset(x, y);
+        }
+
+        function gradMag(x, y, scale) {
+            let gx = 0, gy = 0;
+            for (const v of state.vortices) {
+                const dx = x - v.x, dy = y - v.y;
+                const r2 = Math.max(0.025, dx * dx + dy * dy);
+                gx += (-v.gamma * dy / r2) * scale + state.source * (dx / r2);
+                gy += (v.gamma * dx / r2) * scale + state.source * (dy / r2);
+            }
+            return Math.hypot(gx, gy);
+        }
+
+        function streamPsi(x, y, scale) {
+            let psi = 0;
+            for (const v of state.vortices) {
+                const dx = x - v.x, dy = y - v.y;
+                const r2 = Math.max(0.015, dx * dx + dy * dy);
+                psi += -v.gamma * 0.5 * Math.log(r2) * scale + state.source * Math.atan2(dy, dx);
+            }
+            return psi;
+        }
+
+        // --- CONSTRUCCIÓN DEL RING PERIMETRAL ---
+        function rebuildArena() {
+            while (arenaGroup.children.length) {
+                const m = arenaGroup.children[0];
+                arenaGroup.remove(m);
+                m.geometry.dispose();
+                m.material.dispose();
+            }
+            const R = state.radius + 0.14;
+            const totalH = state.sheets * state.pitch + 3.2;
+
+            // Pared cilíndrica translúcida perimetral
+            const wallGeo = new THREE.CylinderGeometry(R, R, totalH, 72, 1, true);
+            const wallMat = new THREE.MeshStandardMaterial({
+                color: state.dark ? 0x1e293b : 0xcbd5e1,
+                transparent: true,
+                opacity: state.dark ? 0.24 : 0.34,
+                roughness: 0.4,
+                side: THREE.BackSide
+            });
+            arenaGroup.add(new THREE.Mesh(wallGeo, wallMat));
+
+            // Anillos horizontales de referencia arquitectónica en el muro
+            const ringStep = Math.max(1, Math.floor(state.sheets / 5));
+            const offsetCenter = (state.sheets - 1) * 0.5 * state.pitch;
+            for (let s = 0; s <= state.sheets; s += ringStep) {
+                const y = s * state.pitch - offsetCenter - state.pitch * 0.5;
+                const ringGeo = new THREE.TorusGeometry(R - 0.01, 0.022, 8, 72);
+                ringGeo.rotateX(Math.PI / 2);
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: state.dark ? 0x38bdf8 : 0x64748b,
+                    transparent: true,
+                    opacity: 0.35
+                });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.position.y = y;
+                arenaGroup.add(ring);
+            }
+        }
+
+        // --- GENERACIÓN DE LA SUPERFICIE MULTICAPA ---
+        let surfaceMesh = null;
+
+        function rebuildSurface() {
+            const N = state.dynamicVortices ? 64 : state.res;
+            const R = state.radius, step = (2 * R) / N;
+            const scale = state.pitch / (2 * Math.PI);
+            const sheets = state.sheets;
+            const offsetCenter = (sheets - 1) * 0.5 * state.pitch;
+            const minH = -offsetCenter - state.pitch * 0.6;
+            const maxH = offsetCenter + state.pitch * 0.6;
+
+            const baseH = new Float32Array((N + 1) * (N + 1));
+            const slopes = new Float32Array((N + 1) * (N + 1));
+            const psis = new Float32Array((N + 1) * (N + 1));
+
+            for (let j = 0; j <= N; j++) {
+                const y = -R + j * step;
+                for (let i = 0; i <= N; i++) {
+                    const x = -R + i * step;
+                    const idx = j * (N + 1) + i;
+                    let ph = 0;
+                    for (const v of state.vortices) ph += v.gamma * Math.atan2(y - v.y, x - v.x);
+                    baseH[idx] = ph * scale + sourceOffset(x, y);
+                    slopes[idx] = gradMag(x, y, scale);
+                    psis[idx] = streamPsi(x, y, scale);
+                }
+            }
+
+            const pos = [], norm = [], col = [], uvs = [];
+            const c = new THREE.Color();
+            const tileScale = 2.4;
+
+            const setColor = (h, sl, psi) => {
+                if (state.mode === 'height') {
+                    const t = Math.max(0, Math.min(1, (h - minH) / (maxH - minH || 1)));
+                    c.setHSL(0.62 - t * 0.52, 0.72, 0.52);
+                } else if (state.mode === 'slope') {
+                    const t = Math.max(0, Math.min(1, sl / 1.4));
+                    c.setHSL(0.36 - t * 0.36, 0.8, 0.48);
+                } else {
+                    const f = (2 * Math.PI) / (state.pitch / 5);
+                    const gH = Math.abs(Math.sin(h * f * 0.5));
+                    const gP = Math.abs(Math.sin(psi * f * 0.5));
+                    if (Math.min(gH, gP) < 0.11) {
+                        gH < gP ? c.setHex(0x0ea5e9) : c.setHex(0xf59e0b);
+                    } else {
+                        c.setHex(state.dark ? 0x1e293b : 0xe2e8f0);
+                    }
+                }
+            };
+
+            for (let j = 0; j < N; j++) {
+                const y0 = -R + j * step, y1 = y0 + step, ym = 0.5 * (y0 + y1);
+                for (let i = 0; i < N; i++) {
+                    const x0 = -R + i * step, x1 = x0 + step, xm = 0.5 * (x0 + x1);
+                    if (xm * xm + ym * ym > R * R) continue;
+
+                    let nearAxis = false;
+                    for (const v of state.vortices) {
+                        if ((xm - v.x) ** 2 + (ym - v.y) ** 2 < step * step * 0.35) { nearAxis = true; break; }
+                    }
+                    if (nearAxis) continue;
+
+                    const i00 = j * (N + 1) + i, i10 = i00 + 1, i01 = i00 + N + 1, i11 = i01 + 1;
+                    const h0 = baseH[i00];
+                    const d10 = deltaPhase(x0, y0, x1, y0) * scale + (sourceOffset(x1, y0) - sourceOffset(x0, y0));
+                    const d01 = deltaPhase(x0, y0, x0, y1) * scale + (sourceOffset(x0, y1) - sourceOffset(x0, y0));
+                    const d11 = d10 + deltaPhase(x1, y0, x1, y1) * scale + (sourceOffset(x1, y1) - sourceOffset(x1, y0));
+
+                    let nx = -step * d10, ny = step * step, nz = -step * d01;
+                    const nl = Math.hypot(nx, ny, nz) || 1;
+                    nx /= nl; ny /= nl; nz /= nl;
+
+                    for (let s = 0; s < sheets; s++) {
+                        const sh = s * state.pitch - offsetCenter;
+                        const h00 = h0 + sh, h10 = h0 + d10 + sh, h01 = h0 + d01 + sh, h11 = h0 + d11 + sh;
+
+                        pos.push(x0, h00, y0, x0, h01, y1, x1, h10, y0, x1, h10, y0, x0, h01, y1, x1, h11, y1);
+                        uvs.push(x0 * tileScale, y0 * tileScale, x0 * tileScale, y1 * tileScale, x1 * tileScale, y0 * tileScale,
+                                 x1 * tileScale, y0 * tileScale, x0 * tileScale, y1 * tileScale, x1 * tileScale, y1 * tileScale);
+                        for (let k = 0; k < 6; k++) norm.push(nx, ny, nz);
+
+                        [[h00, slopes[i00], psis[i00]], [h01, slopes[i01], psis[i01]], [h10, slopes[i10], psis[i10]],
+                         [h10, slopes[i10], psis[i10]], [h01, slopes[i01], psis[i01]], [h11, slopes[i11], psis[i11]]].forEach(v => {
+                            setColor(v[0], v[1], v[2]);
+                            col.push(c.r, c.g, c.b);
+                        });
+                    }
+                }
+            }
+
+            if (surfaceMesh) {
+                surfaceMesh.geometry.dispose();
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+                geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+                geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+                geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                surfaceMesh.geometry = geo;
+            } else {
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+                geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+                geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+                geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                surfaceMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+                    vertexColors: true, map: tileTexture, roughness: 0.45, metalness: 0.08, side: THREE.DoubleSide
+                }));
+                surfaceGroup.add(surfaceMesh);
+            }
+
+            if (!state.dynamicVortices) {
+                rebuildPillars();
+                rebuildArena();
+            } else {
+                syncPillarsPosition();
+            }
+        }
+
+        function rebuildPillars() {
+            while (pillarsGroup.children.length) {
+                const m = pillarsGroup.children[0];
+                pillarsGroup.remove(m);
+                m.geometry.dispose();
+                m.material.dispose();
+            }
+            const h = state.sheets * state.pitch + 2.2;
+            state.vortices.forEach(v => {
+                const color = v.gamma > 0 ? 0x0ea5e9 : 0xf43f5e;
+                const cyl = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.055, 0.055, h, 14),
+                    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35 })
+                );
+                cyl.position.set(v.x, 0, v.y);
+                cyl.userData.vortexId = v.id;
+                pillarsGroup.add(cyl);
+
+                const cap = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.16, 16, 16),
+                    new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: color, emissiveIntensity: 0.5 })
+                );
+                cap.position.set(v.x, h * 0.5, v.y);
+                cap.userData.vortexId = v.id;
+                pillarsGroup.add(cap);
+            });
+        }
+
+        function syncPillarsPosition() {
+            if (pillarsGroup.children.length !== state.vortices.length * 2) {
+                rebuildPillars();
+                return;
+            }
+            const h = state.sheets * state.pitch + 2.2;
+            state.vortices.forEach((v, idx) => {
+                const cyl = pillarsGroup.children[idx * 2];
+                const cap = pillarsGroup.children[idx * 2 + 1];
+                if (cyl) cyl.position.set(v.x, 0, v.y);
+                if (cap) cap.position.set(v.x, h * 0.5, v.y);
+            });
+        }
+
+        // --- SNOWBOARDER (ESCALA COMPACTA RESPECTO AL MAPA) Y ESTELA ---
+        const playerGroup = new THREE.Group();
+        const riderPivot = new THREE.Group();
+        playerGroup.add(riderPivot);
+
+        const board = new THREE.Mesh(
+            new THREE.BoxGeometry(0.075, 0.014, 0.25),
+            new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.4, roughness: 0.25 })
+        );
+        board.position.y = 0.012;
+        riderPivot.add(board);
+
+        const riderBody = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.032, 0.042, 0.16, 12),
+            new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 })
+        );
+        riderBody.position.y = 0.1;
+        riderPivot.add(riderBody);
+
+        const riderHead = new THREE.Mesh(
+            new THREE.SphereGeometry(0.034, 14, 14),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+        );
+        riderHead.position.y = 0.205;
+        riderPivot.add(riderHead);
+
+        playerGroup.visible = false;
+        scene.add(playerGroup);
+
+        // Partículas de nieve / derrape
+        const sprayPool = [];
+        const sprayGeo = new THREE.SphereGeometry(0.016, 6, 6);
+        const sprayMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.75 });
+        for (let i = 0; i < 45; i++) {
+            const p = new THREE.Mesh(sprayGeo, sprayMat.clone());
+            p.visible = false;
+            scene.add(p);
+            sprayPool.push({ mesh: p, vx: 0, vy: 0, vz: 0, life: 0 });
+        }
+        let sprayCursor = 0;
+
+        function spawnSpray(x, y, z, vx, vz) {
+            const item = sprayPool[sprayCursor++ % sprayPool.length];
+            item.mesh.position.set(x, y + 0.02, z);
+            item.vx = vx + (Math.random() - 0.5) * 0.9;
+            item.vy = 0.5 + Math.random() * 0.8;
+            item.vz = vz + (Math.random() - 0.5) * 0.9;
+            item.life = 0.38;
+            item.mesh.material.opacity = 0.75;
+            item.mesh.visible = true;
+        }
+
+        function updateSpray(dt) {
+            for (const p of sprayPool) {
+                if (!p.visible) continue;
+                p.life -= dt;
+                if (p.life <= 0) { p.visible = false; continue; }
+                p.vy -= 3.5 * dt;
+                p.mesh.position.x += p.vx * dt;
+                p.mesh.position.y += p.vy * dt;
+                p.mesh.position.z += p.vz * dt;
+                p.mesh.material.opacity = (p.life / 0.38) * 0.7;
+            }
+        }
+
+        const skater = { x: 0, y: 0, z: 2.2, vx: 0, vy: 0, vz: 0, heading: 0, roll: 0, jumpBuffer: 0 };
+        const keys = {};
+
+        function triggerJump() {
+            if (!state.playing) return;
+            skater.jumpBuffer = 0.14;
+        }
+
+        window.addEventListener('keydown', e => {
+            keys[e.code] = true;
+            if (e.code === 'Space') {
+                if (state.playing) e.preventDefault();
+                triggerJump();
+            }
+            if (e.code === 'Escape' && state.playing) toggleGameMode(false);
+        });
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+        // Controles táctiles
+        const bindTouch = (id, keyName, isJump = false) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('pointerdown', e => {
+                e.preventDefault();
+                if (isJump) triggerJump();
+                else keys[keyName] = true;
+            });
+            el.addEventListener('pointerup', () => { if (!isJump) keys[keyName] = false; });
+            el.addEventListener('pointerleave', () => { if (!isJump) keys[keyName] = false; });
+        };
+        bindTouch('touchLeft', 'ArrowLeft');
+        bindTouch('touchRight', 'ArrowRight');
+        bindTouch('touchBrake', 'ArrowDown');
+        bindTouch('touchJump', null, true);
+
+        function toggleGameMode(active) {
+            state.playing = active;
+            playerGroup.visible = active;
+            document.getElementById('exitGameBtn').classList.toggle('hidden', !active);
+            document.getElementById('gameHud').classList.toggle('hidden', !active);
+            document.getElementById('controlsPanel').classList.add('hidden');
+            if (active) {
+                sound.init();
+                const offsetCenter = (state.sheets - 1) * 0.5 * state.pitch;
+                const topSheet = Math.max(0, state.sheets - 2);
+                skater.x = 0;
+                skater.z = 2.6;
+                skater.y = evalBaseHeight(skater.x, skater.z) + topSheet * state.pitch - offsetCenter;
+                skater.vx = 0; skater.vy = 0; skater.vz = 0;
+                skater.heading = Math.PI * 0.5;
+                skater.roll = 0;
+                state.grounded = true;
+            } else {
+                sound.update(0, 0, false);
+            }
+        }
+
+        function updateSkater(dt) {
+            const scale = state.pitch / (2 * Math.PI);
+            const offsetCenter = (state.sheets - 1) * 0.5 * state.pitch;
+            const minH = -offsetCenter - state.pitch * 0.45;
+            const maxH = offsetCenter + state.pitch * 0.45;
+
+            const turnLeft = keys['KeyA'] || keys['ArrowLeft'];
+            const turnRight = keys['KeyD'] || keys['ArrowRight'];
+            const pump = keys['KeyW'] || keys['ArrowUp'];
+            const brake = keys['KeyS'] || keys['ArrowDown'];
+
+            // Giro progresivo tipo snowboard
+            const steerInput = (turnLeft ? 1 : 0) - (turnRight ? 1 : 0);
+            const turnRate = brake ? 3.1 : 2.35;
+            skater.heading += steerInput * turnRate * dt;
+
+            const fwdX = Math.sin(skater.heading);
+            const fwdZ = Math.cos(skater.heading);
+            const rightX = Math.cos(skater.heading);
+            const rightZ = -Math.sin(skater.heading);
+
+            if (state.grounded) {
+                // Salto con búfer de entrada
+                if (skater.jumpBuffer > 0) {
+                    skater.jumpBuffer = 0;
+                    state.grounded = false;
+                    skater.vy = 3.55;
+                    sound.jump();
+                } else {
+                    // Gradiente de pendiente local
+                    let gx = 0, gz = 0;
+                    for (const v of state.vortices) {
+                        const dx = skater.x - v.x, dz = skater.z - v.y;
+                        const r2 = Math.max(0.14, dx * dx + dz * dz);
+                        gx += (-v.gamma * dz / r2) * scale + state.source * (dx / r2);
+                        gz += (v.gamma * dx / r2) * scale + state.source * (dz / r2);
+                    }
+
+                    // Gravedad proyectada sobre la superficie
+                    const gravity = 6.2;
+                    skater.vx += -gx * gravity * dt;
+                    skater.vz += -gz * gravity * dt;
+
+                    // Impulso ligero hacia adelante
+                    if (pump) {
+                        skater.vx += fwdX * 2.4 * dt;
+                        skater.vz += fwdZ * 2.4 * dt;
+                    }
+
+                    // Descomposición de velocidad en eje longitudinal y lateral (carving vs derrape)
+                    let vFwd = skater.vx * fwdX + skater.vz * fwdZ;
+                    let vLat = skater.vx * rightX + skater.vz * rightZ;
+
+                    // Agarre de canto: menor agarre si derrapamos (S) o giramos fuerte
+                    const grip = brake ? 2.4 : (steerInput !== 0 ? 5.2 : 7.8);
+                    vLat *= Math.exp(-grip * dt);
+                    vFwd *= Math.exp((brake ? -2.2 : -0.14) * dt);
+
+                    skater.vx = fwdX * vFwd + rightX * vLat;
+                    skater.vz = fwdZ * vFwd + rightZ * vLat;
+
+                    // Inclinación (carving / roll) y partículas de derrape
+                    const speed = Math.hypot(skater.vx, skater.vz);
+                    const targetRoll = THREE.MathUtils.clamp(-steerInput * 0.48 - vLat * 0.25, -0.65, 0.65);
+                    skater.roll += (targetRoll - skater.roll) * Math.min(1, 10 * dt);
+
+                    const driftIntensity = Math.abs(vLat) + (brake ? speed * 0.45 : 0);
+                    if (driftIntensity > 0.55 && speed > 0.7) {
+                        spawnSpray(skater.x, skater.y, skater.z, -skater.vx * 0.25, -skater.vz * 0.25);
+                    }
+                    sound.update(speed, driftIntensity, true);
+                }
+            } else {
+                // En el aire: gravedad vertical libre
+                skater.jumpBuffer = Math.max(0, skater.jumpBuffer - dt);
+                skater.vy -= 9.8 * dt;
+                skater.roll += (0 - skater.roll) * Math.min(1, 5 * dt);
+                sound.update(Math.hypot(skater.vx, skater.vz), 0, false);
+            }
+
+            // Avance horizontal y rebote en paredes del ring
+            let nx = skater.x + skater.vx * dt;
+            let nz = skater.z + skater.vz * dt;
+            const maxR = state.radius - 0.18;
+            const r = Math.hypot(nx, nz);
+            if (r > maxR) {
+                const rx = nx / r, rz = nz / r;
+                nx = rx * maxR;
+                nz = rz * maxR;
+                const vn = skater.vx * rx + skater.vz * rz;
+                if (vn > 0) {
+                    skater.vx -= 1.55 * vn * rx;
+                    skater.vz -= 1.55 * vn * rz;
+                }
+            }
+
+            // Continuación analítica de altura en la superficie de Riemann
+            const dh = deltaPhase(skater.x, skater.z, nx, nz) * scale + (sourceOffset(nx, nz) - sourceOffset(skater.x, skater.z));
+
+            if (state.grounded) {
+                const nextY = skater.y + dh;
+                if (nextY > maxH || nextY < minH) {
+                    skater.vx *= -0.55;
+                    skater.vz *= -0.55;
+                } else {
+                    skater.x = nx;
+                    skater.z = nz;
+                    if (state.dynamicVortices) {
+                        const baseH = evalBaseHeight(skater.x, skater.z);
+                        const sheetIdx = Math.round((nextY - baseH + offsetCenter) / state.pitch);
+                        const clampedIdx = Math.max(0, Math.min(state.sheets - 1, sheetIdx));
+                        skater.y = baseH + clampedIdx * state.pitch - offsetCenter;
+                    } else {
+                        skater.y = nextY;
+                    }
+                }
+            } else {
+                const prevY = skater.y;
+                const nextAirY = prevY + skater.vy * dt;
+                skater.x = nx;
+                skater.z = nz;
+                skater.y = nextAirY;
+
+                // Detección de aterrizaje sobre cualquiera de las láminas
+                if (skater.vy <= 0) {
+                    const baseH = evalBaseHeight(skater.x, skater.z);
+                    for (let s = 0; s < state.sheets; s++) {
+                        const sheetY = baseH + s * state.pitch - offsetCenter;
+                        if (prevY >= sheetY - 0.06 && nextAirY <= sheetY + 0.04) {
+                            sound.land(Math.abs(skater.vy));
+                            skater.y = sheetY;
+                            skater.vy = 0;
+                            state.grounded = true;
+                            for (let k = 0; k < 6; k++) spawnSpray(skater.x, skater.y, skater.z, 0, 0);
+                            break;
+                        }
+                    }
+                }
+                if (skater.y < minH - 0.5) {
+                    skater.y = maxH - 0.3;
+                    skater.vy = 0;
+                }
+            }
+
+            // Actualizar malla y cámara de seguimiento
+            playerGroup.position.set(skater.x, skater.y, skater.z);
+            playerGroup.rotation.y = skater.heading;
+            riderPivot.rotation.z = skater.roll;
+            riderPivot.rotation.x = state.grounded ? 0 : THREE.MathUtils.clamp(-skater.vy * 0.08, -0.3, 0.3);
+
+            const speedKmh = Math.round(Math.hypot(skater.vx, skater.vz) * 14);
+            document.getElementById('speedHud').textContent = `${speedKmh} km/h`;
+
+            const camDist = 1.65;
+            const camHeight = 0.72;
+            const targetCamPos = new THREE.Vector3(
+                skater.x - Math.sin(skater.heading) * camDist,
+                skater.y + camHeight,
+                skater.z - Math.cos(skater.heading) * camDist
+            );
+            camera.position.lerp(targetCamPos, Math.min(1, 9 * dt));
+            camera.lookAt(
+                skater.x + Math.sin(skater.heading) * 1.1,
+                skater.y + 0.18,
+                skater.z + Math.cos(skater.heading) * 1.1
+            );
+        }
+
+        // --- CONTROLES DE CÁMARA ORBITAL Y ARRASTRE DE EJES ---
+        const orbit = { dragging: false, px: 0, py: 0, theta: 0.75, phi: 0.98, dist: 12.5 };
+        let draggedVortexId = null;
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+        function updateOrbitCamera() {
+            if (state.playing) return;
+            camera.position.set(
+                orbit.dist * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+                orbit.dist * Math.cos(orbit.phi),
+                orbit.dist * Math.sin(orbit.phi) * Math.cos(orbit.theta)
+            );
+            camera.lookAt(0, 0, 0);
+        }
+        updateOrbitCamera();
+
+        renderer.domElement.addEventListener('pointerdown', e => {
+            if (state.playing) return;
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(pillarsGroup.children);
+            if (hits.length > 0) {
+                draggedVortexId = hits[0].object.userData.vortexId;
+                return;
+            }
+            orbit.dragging = true;
+            orbit.px = e.clientX;
+            orbit.py = e.clientY;
+        });
+
+        window.addEventListener('pointermove', e => {
+            if (state.playing) return;
+            if (draggedVortexId !== null) {
+                const rect = renderer.domElement.getBoundingClientRect();
+                mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                raycaster.setFromCamera(mouse, camera);
+                const pt = new THREE.Vector3();
+                if (raycaster.ray.intersectPlane(dragPlane, pt)) {
+                    const v = state.vortices.find(item => item.id === draggedVortexId);
+                    if (v) {
+                        const lim = state.radius * 0.85;
+                        v.x = Math.max(-lim, Math.min(lim, Number(pt.x.toFixed(2))));
+                        v.y = Math.max(-lim, Math.min(lim, Number(pt.z.toFixed(2))));
+                        renderVortexList();
+                        rebuildSurface();
+                    }
+                }
+                return;
+            }
+            if (!orbit.dragging) return;
+            orbit.theta -= (e.clientX - orbit.px) * 0.007;
+            orbit.phi = Math.max(0.18, Math.min(Math.PI - 0.18, orbit.phi - (e.clientY - orbit.py) * 0.007));
+            orbit.px = e.clientX;
+            orbit.py = e.clientY;
+            updateOrbitCamera();
+        });
+
+        window.addEventListener('pointerup', () => {
+            draggedVortexId = null;
+            orbit.dragging = false;
+        });
+
+        renderer.domElement.addEventListener('wheel', e => {
+            if (state.playing) return;
+            e.preventDefault();
+            orbit.dist = Math.max(4.5, Math.min(28, orbit.dist + e.deltaY * 0.01));
+            updateOrbitCamera();
+        }, { passive: false });
+
+        // --- INTERFAZ MINIMALISTA ---
+        function applyPreset(name) {
+            state.source = 0;
+            state.dynamicVortices = false;
+            if (name === 'single') state.vortices = [{ id: 1, x: 0, y: 0, gamma: 1 }];
+            else if (name === 'dipole') state.vortices = [{ id: 1, x: -1.3, y: 0, gamma: 1 }, { id: 2, x: 1.3, y: 0, gamma: -1 }];
+            else if (name === 'trio') state.vortices = [{ id: 1, x: -1.4, y: -0.9, gamma: 1 }, { id: 2, x: 1.4, y: -0.9, gamma: 1 }, { id: 3, x: 0, y: 1.3, gamma: -1 }];
+            else if (name === 'quad') state.vortices = [{ id: 1, x: -1.4, y: -1.4, gamma: 1 }, { id: 2, x: 1.4, y: -1.4, gamma: -1 }, { id: 3, x: 1.4, y: 1.4, gamma: 1 }, { id: 4, x: -1.4, y: 1.4, gamma: -1 }];
+            else if (name === 'sourceVortex') {
+                state.vortices = [{ id: 1, x: -1.1, y: 0, gamma: 1 }, { id: 2, x: 1.1, y: 0, gamma: 1 }];
+                state.source = 0.55;
+            } else if (name === 'flowing10') {
+                state.dynamicVortices = true;
+                state.vortices = [];
+                for (let i = 0; i < 10; i++) {
+                    const angle = (i / 10) * Math.PI * 2;
+                    const r = 1.2 + (i % 3) * 0.95;
+                    const speed = 0.55 + (i % 4) * 0.18;
+                    const dir = angle + 1.15;
+                    state.vortices.push({
+                        id: i + 1,
+                        x: Number((Math.cos(angle) * r).toFixed(2)),
+                        y: Number((Math.sin(angle) * r).toFixed(2)),
+                        vx: Math.cos(dir) * speed,
+                        vy: Math.sin(dir) * speed,
+                        gamma: i % 2 === 0 ? 1 : -1
+                    });
+                }
+            }
+            state.nextId = state.vortices.length + 1;
+            renderVortexList();
+            rebuildPillars();
+            rebuildArena();
+            rebuildSurface();
+        }
+
+        function updateFlowingVortices(dt) {
+            const lim = state.radius * 0.84;
+            for (const v of state.vortices) {
+                if (v.vx === undefined) {
+                    const a = Math.random() * Math.PI * 2;
+                    v.vx = Math.cos(a) * 0.65;
+                    v.vy = Math.sin(a) * 0.65;
+                }
+                v.x += v.vx * dt;
+                v.y += v.vy * dt;
+
+                // Rebote elástico en las paredes circulares del recinto
+                const d = Math.hypot(v.x, v.y);
+                if (d > lim) {
+                    const nx = v.x / d, ny = v.y / d;
+                    v.x = nx * lim;
+                    v.y = ny * lim;
+                    const vn = v.vx * nx + v.vy * ny;
+                    if (vn > 0) {
+                        v.vx -= 2 * vn * nx;
+                        v.vy -= 2 * vn * ny;
+                    }
+                }
+            }
+            rebuildSurface();
+        }
+
+        function renderVortexList() {
+            const list = document.getElementById('vortexList');
+            const countEl = document.getElementById('vortexCount');
+            if (countEl) countEl.textContent = state.vortices.length;
+            list.innerHTML = '';
+            state.vortices.forEach((v, i) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-slate-800/80 px-2 py-1 rounded-lg border border-slate-700/60';
+                row.innerHTML = `
+                    <span class="font-mono text-[11px] text-slate-300">#${i + 1} (${v.x.toFixed(1)}, ${v.y.toFixed(1)})</span>
+                    <div class="flex items-center gap-1">
+                        <button class="flip-btn px-1.5 py-0.5 rounded text-[10px] font-bold ${v.gamma > 0 ? 'bg-sky-500/20 text-sky-400' : 'bg-rose-500/20 text-rose-400'}">
+                            ${v.gamma > 0 ? '+Γ' : '-Γ'}
+                        </button>
+                        ${state.vortices.length > 1 ? '<button class="del-btn px-1.5 py-0.5 rounded text-[10px] text-slate-400 hover:text-rose-400">✕</button>' : ''}
+                    </div>
+                `;
+                row.querySelector('.flip-btn').onclick = () => {
+                    v.gamma *= -1;
+                    renderVortexList();
+                    rebuildPillars();
+                    rebuildSurface();
+                };
+                const delBtn = row.querySelector('.del-btn');
+                if (delBtn) delBtn.onclick = () => {
+                    state.vortices = state.vortices.filter(item => item.id !== v.id);
+                    renderVortexList();
+                    rebuildPillars();
+                    rebuildSurface();
+                };
+                list.appendChild(row);
+            });
+        }
+
+        function setupUI() {
+            const panel = document.getElementById('controlsPanel');
+            document.getElementById('toggleControlsBtn').onclick = () => panel.classList.toggle('hidden');
+            document.getElementById('presetSelect').onchange = e => applyPreset(e.target.value);
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.onclick = () => {
+                    state.mode = btn.dataset.mode;
+                    document.querySelectorAll('.mode-btn').forEach(b => {
+                        b.className = b === btn
+                            ? 'mode-btn py-1 rounded-md bg-sky-600 text-white font-medium transition'
+                            : 'mode-btn py-1 rounded-md text-slate-300 hover:text-white transition';
+                    });
+                    rebuildSurface();
+                };
+            });
+
+            document.getElementById('sheetsSlider').oninput = e => {
+                state.sheets = parseInt(e.target.value, 10);
+                document.getElementById('sheetsVal').textContent = state.sheets;
+                rebuildPillars();
+                rebuildArena();
+                rebuildSurface();
+            };
+
+            document.getElementById('pitchSlider').oninput = e => {
+                state.pitch = parseFloat(e.target.value);
+                document.getElementById('pitchVal').textContent = state.pitch.toFixed(1);
+                rebuildPillars();
+                rebuildArena();
+                rebuildSurface();
+            };
+
+            document.getElementById('addVortexBtn').onclick = () => {
+                if (state.vortices.length >= 15) return;
+                const a = Math.random() * Math.PI * 2;
+                const speed = 0.6 + Math.random() * 0.4;
+                state.vortices.push({
+                    id: state.nextId++,
+                    x: Number((Math.cos(a) * 1.5).toFixed(2)),
+                    y: Number((Math.sin(a) * 1.5).toFixed(2)),
+                    vx: Math.cos(a + 1.2) * speed,
+                    vy: Math.sin(a + 1.2) * speed,
+                    gamma: state.vortices.length % 2 === 0 ? 1 : -1
+                });
+                renderVortexList();
+                rebuildPillars();
+                rebuildSurface();
+            };
+
+            document.getElementById('themeBtn').onclick = e => {
+                state.dark = !state.dark;
+                const bgHex = state.dark ? 0x020617 : 0xf1f5f9;
+                scene.background = new THREE.Color(bgHex);
+                scene.fog.color = new THREE.Color(bgHex);
+                e.target.textContent = state.dark ? 'Maqueta Blanca' : 'Estudio Oscuro';
+                rebuildArena();
+                rebuildSurface();
+            };
+
+            document.getElementById('playBtn').onclick = () => toggleGameMode(true);
+            document.getElementById('exitGameBtn').onclick = () => {
+                toggleGameMode(false);
+                updateOrbitCamera();
+            };
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        let lastTime = performance.now();
+        function animate(now = performance.now()) {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, (now - lastTime) / 1000);
+            lastTime = now;
+            if (state.dynamicVortices) updateFlowingVortices(dt);
+            if (state.playing) updateSkater(dt);
+            updateSpray(dt);
+            renderer.render(scene, camera);
+        }
+
+        window.onload = () => {
+            setupUI();
+            renderVortexList();
+            rebuildArena();
+            rebuildSurface();
+            animate();
+        };
+    </script>
+</body>
+</html>
