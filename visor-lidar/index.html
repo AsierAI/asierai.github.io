@@ -1,0 +1,2792 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visor 3D LiDAR v3 · geoEuskadi (ETRS89 / UTM 30N)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Leaflet CSS & JS para el mapa inicial con clic -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Import Map para Three.js y laz-perf (WebAssembly para descompresión LAZ) -->
+  <!-- Import Map para Three.js -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      background-color: #0b0f19;
+      color: #f1f5f9;
+      user-select: none;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Personalización de sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    /* Scrollbar sutil en panel lateral */
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col md:flex-row relative">
+
+  <!-- Contenedor Canvas 3D -->
+  <div id="canvas-container" class="relative flex-1 h-full w-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+    <!-- Overlay de arrastrar y soltar -->
+    <div id="drop-overlay" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute inset-4 z-40 rounded-2xl border-2 border-dashed border-sky-400 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center text-center p-6">
+      <div class="w-16 h-16 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center mb-4 text-sky-400">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+      </div>
+      <h2 class="text-xl font-bold text-white">Suelta tus archivos .LAZ o .LAS aquí</h2>
+      <p class="text-sm text-slate-300 mt-1 max-w-md">Soporta múltiples hojas de geoEuskadi simultáneamente en coordenadas ETRS89 / UTM 30N</p>
+    </div>
+
+    <!-- Indicador de carga / procesamiento -->
+    <div id="loader-overlay" class="hidden absolute inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6">
+      <div class="w-12 h-12 border-4 border-slate-700 border-t-sky-400 rounded-full animate-spin mb-4"></div>
+      <p id="loader-title" class="text-base font-semibold text-white">Procesando nube de puntos LiDAR...</p>
+      <p id="loader-subtitle" class="text-xs text-slate-400 mt-1 font-mono-tech">Descomprimiendo registros LAZ...</p>
+    </div>
+
+    <!-- Barra superior flotante: Título y acciones rápidas -->
+    <div class="absolute top-3 left-3 right-3 md:right-auto z-20 flex flex-wrap items-center gap-2 pointer-events-none">
+      <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3.5 py-2 shadow-xl flex items-center gap-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-sky-400"></div>
+        <div>
+          <h1 class="text-xs sm:text-sm font-bold tracking-tight text-white">Visor LiDAR 3D · v3 geoEuskadi</h1>
+          <p id="dataset-badge" class="text-[11px] text-slate-400 font-mono-tech">Sin hojas cargadas · Arrastra archivos .LAZ / .LAS</p>
+        </div>
+      </div>
+
+      <button id="toggle-sidebar-btn" class="pointer-events-auto md:hidden ml-auto bg-slate-900/90 border border-slate-700 text-slate-200 p-2.5 rounded-xl shadow-lg hover:bg-slate-800" title="Mostrar/Ocultar controles">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- HUD Inferior: Coordenadas UTM en tiempo real + Medición -->
+    <div class="absolute bottom-3 left-3 right-3 md:right-auto z-20 flex flex-col sm:flex-row items-start sm:items-center gap-2 pointer-events-none">
+      <div class="pointer-events-auto bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3.5 py-2 shadow-xl text-[11px] font-mono-tech flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div>
+          <span class="text-slate-400">X (Este):</span>
+          <span id="hud-x" class="text-sky-300 font-medium">574300.00 m</span>
+        </div>
+        <div>
+          <span class="text-slate-400">Y (Norte):</span>
+          <span id="hud-y" class="text-sky-300 font-medium">4790200.00 m</span>
+        </div>
+        <div>
+          <span class="text-slate-400">Z (Altitud):</span>
+          <span id="hud-z" class="text-emerald-300 font-medium">-- m</span>
+        </div>
+        <div id="hud-class-wrap" class="hidden sm:block">
+          <span class="text-slate-400">Clase:</span>
+          <span id="hud-class" class="text-amber-300 font-medium">--</span>
+        </div>
+        <div class="hidden lg:flex items-center gap-1.5 text-[10px] text-slate-400">
+          <span id="z-min-label" class="text-sky-300">-- m</span>
+          <span>–</span>
+          <span id="z-max-label" class="text-rose-300">-- m</span>
+        </div>
+      </div>
+
+      <!-- Resultado medición si está activa -->
+      <div id="measure-box" class="hidden pointer-events-auto bg-amber-950/90 backdrop-blur-md border border-amber-500/50 rounded-xl px-3.5 py-2 shadow-xl text-[11px] font-mono-tech text-amber-200 flex items-center gap-2">
+        <span>📏</span>
+        <span id="measure-text">Haz clic en 2 puntos del terreno para medir</span>
+        <button id="clear-measure-btn" class="ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/40 text-amber-100 text-[10px]">Limpiar</button>
+      </div>
+    </div>
+
+    <!-- Notificación Toast (sin alert()) -->
+    <div id="toast-container" class="absolute top-16 left-3 z-30 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- Pantalla inicial vacía cuando no hay hojas cargadas -->
+    <div id="empty-state-banner" class="absolute inset-0 z-10 flex items-center justify-center p-3 sm:p-5 overflow-y-auto pointer-events-none">
+      <div class="pointer-events-auto max-w-3xl w-full rounded-2xl bg-slate-900/95 backdrop-blur-md border border-slate-700/80 p-4 sm:p-6 text-left shadow-2xl space-y-4 my-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-white">Arranca con 1 clic en el mapa o carga tu primer .LAZ</h2>
+              <p class="text-xs text-slate-300 mt-0.5">
+                Haz clic sobre el mapa para obtener la tesela <span class="font-mono-tech text-sky-300">ETRS89 / UTM 30N</span> y resolver automáticamente su hoja oficial de geoEuskadi con el índice real de teselas.
+              </p>
+            </div>
+          </div>
+
+          <!-- Selector de Hoja geoEuskadi -->
+          <div class="flex items-center gap-2 bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-1.5 shrink-0">
+            <span class="text-[11px] font-semibold text-slate-400 uppercase">Hoja auto:</span>
+            <span id="start-hoja-badge" class="px-2 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono-tech text-sky-300">064</span>
+          </div>
+        </div>
+
+        <!-- Mapa interactivo para elegir el punto inicial con un clic -->
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-1.5">
+            <span class="font-medium text-sky-300">Mapa de selección inicial</span>
+            <div class="flex items-center gap-3">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="toggle-hojas-50k-wms" type="checkbox" checked class="rounded border-slate-600 bg-slate-900 text-sky-500" />
+                <span>WMS Hojas 50.000</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="toggle-hojas-50k-grid" type="checkbox" checked class="rounded border-slate-600 bg-slate-900 text-amber-500" />
+                <span>Rejilla y nº hoja</span>
+              </label>
+            </div>
+          </div>
+          <div id="starter-map" class="w-full h-52 sm:h-60 rounded-xl overflow-hidden border border-slate-700 bg-slate-950 z-10"></div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/85 border border-slate-800 text-[11px] font-mono-tech">
+            <div class="space-y-1">
+              <div id="starter-coord-readout" class="text-slate-300">
+                Punto: <span class="text-sky-300">43.269357, -2.086165</span> · UTM: <span class="text-emerald-300">574300 E, 4790200 N</span> · Archivo: <span id="starter-tile-name" class="text-amber-300 font-semibold">5740-47900.laz</span>
+              </div>
+              <div id="starter-hoja-source" class="text-[10px] text-slate-400 flex flex-wrap items-center gap-1.5">
+                <span>Origen hoja: <span id="hoja-source-label" class="text-sky-300">Índice oficial geoEuskadi</span></span>
+                <span class="text-slate-600">|</span>
+                <span>Hojas próximas:</span>
+                <span id="nearby-hojas-btns" class="inline-flex flex-wrap gap-1"></span>
+              </div>
+              <div class="text-[10px] text-slate-400 flex flex-wrap items-center gap-2 pt-0.5 font-sans">
+                <input id="shp-index-input" type="file" accept=".shp,.dbf" multiple class="hidden" />
+                <button id="btn-load-shp-index" type="button" class="px-2 py-0.5 rounded bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-200 font-medium text-[10px] transition">
+                  Cargar índice .SHP + .DBF
+                </button>
+                <span id="shp-index-status" class="text-slate-500 font-mono-tech">Sin índice .shp cargado</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btn-starter-open-dir" type="button" class="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-sans font-medium text-xs transition" title="Abrir carpeta de la hoja en geoEuskadi">
+                Abrir carpeta
+              </button>
+              <button id="btn-starter-download" type="button" class="py-1.5 px-3 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-sans font-semibold text-xs transition shadow">
+                ⬇ Descargar tesela clicada
+              </button>
+              <button id="btn-empty-upload" type="button" class="py-1.5 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-sans font-semibold text-xs transition shadow">
+                Cargar .LAZ / .LAS
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Resumen de funcionamiento y limitaciones -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] leading-relaxed">
+          <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
+            <p class="font-semibold text-sky-300 mb-0.5">1. Clic en mapa o carga directa</p>
+            <p class="text-slate-400">Elige un punto en el mapa para calcular su cuadrante UTM y bajarlo desde geoEuskadi, o arrastra directamente tus <span class="font-mono-tech text-slate-200">.laz</span>/<span class="font-mono-tech text-slate-200">.las</span>.</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
+            <p class="font-semibold text-emerald-300 mb-0.5">2. Hoja configurable</p>
+            <p class="text-slate-400">Cambia el código de hoja (por defecto <span class="font-mono-tech text-sky-300">064</span>) para apuntar a <span class="font-mono-tech text-slate-200">.../LIDAR_2017_ETRS89/&lt;HOJA&gt;/</span>.</p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
+            <p class="font-semibold text-rose-300 mb-0.5">3. Límites del navegador</p>
+            <p class="text-slate-400">Los archivos descargados no se importan solos en la web por seguridad: tras bajarlos, arrástralos o selecciónalos aquí.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra Lateral de Controles -->
+  <aside id="sidebar" class="w-full md:w-80 lg:w-96 h-[48vh] md:h-full bg-slate-900 border-t md:border-t-0 md:border-l border-slate-800 flex flex-col z-30 shadow-2xl">
+    <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="text-sky-400 font-bold text-sm uppercase tracking-wider">Panel de Control</span>
+      </div>
+      <span id="point-counter" class="text-[11px] font-mono-tech px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">0 pts</span>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+
+      <!-- 1. Carga de archivos -->
+      <section class="space-y-2.5">
+        <label class="block font-semibold text-slate-300 uppercase tracking-wider text-[11px]">1. Archivos LiDAR (.LAZ / .LAS)</label>
+        <div id="drop-zone-btn" class="cursor-pointer rounded-xl border border-dashed border-slate-600 hover:border-sky-400 bg-slate-800/50 hover:bg-slate-800 transition p-3.5 text-center group">
+          <input type="file" id="file-input" accept=".laz,.las" multiple class="hidden" />
+          <div class="flex items-center justify-center gap-2 text-sky-400 font-medium mb-1">
+            <svg class="w-4 h-4 group-hover:-translate-y-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Seleccionar o arrastrar .LAZ / .LAS</span>
+          </div>
+          <p class="text-[11px] text-slate-400">Puedes cargar varias hojas de geoEuskadi a la vez</p>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="btn-clear-tiles" class="flex-1 py-2 px-3 rounded-lg bg-slate-800 hover:bg-rose-950/70 border border-slate-700 hover:border-rose-500/50 text-slate-300 hover:text-rose-200 font-medium transition" title="Vaciar todas las hojas cargadas">
+            Vaciar todo
+          </button>
+          <button id="btn-reset-cam" class="flex-1 py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition" title="Centrar cámara">
+            Centrar vista
+          </button>
+        </div>
+      </section>
+
+      <!-- 1B. Gestor de Teselas Cargadas y Selección Visual de Colindantes -->
+      <section id="tiles-manager-section" class="space-y-2.5 pt-2 border-t border-slate-800/80">
+        <div class="flex items-center justify-between gap-2">
+          <label class="font-semibold text-slate-300 uppercase tracking-wider text-[11px]">Teselas y Colindantes</label>
+          <div class="flex items-center gap-1.5">
+            <span id="sidebar-hoja-badge" class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-slate-950 text-sky-300 border border-slate-700">Hoja 064</span>
+            <span id="tiles-count-badge" class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">0 hojas</span>
+          </div>
+        </div>
+
+        <div id="loaded-tiles-list" class="space-y-1 max-h-28 overflow-y-auto font-mono-tech text-[11px]">
+          <p class="text-slate-500 italic font-sans">Carga un .laz (ej. 5740-47900.laz) para ver sus cuadrantes colindantes en el visor.</p>
+        </div>
+
+        <div id="neighbors-panel" class="hidden space-y-2 pt-2 border-t border-slate-800/70">
+          <div class="flex items-center justify-between text-[10px] text-slate-400">
+            <span id="neighbors-step-info">Malla 500 m</span>
+            <span id="selected-neighbors-count" class="font-mono-tech text-amber-300">0 seleccionados</span>
+          </div>
+
+          <div class="flex items-center justify-between text-[10px]">
+            <label class="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer">
+              <input id="toggle-neighbor-frames" type="checkbox" checked class="rounded border-slate-600 bg-slate-900 text-sky-500" />
+              <span>Ver marcos 3D</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-select-all-neighbors" class="text-sky-400 hover:underline">Todos</button>
+              <button type="button" id="btn-clear-neighbor-selection" class="text-slate-400 hover:underline">Ninguno</button>
+            </div>
+          </div>
+
+          <div id="neighbors-list" class="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto font-mono-tech text-[10px]"></div>
+
+          <div class="flex gap-1.5">
+            <button type="button" id="btn-download-selected" disabled class="flex-1 py-1.5 px-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:pointer-events-none text-white font-semibold text-[11px] transition">
+              ⬇ Descargar elegidos (0)
+            </button>
+            <button type="button" id="btn-copy-urls" class="py-1.5 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] transition" title="Copiar URLs de descarga">
+              Copiar URLs
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Modo de Coloración y Leyenda -->
+      <section class="space-y-2.5 pt-2 border-t border-slate-800/80">
+        <label class="block font-semibold text-slate-300 uppercase tracking-wider text-[11px]">2. Modo de Coloración</label>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" data-mode="elevation" class="color-mode-btn active py-1.5 px-2 rounded-lg border border-sky-500/60 bg-sky-500/20 text-sky-200 font-medium text-[11px] transition">Elevación (Z)</button>
+          <button type="button" data-mode="classification" class="color-mode-btn py-1.5 px-2 rounded-lg border border-slate-700 bg-slate-800/70 text-slate-300 font-medium text-[11px] transition">Clasificación</button>
+          <button type="button" data-mode="intensity" class="color-mode-btn py-1.5 px-2 rounded-lg border border-slate-700 bg-slate-800/70 text-slate-300 font-medium text-[11px] transition">Intensidad</button>
+          <button type="button" data-mode="rgb" class="color-mode-btn py-1.5 px-2 rounded-lg border border-slate-700 bg-slate-800/70 text-slate-300 font-medium text-[11px] transition">RGB Nativo</button>
+        </div>
+
+        <div id="legend-elevation" class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
+          <div class="h-2.5 w-full rounded-full" style="background: linear-gradient(90deg, #1d4ed8 0%, #059669 25%, #84cc16 50%, #eab308 72%, #dc2626 90%, #f8fafc 100%);"></div>
+          <div class="flex justify-between text-[10px] font-mono-tech text-slate-400">
+            <span>Valle / Bajo</span>
+            <span>Cota media</span>
+            <span>Cima / Alto</span>
+          </div>
+        </div>
+
+        <div id="legend-classification" class="hidden p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 grid grid-cols-2 gap-1.5 text-[10px] text-slate-300">
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#b45309]"></span>Suelo (2)</div>
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#4ade80]"></span>Veg. baja/med</div>
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#15803d]"></span>Veg. alta (5)</div>
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#ef4444]"></span>Edificio (6)</div>
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#38bdf8]"></span>Agua (9)</div>
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#94a3b8]"></span>Otros</div>
+        </div>
+
+        <div id="legend-intensity" class="hidden p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
+          <div class="h-2.5 w-full rounded-full" style="background: linear-gradient(90deg, #1e293b 0%, #f8fafc 100%);"></div>
+          <div class="flex justify-between text-[10px] font-mono-tech text-slate-400">
+            <span>Baja reflectancia</span>
+            <span>Alta</span>
+          </div>
+        </div>
+
+        <div id="legend-rgb" class="hidden p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 text-[10px] text-slate-400">
+          Usa los canales de color almacenados en el archivo LAS/LAZ (si existen).
+        </div>
+      </section>
+
+      <!-- 3. Parámetros de Renderizado -->
+      <section class="space-y-3.5 pt-2 border-t border-slate-800/80">
+        <label class="block font-semibold text-slate-300 uppercase tracking-wider text-[11px]">3. Ajustes 3D y Rendimiento</label>
+
+        <!-- Tamaño de punto -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-slate-300">Tamaño de punto</span>
+            <span id="val-point-size" class="font-mono-tech text-sky-400">2.2 px</span>
+          </div>
+          <input id="slider-point-size" type="range" min="0.5" max="8" step="0.1" value="2.2" class="w-full" />
+        </div>
+
+        <!-- Exageración vertical Z -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-slate-300">Exageración vertical (Z)</span>
+            <span id="val-z-exag" class="font-mono-tech text-sky-400">1.5x</span>
+          </div>
+          <input id="slider-z-exag" type="range" min="0.5" max="5.0" step="0.1" value="1.5" class="w-full" />
+        </div>
+
+        <!-- Submuestreo / Densidad al cargar -->
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-slate-300">Submuestreo (1 de cada N pts)</span>
+            <span id="val-subsample" class="font-mono-tech text-sky-400">1 (100%)</span>
+          </div>
+          <input id="slider-subsample" type="range" min="1" max="10" step="1" value="1" class="w-full" />
+          <p class="text-[10px] text-slate-400 mt-1">Aumenta este valor antes de cargar archivos muy grandes (&gt;20 MB) para mantener 60 FPS.</p>
+        </div>
+
+        <!-- Filtro de solo suelo -->
+        <div class="flex items-center justify-between pt-1">
+          <div>
+            <span class="text-slate-200 font-medium block">Solo puntos de terreno (MDT)</span>
+            <span class="text-[10px] text-slate-400">Filtra clase 2 (suelo) y 9 (agua)</span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="toggle-ground-only" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sky-500"></div>
+          </label>
+        </div>
+      </section>
+
+      <!-- 4. Herramientas de Análisis -->
+      <section class="space-y-2.5 pt-2 border-t border-slate-800/80">
+        <label class="block font-semibold text-slate-300 uppercase tracking-wider text-[11px]">4. Herramientas</label>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-measure-mode" class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium flex items-center justify-center gap-1.5 transition">
+            <span>📏</span>
+            <span>Medir 3D</span>
+          </button>
+          <button id="btn-top-view" class="py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium flex items-center justify-center gap-1.5 transition">
+            <span>🛰️</span>
+            <span>Vista Cenital</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Info de controles -->
+      <div class="p-3 rounded-xl bg-slate-950/50 border border-slate-800/80 text-[11px] text-slate-400 space-y-1">
+        <p class="font-semibold text-slate-300">Controles de navegación:</p>
+        <p>• <span class="text-slate-200">Click izq. + arrastrar:</span> Orbitar 3D</p>
+        <p>• <span class="text-slate-200">Click der. / 2 dedos:</span> Desplazar (Pan)</p>
+        <p>• <span class="text-slate-200">Rueda / Pellizcar:</span> Zoom</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Lógica Principal en ES Module -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. ESTADO GLOBAL DE LA APLICACIÓN
+    // =========================================================================
+    const GEOEUSKADI_LIDAR_ROOT = 'https://www.geo.euskadi.eus/lidar/DatosDescarga/LIDAR/LIDAR_2017_ETRS89/';
+
+    // =========================================================================
+    // 1A. ÍNDICE OFICIAL DE TESELAS (EMBEBIDO)
+    // =========================================================================
+    // Generado a partir de HOJAS_LAS_LIDAR_2017_ETRS89.shp + .dbf del propio
+    // geoEuskadi. Contiene las 33.498 teselas de 500 m y su hoja 1:50.000
+    // (campo SC50CLAS). Se guarda compactado como tramos por fila:
+    //   rows: [ [indiceY, [ [xiInicio, xiFin, hoja], ... ] ], ... ]
+    // Así la hoja de un clic se resuelve al instante y SIN calibraciones
+    // aproximadas. El índice completo (SHP+DBF) pesa ~26 MB; esto son ~16 KB.
+    const SHEET_GRID = {"step":500,"x0":460000,"y0":4700000,"xMin":5,"yMin":2,"rows":[[2,[[141,146,203]]],[3,[[133,138,203],[141,151,203],[162,163,204]]],[4,[[133,156,203],[161,168,204]]],[5,[[133,158,203],[159,173,204]]],[6,[[133,158,203],[159,178,204]]],[7,[[133,158,203],[159,180,204]]],[8,[[132,158,203],[159,180,204]]],[9,[[129,158,203],[159,179,204]]],[10,[[124,158,203],[159,179,204]]],[11,[[124,158,170],[159,180,171]]],[12,[[124,158,170],[159,184,171]]],[13,[[124,158,170],[159,184,171]]],[14,[[124,158,170],[159,184,171]]],[15,[[124,158,170],[159,185,171]]],[16,[[124,158,170],[159,184,171]]],[17,[[123,158,170],[159,184,171]]],[18,[[125,158,170],[159,184,171]]],[19,[[124,158,170],[159,184,171]]],[20,[[124,158,170],[159,184,171]]],[21,[[104,108,170],[125,158,170],[159,184,171]]],[22,[[103,103,169],[104,114,170],[125,158,170],[159,185,171]]],[23,[[102,103,169],[104,118,170],[125,158,170],[159,185,171]]],[24,[[102,103,169],[104,118,170],[125,158,170],[159,185,171]]],[25,[[102,103,169],[104,121,170],[125,158,170],[159,185,171]]],[26,[[102,103,169],[104,121,170],[125,158,170],[159,185,171]]],[27,[[101,103,169],[104,122,170],[126,158,170],[159,185,171]]],[28,[[101,103,169],[104,122,170],[126,158,170],[159,184,171]]],[29,[[101,103,169],[104,158,170],[159,184,171]]],[30,[[101,103,169],[104,158,170],[159,183,171]]],[31,[[102,103,169],[104,158,170],[159,183,171]]],[32,[[101,103,169],[104,158,170],[159,183,171]]],[33,[[101,103,169],[104,158,170],[159,183,171]]],[34,[[101,103,169],[104,158,170],[159,183,171]]],[35,[[100,103,169],[104,158,170],[159,183,171]]],[36,[[100,103,169],[104,158,170],[159,181,171]]],[37,[[99,103,169],[104,158,170],[159,182,171]]],[38,[[98,103,169],[104,158,170],[159,187,171]]],[39,[[98,103,169],[104,158,170],[159,192,171]]],[40,[[98,103,169],[104,158,170],[159,198,171]]],[41,[[98,103,169],[104,158,170],[159,201,171]]],[42,[[98,103,169],[104,158,170],[159,201,171]]],[43,[[96,103,169],[104,158,170],[159,202,171]]],[44,[[95,103,169],[104,158,170],[159,202,171]]],[45,[[93,103,169],[104,158,170],[159,201,171]]],[46,[[92,103,169],[104,158,170],[159,201,171]]],[47,[[91,103,169],[104,158,170],[159,201,171]]],[48,[[89,103,137],[104,158,138],[159,201,139]]],[49,[[88,103,137],[104,158,138],[159,201,139]]],[50,[[87,103,137],[104,158,138],[159,201,139]]],[51,[[85,103,137],[104,158,138],[159,200,139]]],[52,[[84,103,137],[104,158,138],[159,200,139]]],[53,[[82,103,137],[104,158,138],[159,200,139]]],[54,[[81,103,137],[104,157,138],[158,199,139]]],[55,[[80,103,137],[104,157,138],[158,197,139]]],[56,[[78,103,137],[104,157,138],[158,196,139]]],[57,[[77,103,137],[104,157,138],[158,196,139]]],[58,[[76,103,137],[104,157,138],[158,196,139]]],[59,[[74,103,137],[104,157,138],[158,196,139]]],[60,[[73,103,137],[104,157,138],[158,196,139]]],[61,[[65,66,137],[69,69,137],[71,103,137],[104,157,138],[158,196,139]]],[62,[[61,62,137],[64,103,137],[104,157,138],[158,200,139]]],[63,[[60,103,137],[104,157,138],[158,205,139]]],[64,[[58,103,137],[104,157,138],[158,205,139]]],[65,[[57,103,137],[104,157,138],[158,205,139]]],[66,[[55,103,137],[104,157,138],[158,205,139]]],[67,[[54,103,137],[104,157,138],[158,205,139]]],[68,[[53,103,137],[104,157,138],[158,205,139]]],[69,[[52,103,137],[104,157,138],[158,205,139]]],[70,[[52,103,137],[104,157,138],[158,205,139]]],[71,[[52,103,137],[104,157,138],[158,203,139]]],[72,[[52,103,137],[104,157,138],[158,203,139]]],[73,[[52,103,137],[104,157,138],[158,203,139]]],[74,[[52,103,137],[104,157,138],[158,203,139]]],[75,[[53,103,137],[104,157,138],[158,203,139]]],[76,[[51,103,137],[104,157,138],[158,203,139]]],[77,[[50,103,137],[104,157,138],[158,203,139]]],[78,[[49,103,137],[104,157,138],[158,204,139]]],[79,[[47,48,136],[49,103,137],[104,157,138],[158,204,139]]],[80,[[46,48,136],[49,103,137],[104,157,138],[158,208,139]]],[81,[[44,48,136],[49,103,137],[104,157,138],[158,207,139]]],[82,[[43,48,136],[49,103,137],[104,157,138],[158,209,139]]],[83,[[41,48,136],[49,103,137],[104,157,138],[158,209,139]]],[84,[[40,48,136],[49,103,137],[104,157,138],[158,210,139]]],[85,[[39,48,110],[49,103,111],[104,157,112],[158,210,113]]],[86,[[37,48,110],[49,103,111],[104,157,112],[158,210,113]]],[87,[[36,48,110],[49,103,111],[104,157,112],[158,210,113]]],[88,[[34,48,110],[49,103,111],[104,157,112],[158,210,113]]],[89,[[33,48,110],[49,103,111],[104,157,112],[158,210,113]]],[90,[[32,48,110],[49,103,111],[104,157,112],[158,210,113]]],[91,[[30,48,110],[49,103,111],[104,157,112],[158,210,113]]],[92,[[31,48,110],[49,103,111],[104,157,112],[158,209,113]]],[93,[[30,48,110],[49,103,111],[104,157,112],[158,209,113]]],[94,[[29,48,110],[49,103,111],[104,157,112],[158,209,113]]],[95,[[29,48,110],[49,103,111],[104,157,112],[158,208,113]]],[96,[[29,48,110],[49,103,111],[104,157,112],[158,209,113]]],[97,[[29,48,110],[49,103,111],[104,157,112],[158,210,113]]],[98,[[29,48,110],[49,103,111],[104,157,112],[158,210,113]]],[99,[[29,48,110],[49,103,111],[104,157,112],[158,209,113]]],[100,[[29,48,110],[49,103,111],[104,157,112],[158,210,113]]],[101,[[29,48,110],[49,103,111],[104,157,112],[158,210,113]]],[102,[[30,48,110],[49,103,111],[104,157,112],[158,209,113],[214,215,114],[217,218,114]]],[103,[[32,48,110],[49,103,111],[104,157,112],[158,192,113],[195,211,113],[213,219,114],[221,222,114],[224,224,114]]],[104,[[32,48,110],[49,61,111],[63,103,111],[104,157,112],[158,191,113],[195,212,113],[213,226,114]]],[105,[[33,48,110],[49,60,111],[69,69,111],[71,103,111],[104,157,112],[158,191,113],[195,212,113],[213,227,114]]],[106,[[35,48,110],[49,58,111],[74,103,111],[104,157,112],[158,212,113],[213,228,114]]],[107,[[35,48,110],[49,57,111],[74,103,111],[104,157,112],[158,212,113],[213,229,114]]],[108,[[37,48,110],[49,56,111],[74,103,111],[104,157,112],[158,212,113],[213,229,114]]],[109,[[36,48,110],[49,54,111],[74,103,111],[104,157,112],[158,188,113],[192,212,113],[213,230,114]]],[110,[[37,48,110],[49,53,111],[75,103,111],[104,157,112],[158,188,113],[192,212,113],[213,231,114]]],[111,[[37,48,110],[49,52,111],[73,103,111],[104,157,112],[158,187,113],[192,212,113],[213,231,114]]],[112,[[38,48,110],[49,50,111],[72,103,111],[104,157,112],[158,187,113],[191,212,113],[213,229,114]]],[113,[[39,48,110],[49,49,111],[71,103,111],[104,157,112],[158,186,113],[191,212,113],[213,228,114]]],[114,[[39,44,110],[46,48,110],[69,103,111],[104,157,112],[158,172,113],[176,185,113],[190,212,113],[213,225,114]]],[115,[[41,43,110],[68,103,111],[104,157,112],[158,171,113],[176,184,113],[189,212,113],[213,224,114]]],[116,[[67,103,111],[104,157,112],[158,169,113],[177,184,113],[188,212,113],[213,223,114]]],[117,[[59,59,111],[62,63,111],[65,103,111],[104,157,112],[158,168,113],[177,181,113],[184,185,113],[187,211,113],[212,222,114],[236,237,114]]],[118,[[57,59,111],[61,103,111],[104,157,112],[158,166,113],[176,181,113],[184,211,113],[212,221,114],[237,238,114]]],[119,[[56,103,111],[104,157,112],[158,165,113],[175,211,113],[212,219,114],[239,240,114]]],[120,[[55,103,111],[104,157,112],[158,164,113],[173,177,113],[180,211,113],[212,218,114],[231,232,114],[239,241,114]]],[121,[[53,103,111],[104,157,112],[158,162,113],[172,177,113],[180,211,113],[212,217,114],[230,232,114],[239,243,114]]],[122,[[52,103,86],[104,157,87],[158,161,88],[170,211,88],[212,215,89],[229,232,89],[239,244,89]]],[123,[[50,103,86],[104,157,87],[158,159,88],[169,196,88],[199,211,88],[212,214,89],[227,232,89],[239,240,89]]],[124,[[49,103,86],[104,157,87],[158,158,88],[168,170,88],[173,195,88],[200,211,88],[212,212,89],[226,231,89],[238,240,89]]],[125,[[48,48,85],[49,103,86],[104,157,87],[166,170,88],[174,195,88],[201,211,88],[224,230,89],[238,241,89]]],[126,[[46,48,85],[49,103,86],[104,155,87],[165,170,88],[174,195,88],[202,210,88],[223,225,89],[228,230,89],[238,242,89]]],[127,[[46,48,85],[49,53,86],[56,103,86],[104,154,87],[163,171,88],[173,195,88],[201,208,88],[221,225,89],[230,232,89],[238,242,89]]],[128,[[47,48,85],[49,52,86],[56,103,86],[104,152,87],[162,195,88],[200,207,88],[220,227,89],[231,234,89],[238,242,89]]],[129,[[47,48,85],[49,50,86],[56,103,86],[104,151,87],[160,205,88],[219,228,89],[231,234,89],[237,243,89]]],[130,[[48,48,85],[49,49,86],[55,103,86],[104,149,87],[159,195,88],[198,204,88],[217,244,89]]],[131,[[49,50,86],[53,103,86],[104,148,87],[158,193,88],[198,203,88],[216,244,89]]],[132,[[49,103,86],[104,108,87],[112,147,87],[156,157,87],[158,175,88],[178,192,88],[199,201,88],[214,245,89]]],[133,[[51,103,86],[104,108,87],[112,145,87],[155,157,87],[158,175,88],[179,193,88],[200,200,88],[213,246,89]]],[134,[[51,103,86],[104,144,87],[153,157,87],[158,174,88],[179,194,88],[212,246,89]]],[135,[[51,103,86],[104,111,87],[114,142,87],[152,157,87],[158,173,88],[180,194,88],[210,211,88],[212,248,89]]],[136,[[52,103,86],[104,110,87],[115,142,87],[150,157,87],[158,173,88],[180,194,88],[209,211,88],[212,248,89]]],[137,[[51,103,86],[104,110,87],[114,143,87],[149,157,87],[158,173,88],[180,194,88],[207,211,88],[212,250,89]]],[138,[[50,103,86],[104,111,87],[114,143,87],[148,157,87],[158,173,88],[179,191,88],[206,211,88],[212,252,89]]],[139,[[49,103,86],[104,157,87],[158,173,88],[175,192,88],[204,211,88],[212,254,89]]],[140,[[50,103,86],[104,157,87],[158,164,88],[167,169,88],[172,190,88],[203,211,88],[212,254,89]]],[141,[[50,103,86],[104,116,87],[119,157,87],[158,162,88],[173,189,88],[202,211,88],[212,255,89]]],[142,[[51,98,86],[101,103,86],[104,157,87],[158,161,88],[173,187,88],[200,211,88],[212,256,89]]],[143,[[51,98,86],[101,103,86],[104,107,87],[109,115,87],[118,157,87],[158,162,88],[172,186,88],[199,211,88],[212,256,89]]],[144,[[51,103,86],[104,107,87],[109,112,87],[114,157,87],[158,163,88],[170,178,88],[181,185,88],[197,211,88],[212,257,89]]],[145,[[50,103,86],[104,112,87],[114,157,87],[158,164,88],[168,178,88],[182,183,88],[196,211,88],[212,258,89]]],[146,[[49,103,86],[104,157,87],[158,160,88],[163,177,88],[194,211,88],[212,257,89]]],[147,[[48,48,85],[49,103,86],[104,157,87],[158,160,88],[163,177,88],[193,211,88],[212,256,89]]],[148,[[8,15,85],[46,48,85],[49,103,86],[104,157,87],[158,160,88],[163,176,88],[192,211,88],[212,254,89]]],[149,[[8,15,85],[46,48,85],[49,103,86],[104,157,87],[158,161,88],[163,175,88],[190,211,88],[212,253,89]]],[150,[[7,15,85],[46,48,85],[49,103,86],[104,157,87],[158,176,88],[189,211,88],[212,252,89]]],[151,[[7,17,85],[47,49,85],[50,103,86],[104,157,87],[158,173,88],[175,175,88],[187,211,88],[212,251,89]]],[152,[[7,19,85],[47,49,85],[50,103,86],[104,157,87],[158,172,88],[186,211,88],[212,249,89]]],[153,[[6,21,85],[47,49,85],[50,103,86],[104,157,87],[158,162,88],[164,172,88],[184,211,88],[212,248,89]]],[154,[[6,22,85],[47,49,85],[50,103,86],[104,142,87],[147,157,87],[158,171,88],[183,211,88],[212,247,89]]],[155,[[8,24,85],[47,49,85],[50,103,86],[104,142,87],[146,157,87],[158,160,88],[164,169,88],[182,211,88],[212,246,89]]],[156,[[9,26,85],[46,49,85],[50,103,86],[104,142,87],[144,157,87],[158,160,88],[164,168,88],[180,211,88],[212,244,89]]],[157,[[8,28,85],[44,49,85],[50,103,86],[104,157,87],[158,159,88],[163,166,88],[179,211,88],[212,243,89]]],[158,[[8,29,85],[43,49,85],[50,103,86],[104,152,87],[160,165,88],[177,211,88],[212,242,89]]],[159,[[8,31,60],[41,49,60],[50,103,61],[104,147,62],[150,152,62],[160,164,63],[176,211,63],[212,231,64],[232,241,89]]],[160,[[8,33,60],[40,49,60],[50,103,61],[104,146,62],[152,152,62],[160,162,63],[174,195,63],[198,211,63],[212,240,64]]],[161,[[8,35,60],[39,49,60],[50,103,61],[104,145,62],[154,156,62],[159,159,63],[173,195,63],[200,211,63],[212,238,64]]],[162,[[8,49,60],[50,103,61],[104,145,62],[155,157,62],[158,159,63],[172,194,63],[202,211,63],[212,238,64]]],[163,[[7,49,60],[50,103,61],[104,146,62],[153,157,62],[158,158,63],[170,194,63],[203,211,63],[212,238,64],[261,261,64]]],[164,[[7,49,60],[50,103,61],[104,148,62],[153,157,62],[173,193,63],[205,211,63],[212,239,64],[260,262,64]]],[165,[[7,49,60],[50,103,61],[104,144,62],[152,155,62],[167,168,63],[174,193,63],[207,211,63],[212,240,64],[259,262,64]]],[166,[[7,49,60],[50,103,61],[104,144,62],[150,154,62],[166,168,63],[174,192,63],[209,211,63],[212,241,64],[257,262,64]]],[167,[[7,49,60],[50,103,61],[104,152,62],[165,165,63],[175,192,63],[210,211,63],[212,242,64],[256,264,64]]],[168,[[6,49,60],[50,103,61],[104,151,62],[163,165,63],[168,168,63],[176,192,63],[209,211,63],[212,243,64],[254,265,64],[266,266,65]]],[169,[[6,49,60],[50,103,61],[104,150,62],[162,166,63],[168,169,63],[177,194,63],[209,211,63],[212,244,64],[253,265,64],[266,269,65]]],[170,[[6,49,60],[50,103,61],[104,148,62],[160,170,63],[178,195,63],[208,211,63],[212,244,64],[252,265,64],[266,271,65]]],[171,[[6,49,60],[50,103,61],[104,147,62],[159,171,63],[179,197,63],[207,211,63],[212,245,64],[250,265,64],[266,274,65]]],[172,[[6,49,60],[50,103,61],[104,148,62],[157,157,62],[158,172,63],[179,199,63],[207,211,63],[212,246,64],[249,265,64],[266,276,65]]],[173,[[6,49,60],[50,103,61],[104,149,62],[156,157,62],[158,174,63],[176,176,63],[178,201,63],[206,211,63],[212,265,64],[266,277,65]]],[174,[[5,49,60],[50,103,61],[104,149,62],[155,157,62],[158,202,63],[205,211,63],[212,265,64],[266,276,65]]],[175,[[5,49,60],[50,103,61],[104,150,62],[153,157,62],[158,211,63],[212,265,64],[266,278,65]]],[176,[[5,49,60],[50,103,61],[104,157,62],[158,211,63],[212,265,64],[266,281,65]]],[177,[[5,49,60],[50,103,61],[104,157,62],[158,211,63],[212,265,64],[266,280,65]]],[178,[[5,49,60],[50,103,61],[104,157,62],[158,211,63],[212,265,64],[266,281,65]]],[179,[[7,49,60],[50,103,61],[104,157,62],[158,211,63],[212,265,64],[266,281,65]]],[180,[[9,49,60],[50,103,61],[104,157,62],[158,211,63],[212,265,64],[266,282,65]]],[181,[[11,49,60],[50,103,61],[104,157,62],[158,211,63],[212,265,64],[266,282,65]]],[182,[[12,49,60],[50,103,61],[104,157,62],[158,172,63],[175,211,63],[212,265,64],[266,282,65]]],[183,[[13,49,60],[50,103,61],[104,157,62],[158,171,63],[173,211,63],[212,265,64],[266,285,65]]],[184,[[14,49,60],[50,103,61],[104,157,62],[158,170,63],[173,211,63],[212,265,64],[266,288,65]]],[185,[[15,49,60],[50,103,61],[104,157,62],[158,169,63],[173,211,63],[212,265,64],[266,290,65]]],[186,[[16,49,60],[50,103,61],[104,157,62],[158,169,63],[172,211,63],[212,265,64],[266,291,65]]],[187,[[17,49,60],[50,103,61],[104,157,62],[158,211,63],[212,265,64],[266,291,65]]],[188,[[20,49,60],[50,103,61],[104,157,62],[158,166,63],[169,211,63],[212,265,64],[266,291,65]]],[189,[[20,49,60],[50,103,61],[104,157,62],[158,211,63],[212,215,64],[217,265,64],[266,291,65]]],[190,[[21,49,60],[50,103,61],[104,157,62],[158,211,63],[212,212,64],[220,224,64],[226,265,64],[266,291,65]]],[191,[[22,43,60],[45,49,60],[50,103,61],[104,157,62],[158,210,63],[222,224,64],[227,265,64],[266,290,65]]],[192,[[27,29,60],[33,42,60],[45,49,60],[50,103,61],[104,157,62],[158,183,63],[186,188,63],[190,192,63],[195,209,63],[231,265,64],[266,291,65]]],[193,[[36,41,60],[46,49,60],[50,103,61],[104,157,62],[158,181,63],[196,206,63],[233,265,64],[266,291,65]]],[194,[[39,39,60],[50,103,61],[104,157,62],[158,180,63],[199,199,63],[201,205,63],[236,265,64],[266,290,65]]],[195,[[49,49,60],[50,103,61],[104,157,62],[158,178,63],[202,203,63],[238,265,64],[266,290,65]]],[196,[[50,103,37],[104,157,38],[158,175,39],[240,265,64],[266,290,65]]],[197,[[50,103,37],[104,157,38],[158,174,39],[243,265,40],[266,290,41]]],[198,[[50,103,37],[104,157,38],[158,173,39],[246,265,40],[266,290,41]]],[199,[[50,103,37],[104,157,38],[158,173,39],[248,265,40],[266,288,41]]],[200,[[50,103,37],[104,157,38],[158,171,39],[251,265,40],[266,288,41]]],[201,[[50,103,37],[104,157,38],[158,169,39],[254,265,40],[266,287,41]]],[202,[[51,54,37],[58,103,37],[104,157,38],[158,168,39],[256,265,40],[266,286,41]]],[203,[[52,53,37],[60,103,37],[104,157,38],[158,166,39],[257,265,40],[266,286,41]]],[204,[[61,103,37],[104,157,38],[158,164,39],[256,265,40],[266,284,41]]],[205,[[63,103,37],[104,157,38],[158,162,39],[256,265,40],[266,281,41],[284,284,41]]],[206,[[64,103,37],[104,157,38],[158,160,39],[258,265,40],[266,281,41]]],[207,[[67,103,37],[104,157,38],[158,158,39],[261,265,40],[266,282,41]]],[208,[[69,103,37],[104,156,38],[263,265,40],[266,281,41]]],[209,[[71,103,37],[104,153,38],[265,265,40],[266,281,41]]],[210,[[73,103,37],[104,151,38],[268,281,41]]],[211,[[75,103,37],[104,149,38],[270,281,41]]],[212,[[76,103,37],[104,143,38],[146,147,38],[273,281,41]]],[213,[[78,103,37],[104,141,38],[276,280,41]]],[214,[[79,103,37],[104,139,38],[278,280,41]]],[215,[[82,103,37],[104,137,38]]],[216,[[84,103,37],[104,136,38]]],[217,[[84,103,37],[104,128,38],[130,133,38]]],[218,[[87,103,37],[104,127,38]]],[219,[[88,103,37],[104,127,38]]],[220,[[90,103,37],[104,127,38]]],[221,[[92,103,37],[104,128,38]]],[222,[[93,103,37],[104,127,38]]],[223,[[96,103,37],[105,106,38],[110,127,38]]],[224,[[97,99,37],[112,126,38]]],[225,[[113,126,38]]],[226,[[115,125,38]]],[227,[[117,118,38],[120,125,38]]],[228,[[122,124,38]]]]};
+    if (SHEET_GRID) SHEET_GRID.byY = new Map(SHEET_GRID.rows);
+
+    // Busca la hoja oficial de la tesela de 500 m que contiene un punto UTM.
+    // Devuelve el número de hoja (p. ej. 64) o null si la tesela no existe.
+    function lookupSheetGrid(utmX, utmY) {
+      if (!SHEET_GRID || !Number.isFinite(utmX) || !Number.isFinite(utmY)) return null;
+
+      const xi = Math.floor((utmX - SHEET_GRID.x0) / SHEET_GRID.step);
+      const yi = Math.floor((utmY - SHEET_GRID.y0) / SHEET_GRID.step);
+      const row = SHEET_GRID.byY.get(yi);
+      if (!row) return null;
+
+      for (let i = 0; i < row.length; i++) {
+        const run = row[i];
+        if (xi >= run[0] && xi <= run[1]) return run[2];
+      }
+      return null;
+    }
+
+    function formatHoja(num) {
+      if (num === null || num === undefined || num === '') return null;
+      const n = parseInt(num, 10);
+      if (!Number.isFinite(n) || n <= 0) return null;
+      return String(n).padStart(3, '0');
+    }
+
+    // Índice oficial cargado opcionalmente desde HOJAS_LAS_LIDAR_2017_ETRS89.shp + .dbf:
+    // tiles: Array<{ minX, maxX, minY, maxY, hoja, filename }>
+    const officialIndex = {
+      loaded: false,
+      tiles: []
+    };
+
+    /**
+     * Busca en el índice oficial (.shp + .dbf) la tesela que contiene (utmX, utmY)
+     * o la más cercana si el clic cae en un margen estrecho.
+     */
+    function findOfficialTileAtUtm(utmX, utmY) {
+      if (!officialIndex.loaded || officialIndex.tiles.length === 0) return null;
+
+      for (const t of officialIndex.tiles) {
+        if (utmX >= t.minX && utmX <= t.maxX && utmY >= t.minY && utmY <= t.maxY) {
+          return t;
+        }
+      }
+
+      let best = null;
+      let bestDistSq = Infinity;
+      for (const t of officialIndex.tiles) {
+        const cx = (t.minX + t.maxX) * 0.5;
+        const cy = (t.minY + t.maxY) * 0.5;
+        const dx = cx - utmX;
+        const dy = cy - utmY;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestDistSq) {
+          bestDistSq = d2;
+          best = t;
+        }
+      }
+      return bestDistSq <= 1500 * 1500 ? best : null;
+    }
+
+    /**
+     * Parsea un par de archivos HOJAS_LAS_LIDAR_2017_ETRS89.shp y .dbf
+     * para extraer { minX, maxX, minY, maxY, hoja, filename } de cada tesela real.
+     */
+    async function parseGeoEuskadiShpDbf(shpFile, dbfFile) {
+      const shpBuf = await shpFile.arrayBuffer();
+      const dbfBuf = await dbfFile.arrayBuffer();
+
+      const shpView = new DataView(shpBuf);
+      const shpSig = shpView.getInt32(0, false);
+      if (shpSig !== 9994) {
+        throw new Error('El archivo .shp no tiene cabecera válida de Shapefile (9994).');
+      }
+
+      const dbfView = new DataView(dbfBuf);
+      const numRecords = dbfView.getInt32(4, true);
+      const headerLen = dbfView.getUint16(8, true);
+      const recordLen = dbfView.getUint16(10, true);
+
+      const fields = [];
+      let fieldOffset = 1; // byte 0 es flag de borrado en cada registro
+      for (let pos = 32; pos < headerLen - 1; pos += 32) {
+        if (dbfView.getUint8(pos) === 0x0d) break;
+        let name = '';
+        for (let c = 0; c < 11; c++) {
+          const code = dbfView.getUint8(pos + c);
+          if (code === 0) break;
+          name += String.fromCharCode(code);
+        }
+        const type = String.fromCharCode(dbfView.getUint8(pos + 11));
+        const len = dbfView.getUint8(pos + 16);
+        fields.push({ name: name.trim().toUpperCase(), type, offset: fieldOffset, len });
+        fieldOffset += len;
+      }
+
+      const decoder = new TextDecoder('latin1');
+      const rows = [];
+      for (let r = 0; r < numRecords; r++) {
+        const recStart = headerLen + r * recordLen;
+        if (recStart + recordLen > dbfBuf.byteLength) break;
+        if (dbfView.getUint8(recStart) === 0x2a) continue; // borrado
+
+        const rowObj = {};
+        for (const f of fields) {
+          const rawStr = decoder
+            .decode(new Uint8Array(dbfBuf, recStart + f.offset, f.len))
+            .replace(/\0/g, '')
+            .trim();
+          rowObj[f.name] = rawStr;
+        }
+        rows.push(rowObj);
+      }
+
+      // Leer geometrías (bounding boxes) de cada registro en el .shp
+      const bboxes = [];
+      let bytePos = 100;
+      while (bytePos + 8 <= shpBuf.byteLength) {
+        const contentLenWords = shpView.getInt32(bytePos + 4, false);
+        const contentBytes = contentLenWords * 2;
+        const recDataStart = bytePos + 8;
+        if (recDataStart + contentBytes > shpBuf.byteLength || contentBytes < 4) break;
+
+        const shapeType = shpView.getInt32(recDataStart, true);
+        if (shapeType !== 0 && contentBytes >= 36) {
+          // En Shapefile (Polygon / PolyLine / MultiPatch), los bytes 4..35 contienen Xmin, Ymin, Xmax, Ymax (4 x float64)
+          const bMinX = shpView.getFloat64(recDataStart + 4, true);
+          const bMinY = shpView.getFloat64(recDataStart + 12, true);
+          const bMaxX = shpView.getFloat64(recDataStart + 20, true);
+          const bMaxY = shpView.getFloat64(recDataStart + 28, true);
+          bboxes.push({ minX: bMinX, minY: bMinY, maxX: bMaxX, maxY: bMaxY });
+        } else {
+          bboxes.push(null);
+        }
+
+        bytePos = recDataStart + contentBytes;
+      }
+
+      const count = Math.min(rows.length, bboxes.length);
+      const parsedTiles = [];
+
+      for (let i = 0; i < count; i++) {
+        const bb = bboxes[i];
+        const row = rows[i];
+        if (!bb) continue;
+
+        let hoja = '';
+        let filename = '';
+
+        // Prioridad a los campos reales del DBF de geoEuskadi/PNOA: LAS, hoja, NAME, SC50CLAS
+        const preferredNameKeys = ['LAS', 'NAME', 'FICHERO', 'FILE', 'ARCHIVO'];
+        for (const key of preferredNameKeys) {
+          const val = row[key];
+          if (!val) continue;
+          const m = val.match(/([A-Za-z0-9_-]*\d{4,5}[-_]\d{4,6}[A-Za-z0-9_.-]*\.(?:laz|las))/i);
+          if (m) {
+            filename = m[1].split(/[\\/]/).pop();
+            break;
+          }
+          if (!filename && /\.(laz|las)$/i.test(val)) {
+            filename = val.split(/[\\/]/).pop();
+            break;
+          }
+          if (!filename && /\d{4,5}[-_]\d{4,6}/.test(val)) {
+            const codeMatch = val.match(/(\d{4,5}[-_]\d{4,6})/);
+            if (codeMatch) {
+              filename = `${codeMatch[1]}.laz`;
+              break;
+            }
+          }
+        }
+
+        const preferredHojaKeys = ['HOJA', 'NUM_HOJA', 'COD_HOJA', 'SC50CLAS', 'SHEET', 'MAPA'];
+        for (const key of preferredHojaKeys) {
+          const val = row[key];
+          if (!val) continue;
+          const hm = val.match(/(\d{1,3})/);
+          if (hm) {
+            hoja = hm[1].padStart(3, '0');
+            break;
+          }
+        }
+
+        for (const [k, v] of Object.entries(row)) {
+          if (!v) continue;
+          if (!filename && /\.(laz|las)$/i.test(v)) {
+            filename = v.split(/[\\/]/).pop();
+          } else if (!filename && /\d{4,5}[-_]\d{4,6}/.test(v)) {
+            const m = v.match(/(\d{4,5}[-_]\d{4,6})/);
+            if (m) filename = `${m[1]}.laz`;
+          }
+          if (!hoja && /(HOJA|CARPETA|NUM_HOJA|COD_HOJA|SHEET|MAPA)/i.test(k)) {
+            const hm = v.match(/(\d{1,3})/);
+            if (hm) hoja = hm[1].padStart(3, '0');
+          }
+        }
+
+        if (!hoja && filename) {
+          const cx = (bb.minX + bb.maxX) * 0.5;
+          const cy = (bb.minY + bb.maxY) * 0.5;
+          hoja = resolveHojaFromUtm(cx, cy);
+        }
+
+        if (hoja) EUSKADI_VALID_HOJAS.add(hoja);
+
+        if (!filename && Number.isFinite(bb.minX) && Number.isFinite(bb.minY)) {
+          const codeX = Math.round(bb.minX / 100);
+          const codeY = Math.round(bb.minY / 100);
+          filename = `${String(codeX).padStart(4, '0')}-${String(codeY).padStart(5, '0')}.laz`;
+        }
+
+        parsedTiles.push({
+          minX: bb.minX,
+          minY: bb.minY,
+          maxX: bb.maxX,
+          maxY: bb.maxY,
+          hoja: hoja || '064',
+          filename
+        });
+      }
+
+      if (parsedTiles.length === 0) {
+        throw new Error('No se encontraron registros geométricos válidos en el .shp/.dbf.');
+      }
+
+      officialIndex.loaded = true;
+      officialIndex.tiles = parsedTiles;
+      return parsedTiles.length;
+    }
+
+    // Carpetas reales existentes en geoEuskadi /LIDAR_2017_ETRS89/
+    const EUSKADI_VALID_HOJAS = new Set([
+      '037', '038', '039', '040', '041',
+      '060', '061', '062', '063', '064', '065',
+      '085', '086', '087', '088', '089',
+      '110', '111', '112', '113', '114',
+      '136', '137', '138', '139',
+      '169', '170', '171',
+      '203', '204'
+    ]);
+
+    // Malla oficial MTN 1:50.000 (10' de latitud × 20' de longitud).
+    // Límites deducidos del propio índice SHP/DBF: lat 42°20'–43°30' N y lon 3°31'–1°31' W.
+    // Filas de SUR a NORTE: [columna de la primera hoja, nº de hoja de esa columna].
+    // Esto sustituye la calibración manual anterior, que estaba desplazada ~2 km
+    // y hacía que muchos clics resolvieran una hoja equivocada.
+    const MTN50_SPEC = {
+      lat0: 42 + 20 / 60,   // 42.3333333° (borde sur de la fila 203)
+      lon0: -(3 + 31 / 60), // -3.5166667° (borde oeste de la columna 0)
+      dLat: 1 / 6,          // 10 minutos de arco
+      dLon: 1 / 3,          // 20 minutos de arco
+      rows: [
+        [2, 203], // 42°20'–42°30'
+        [1, 169], // 42°30'–42°40'
+        [0, 136], // 42°40'–42°50'
+        [0, 110], // 42°50'–43°00'
+        [0, 85],  // 43°00'–43°10'
+        [0, 60],  // 43°10'–43°20'
+        [1, 37]   // 43°20'–43°30'
+      ]
+    };
+
+    /**
+     * Calcula la celda MTN 1:50.000 (número de hoja y límites geográficos)
+     * a partir de latitud y longitud (WGS84 / ETRS89). Es solo un respaldo:
+     * dentro de la cobertura real manda el índice oficial embebido (SHEET_GRID).
+     */
+    function getMtn50CellFromLatLon(lat, lon) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        return { hoja: '064', isValidInGeoEuskadi: true, outside: true };
+      }
+
+      const rowIdx = Math.floor((lat - MTN50_SPEC.lat0) / MTN50_SPEC.dLat);
+      const col = Math.floor((lon - MTN50_SPEC.lon0) / MTN50_SPEC.dLon);
+
+      const swLat = MTN50_SPEC.lat0 + rowIdx * MTN50_SPEC.dLat;
+      const swLon = MTN50_SPEC.lon0 + col * MTN50_SPEC.dLon;
+      const cell = {
+        swLat,
+        swLon,
+        neLat: swLat + MTN50_SPEC.dLat,
+        neLon: swLon + MTN50_SPEC.dLon,
+        centerLat: swLat + MTN50_SPEC.dLat * 0.5,
+        centerLon: swLon + MTN50_SPEC.dLon * 0.5
+      };
+
+      if (rowIdx < 0 || rowIdx >= MTN50_SPEC.rows.length) {
+        return { ...cell, hoja: null, isValidInGeoEuskadi: false, outside: true };
+      }
+
+      const [startCol, firstSheet] = MTN50_SPEC.rows[rowIdx];
+      const hoja = formatHoja(firstSheet + (col - startCol));
+      return {
+        ...cell,
+        hoja,
+        isValidInGeoEuskadi: hoja ? EUSKADI_VALID_HOJAS.has(hoja) : false,
+        outside: false
+      };
+    }
+
+    /**
+     * Conversión inversa aproximada ETRS89 / UTM 30N -> Lat/Lon (WGS84)
+     */
+    function utm30NToLatLon(easting, northing) {
+      const a = 6378137.0;
+      const f = 1 / 298.257222101;
+      const e2 = 2 * f - f * f;
+      const ep2 = e2 / (1 - e2);
+      const k0 = 0.9996;
+      const lon0 = -3.0;
+      const x = easting - 500000.0;
+      const y = northing;
+      const M = y / k0;
+      const mu = M / (a * (1 - e2 / 4 - (3 * e2 * e2) / 64 - (5 * e2 * e2 * e2) / 256));
+      const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+      const phi1 =
+        mu +
+        ((3 * e1) / 2 - (27 * Math.pow(e1, 3)) / 32) * Math.sin(2 * mu) +
+        ((21 * e1 * e1) / 16 - (55 * Math.pow(e1, 4)) / 32) * Math.sin(4 * mu) +
+        ((151 * Math.pow(e1, 3)) / 96) * Math.sin(6 * mu);
+      const sin1 = Math.sin(phi1);
+      const cos1 = Math.cos(phi1);
+      const tan1 = Math.tan(phi1);
+      const N1 = a / Math.sqrt(1 - e2 * sin1 * sin1);
+      const T1 = tan1 * tan1;
+      const C1 = ep2 * cos1 * cos1;
+      const R1 = (a * (1 - e2)) / Math.pow(1 - e2 * sin1 * sin1, 1.5);
+      const D = x / (N1 * k0);
+
+      const latRad =
+        phi1 -
+        ((N1 * tan1) / R1) *
+          ((D * D) / 2 -
+            ((5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * Math.pow(D, 4)) / 24 +
+            ((61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * Math.pow(D, 6)) / 720);
+
+      const lonRad =
+        (lon0 * Math.PI) / 180 +
+        (D -
+          ((1 + 2 * T1 + C1) * Math.pow(D, 3)) / 6 +
+          ((5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * Math.pow(D, 5)) / 120) /
+          cos1;
+
+      return {
+        lat: (latRad * 180) / Math.PI,
+        lon: (lonRad * 180) / Math.PI
+      };
+    }
+
+    /**
+     * Resuelve la hoja y la tesela de un punto UTM (EPSG:25830).
+     * Orden: índice oficial embebido (exacto) → índice SHP cargado → malla MTN50.
+     */
+    function resolveHojaInfo(utmX, utmY) {
+      if (!Number.isFinite(utmX) || !Number.isFinite(utmY)) {
+        return { hoja: '064', source: 'default', tileKnown: false, outside: true };
+      }
+
+      // 1) Índice oficial embebido: exacto para las 33.498 teselas de 2017.
+      const embedded = lookupSheetGrid(utmX, utmY);
+      if (embedded !== null) {
+        return { hoja: formatHoja(embedded), source: 'embedded', tileKnown: true, outside: false };
+      }
+
+      // 2) Índice SHP/DBF cargado manualmente (por si se usa un índice más nuevo).
+      const official = findOfficialTileAtUtm(utmX, utmY);
+      if (official && official.hoja) {
+        return { hoja: official.hoja, source: 'shp', tileKnown: true, outside: false, tile: official };
+      }
+
+      // 3) Respaldo geodésico: malla MTN50 corregida.
+      const { lat, lon } = utm30NToLatLon(utmX, utmY);
+      const cell = getMtn50CellFromLatLon(lat, lon);
+      return {
+        hoja: cell.hoja || '064',
+        source: 'mtn',
+        tileKnown: false,
+        outside: !cell.isValidInGeoEuskadi,
+        lat,
+        lon
+      };
+    }
+
+    function resolveHojaFromUtm(utmX, utmY) {
+      return resolveHojaInfo(utmX, utmY).hoja;
+    }
+
+    function getActiveHoja() {
+      return state.activeHoja || '064';
+    }
+
+    function setActiveHoja(hojaVal) {
+      const clean = (String(hojaVal || '064').replace(/\D/g, '') || '064').padStart(3, '0');
+      state.activeHoja = clean;
+
+      const startBadge = document.getElementById('start-hoja-badge');
+      const sideBadge = document.getElementById('sidebar-hoja-badge');
+      if (startBadge) startBadge.textContent = clean;
+      if (sideBadge) sideBadge.textContent = `Hoja ${clean}`;
+
+      refreshNeighborUrlsForHoja();
+      updateStarterPointSummary();
+    }
+
+    function getGeoEuskadiBaseUrl(hojaOverride = null) {
+      const hoja = hojaOverride || getActiveHoja();
+      return `${GEOEUSKADI_LIDAR_ROOT}${hoja}/`;
+    }
+
+    function refreshNeighborUrlsForHoja() {
+      state.detectedNeighbors.forEach((n) => {
+        const hojaForNeighbor = resolveHojaFromUtm(
+          n.utmMinX + n.sizeMeters * 0.5,
+          n.utmMinY + n.sizeMeters * 0.5
+        );
+        n.hoja = hojaForNeighbor;
+        n.url = `${getGeoEuskadiBaseUrl(hojaForNeighbor)}${n.filename}`;
+      });
+    }
+
+    const state = {
+      activeHoja: '064',
+      // Colección de teselas cargadas (Map<nombreArchivo, dataset>) para fusión incremental
+      loadedTiles: new Map(),
+      detectedNeighbors: [], // Lista de vecinos calculados { code, filename, dir, url, utmMinX, utmMinY, sizeMeters }
+      selectedNeighborCodes: new Set(), // Códigos seleccionados por el usuario para descargar
+      showNeighborFrames: true,
+      downloadCounter: 0, // Prefijo incremental para ordenar fácilmente en Descargas (01_, 02_, ...)
+
+      // Datos crudos de la nube activa combinada (Float64Array / Uint8Array / Uint16Array)
+      positionsUTM: null,    // [x0, y0, z0, x1, y1, z1, ...] en metros reales ETRS89 UTM30N
+      intensities: null,     // Uint16Array normalizado o crudo
+      classifications: null, // Uint8Array códigos ASPRS
+      rgbColors: null,       // Uint8Array [r, g, b, ...] si existe, sino null
+      pointCount: 0,
+
+      // Origen local para evitar pérdida de precisión en GPU (Float32)
+      origin: { x: 574300, y: 4790200, z: 0 },
+      bounds: {
+        minX: 0, maxX: 0,
+        minY: 0, maxY: 0,
+        minZ: 0, maxZ: 100
+      },
+
+      // Parámetros visuales
+      colorMode: 'elevation',
+      pointSize: 2.2,
+      zExaggeration: 1.5,
+      subsampleStep: 1,
+      groundOnly: false,
+
+      // Herramienta de medición
+      measureMode: false,
+      measurePoints: [], // Puntos en coordenadas locales escena
+      measureUTM: []     // Puntos en coordenadas reales UTM
+    };
+
+    // =========================================================================
+    // 2. INICIALIZACIÓN DE THREE.JS (ESCENA, CÁMARA, RENDERER, CONTROLES)
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x0b0f19, 0.00025);
+
+    const camera = new THREE.PerspectiveCamera(
+      50,
+      container.clientWidth / container.clientHeight,
+      0.5,
+      25000
+    );
+    camera.position.set(0, -450, 320);
+    // Usamos Z como eje vertical (arriba) para respetar el estándar GIS/UTM (X=Este, Y=Norte, Z=Cota)
+    camera.up.set(0, 0, 1);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x0b0f19, 1);
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.screenSpacePanning = false;
+    controls.maxPolarAngle = Math.PI * 0.495; // Evita pasar por debajo del terreno
+
+    // Rejilla de referencia base en plano XY
+    const gridHelper = new THREE.GridHelper(1200, 24, 0x1e293b, 0x0f172a);
+    gridHelper.rotation.x = Math.PI / 2; // Alinear al plano XY (Z arriba)
+    scene.add(gridHelper);
+
+    /**
+     * Cota local (escena) del punto más bajo de la nube cargada.
+     * Los puntos se dibujan como (rawZ - origin.z) * zExaggeration, así que
+     * esta es la misma altura que el punto más bajo que ve el usuario.
+     */
+    function getLowestSceneZ() {
+      if (!Number.isFinite(state.bounds.minZ)) return 0;
+      return (state.bounds.minZ - state.origin.z) * state.zExaggeration;
+    }
+
+    /** Mantiene la rejilla base a la altura del punto más bajo del mosaico. */
+    function updateReferenceGridHeight() {
+      gridHelper.position.z = getLowestSceneZ();
+    }
+
+    // Objeto Points principal
+    let pointCloudMesh = null;
+
+    // Grupo para marcadores y línea de medición 3D
+    const measureGroup = new THREE.Group();
+    scene.add(measureGroup);
+
+    // Grupo para cuadrantes interactivos de teselas colindantes faltantes
+    const neighborFramesGroup = new THREE.Group();
+    scene.add(neighborFramesGroup);
+
+    // Marcador de cursor sobre la nube de puntos
+    const hoverSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(2.5, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+    );
+    hoverSphere.visible = false;
+    scene.add(hoverSphere);
+
+    // =========================================================================
+    // 3. UTILIDADES DE NOTIFICACIÓN Y UI
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const toastContainer = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900/95 border-sky-500/50 text-slate-100',
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100',
+        warning: 'bg-amber-950/95 border-amber-500/50 text-amber-100',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-100'
+      };
+      toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border backdrop-blur-md shadow-xl text-xs transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 4500);
+    }
+
+    function setLoading(isLoading, title = 'Procesando...', subtitle = '') {
+      const overlay = document.getElementById('loader-overlay');
+      if (isLoading) {
+        document.getElementById('loader-title').textContent = title;
+        document.getElementById('loader-subtitle').textContent = subtitle;
+        overlay.classList.remove('hidden');
+      } else {
+        overlay.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Limpia toda la escena y vuelve al estado inicial vacío
+     */
+    function resetWorkspaceToEmpty() {
+      state.loadedTiles.clear();
+      state.detectedNeighbors = [];
+      state.selectedNeighborCodes.clear();
+      state.positionsUTM = null;
+      state.intensities = null;
+      state.classifications = null;
+      state.rgbColors = null;
+      state.pointCount = 0;
+
+      if (pointCloudMesh) {
+        scene.remove(pointCloudMesh);
+        pointCloudMesh.geometry.dispose();
+        pointCloudMesh.material.dispose();
+        pointCloudMesh = null;
+      }
+
+      clearMeasurement();
+      gridHelper.position.z = 0;
+      rebuildNeighborFrames3D();
+      updateTilesAndNeighborsUI();
+
+      document.getElementById('point-counter').textContent = '0 pts';
+      document.getElementById('dataset-badge').textContent = 'Sin hojas cargadas · Arrastra archivos .LAZ / .LAS';
+      document.getElementById('hud-z').textContent = '-- m';
+      document.getElementById('hud-class').textContent = '--';
+      document.getElementById('empty-state-banner').classList.remove('hidden');
+      if (starterMap) {
+        setTimeout(() => starterMap.invalidateSize(), 60);
+      }
+    }
+
+    // =========================================================================
+    // 3B. CONVERSIÓN LAT/LON -> ETRS89 / UTM HUSO 30N (EPSG:25830) Y MAPA INICIAL
+    // =========================================================================
+    function latLonToUtm30N(lat, lon) {
+      // Parámetros del elipsoide GRS80 / ETRS89
+      const a = 6378137.0;
+      const f = 1 / 298.257222101;
+      const e2 = 2 * f - f * f;
+      const ep2 = e2 / (1 - e2);
+      const k0 = 0.9996;
+      const lon0 = (-3 * Math.PI) / 180; // Meridiano central del huso 30N (-3°)
+
+      const latRad = (lat * Math.PI) / 180;
+      const lonRad = (lon * Math.PI) / 180;
+
+      const sinLat = Math.sin(latRad);
+      const cosLat = Math.cos(latRad);
+      const tanLat = Math.tan(latRad);
+
+      const N = a / Math.sqrt(1 - e2 * sinLat * sinLat);
+      const T = tanLat * tanLat;
+      const C = ep2 * cosLat * cosLat;
+      const A = cosLat * (lonRad - lon0);
+
+      const M =
+        a *
+        ((1 - e2 / 4 - (3 * e2 * e2) / 64 - (5 * e2 * e2 * e2) / 256) * latRad -
+          ((3 * e2) / 8 + (3 * e2 * e2) / 32 + (45 * e2 * e2 * e2) / 1024) * Math.sin(2 * latRad) +
+          ((15 * e2 * e2) / 256 + (45 * e2 * e2 * e2) / 1024) * Math.sin(4 * latRad) -
+          ((35 * e2 * e2 * e2) / 3072) * Math.sin(6 * latRad));
+
+      const x =
+        k0 *
+          N *
+          (A +
+            ((1 - T + C) * Math.pow(A, 3)) / 6 +
+            ((5 - 18 * T + T * T + 72 * C - 58 * ep2) * Math.pow(A, 5)) / 120) +
+        500000.0;
+
+      const y =
+        k0 *
+        (M +
+          N *
+            tanLat *
+            ((A * A) / 2 +
+              ((5 - T + 9 * C + 4 * C * C) * Math.pow(A, 4)) / 24 +
+              ((61 - 58 * T + T * T + 600 * C - 330 * ep2) * Math.pow(A, 6)) / 720));
+
+      return { x, y };
+    }
+
+    let starterMap = null;
+    let starterMarker = null;
+    let starterGridRect = null;
+    let hojas50kWmsLayer = null;
+    let hojas50kOverlayGroup = null;
+    let currentStarterPoint = { lat: 43.269357, lon: -2.086165 };
+
+    function computeTileFromUtm(utmX, utmY, stepMeters = 500) {
+      const minX = Math.floor(utmX / stepMeters) * stepMeters;
+      const minY = Math.floor(utmY / stepMeters) * stepMeters;
+      const codeX = Math.round(minX / 100);
+      const codeY = Math.round(minY / 100);
+      const code = `${String(codeX).padStart(4, '0')}-${String(codeY).padStart(5, '0')}`;
+      return {
+        code,
+        filename: `${code}.laz`,
+        minX,
+        minY,
+        maxX: minX + stepMeters,
+        maxY: minY + stepMeters
+      };
+    }
+
+    function updateStarterPointSummary() {
+      const utm = latLonToUtm30N(currentStarterPoint.lat, currentStarterPoint.lon);
+      const info = resolveHojaInfo(utm.x, utm.y);
+      const tile = computeTileFromUtm(utm.x, utm.y, 500);
+      const hoja = info.hoja || '064';
+
+      state.activeHoja = hoja;
+
+      const startBadge = document.getElementById('start-hoja-badge');
+      const sideBadge = document.getElementById('sidebar-hoja-badge');
+      if (startBadge) startBadge.textContent = hoja;
+      if (sideBadge) sideBadge.textContent = `Hoja ${hoja}`;
+
+      const srcLabel = document.getElementById('hoja-source-label');
+      if (srcLabel) {
+        if (info.source === 'embedded') {
+          srcLabel.textContent = `Índice oficial geoEuskadi (${hoja})`;
+        } else if (info.source === 'shp') {
+          srcLabel.textContent = `Índice .SHP/.DBF cargado (${hoja})`;
+        } else if (info.outside) {
+          srcLabel.textContent = `Fuera de cobertura LIDAR 2017 · malla MTN50 (${hoja})`;
+        } else {
+          srcLabel.textContent = `Malla MTN50 corregida (${hoja})`;
+        }
+      }
+
+      const readoutEl = document.getElementById('starter-coord-readout');
+      if (readoutEl) {
+        const statusTag = info.tileKnown
+          ? ' <span class="text-emerald-400">· tesela disponible</span>'
+          : ' <span class="text-rose-400">· sin tesela LIDAR 2017 aquí</span>';
+        readoutEl.innerHTML =
+          `Punto: <span class="text-sky-300">${currentStarterPoint.lat.toFixed(6)}, ${currentStarterPoint.lon.toFixed(6)}</span> · ` +
+          `UTM: <span class="text-emerald-300">${Math.round(utm.x)} E, ${Math.round(utm.y)} N</span> · ` +
+          `Hoja: <span class="text-sky-300 font-semibold">${hoja}</span>${statusTag} · Archivo: <span class="text-amber-300 font-semibold">${tile.filename}</span>`;
+      }
+
+      renderNearbyHojaButtons(currentStarterPoint.lat, currentStarterPoint.lon, hoja, info);
+    }
+
+    /**
+     * Genera botones rápidos con la hoja resuelta y sus vecinas.
+     * Combina la malla MTN50 corregida con el índice oficial embebido.
+     */
+    function renderNearbyHojaButtons(lat, lon, selectedHoja) {
+      const wrap = document.getElementById('nearby-hojas-btns');
+      if (!wrap) return;
+
+      const candidates = new Set();
+      if (selectedHoja) candidates.add(selectedHoja);
+
+      // Vecinas geográficas: una celda completa al N, S, E y O.
+      const deltas = [
+        [MTN50_SPEC.dLat, 0],
+        [-MTN50_SPEC.dLat, 0],
+        [0, MTN50_SPEC.dLon],
+        [0, -MTN50_SPEC.dLon]
+      ];
+      for (const [dLa, dLo] of deltas) {
+        const c = getMtn50CellFromLatLon(lat + dLa, lon + dLo);
+        if (c.hoja && c.isValidInGeoEuskadi) candidates.add(c.hoja);
+      }
+
+      // Vecinas reales de la tesela clicada (por si el punto está justo en un borde).
+      const utm = latLonToUtm30N(lat, lon);
+      for (const [dx, dy] of [[0, 750], [0, -750], [750, 0], [-750, 0]]) {
+        const h = resolveHojaFromUtm(utm.x + dx, utm.y + dy);
+        if (h && EUSKADI_VALID_HOJAS.has(h)) candidates.add(h);
+      }
+
+      const list = Array.from(candidates)
+        .filter((h) => EUSKADI_VALID_HOJAS.has(h))
+        .sort((a, b) => Number(a) - Number(b));
+
+      wrap.innerHTML = list
+        .map((h) => {
+          const active = h === selectedHoja;
+          return `<button type="button" data-pick-hoja="${h}" class="px-1.5 py-0.2 rounded border text-[10px] transition ${
+            active
+              ? 'border-sky-400 bg-sky-500/25 text-sky-200 font-semibold'
+              : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+          }" title="Abrir la carpeta de la hoja ${h} en geoEuskadi">${h}</button>`;
+        })
+        .join('');
+
+      wrap.querySelectorAll('[data-pick-hoja]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const picked = btn.getAttribute('data-pick-hoja');
+          setActiveHoja(picked);
+          const srcLabel = document.getElementById('hoja-source-label');
+          if (srcLabel) srcLabel.textContent = `Hoja de trabajo manual (${picked})`;
+          renderNearbyHojaButtons(currentStarterPoint.lat, currentStarterPoint.lon, picked);
+        });
+      });
+    }
+
+    /**
+     * Consulta WMS GetFeatureInfo al servidor de geoEuskadi en la coordenada clicada
+     * para obtener el número oficial de Hoja 1:50.000 directamente del servicio cartográfico.
+     */
+    async function queryGeoEuskadiHojaGetFeatureInfo(lat, lon) {
+      // Si el índice oficial embebido ya conoce la tesela, esa hoja es la correcta
+      // y no debe ser sobreescrita por una respuesta WMS potencialmente ambigua.
+      const utmGuard = latLonToUtm30N(lat, lon);
+      if (lookupSheetGrid(utmGuard.x, utmGuard.y) !== null) return null;
+
+      const srcLabel = document.getElementById('hoja-source-label');
+      if (srcLabel) srcLabel.textContent = 'Consultando WMS GetFeatureInfo...';
+
+      const d = 0.002;
+      const minLat = lat - d;
+      const maxLat = lat + d;
+      const minLon = lon - d;
+      const maxLon = lon + d;
+
+      const endpoints = [
+        {
+          url: 'https://www.geo.euskadi.eus/WMS_KARTOGRAFIA',
+          layers: 'HOJAS_50000,CUADRICULA_50000'
+        },
+        {
+          url: 'https://www.geo.euskadi.eus/WMS_D4_DISTRIBUCION',
+          layers: 'HOJAS_50000,50000'
+        }
+      ];
+
+      for (const ep of endpoints) {
+        const params = new URLSearchParams({
+          SERVICE: 'WMS',
+          VERSION: '1.3.0',
+          REQUEST: 'GetFeatureInfo',
+          LAYERS: ep.layers,
+          QUERY_LAYERS: ep.layers,
+          CRS: 'EPSG:4326',
+          BBOX: `${minLat},${minLon},${maxLat},${maxLon}`,
+          WIDTH: '101',
+          HEIGHT: '101',
+          I: '50',
+          J: '50',
+          INFO_FORMAT: 'text/plain'
+        });
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+
+        try {
+          const resp = await fetch(`${ep.url}?${params.toString()}`, { signal: controller.signal });
+          clearTimeout(timer);
+          if (!resp.ok) continue;
+
+          const text = await resp.text();
+          // Buscar atributo de hoja (ej. HOJA = 64, NUM_HOJA = 088, etc.)
+          const attrMatch = text.match(/(?:HOJA|NUM_HOJA|CODIGO|MAPA|SHEET)[^\d\r\n]{0,12}(\d{2,3})/i);
+          if (attrMatch) {
+            const wmsHoja = attrMatch[1].padStart(3, '0');
+            if (EUSKADI_VALID_HOJAS.has(wmsHoja)) {
+              setActiveHoja(wmsHoja);
+              if (srcLabel) srcLabel.textContent = `WMS GetFeatureInfo oficial (${wmsHoja})`;
+              renderNearbyHojaButtons(lat, lon, wmsHoja);
+              return wmsHoja;
+            }
+          }
+        } catch (_) {
+          clearTimeout(timer);
+        }
+      }
+
+      if (srcLabel) {
+        srcLabel.textContent = `Índice oficial geoEuskadi embebido (WMS no disponible)`;
+      }
+      return null;
+    }
+
+    // Inicialización del mapa Leaflet con capas base oficiales sin clave de API
+    function initStarterMap() {
+      const mapEl = document.getElementById('starter-map');
+      if (!mapEl || typeof L === 'undefined') return;
+
+      starterMap = L.map(mapEl, {
+        center: [currentStarterPoint.lat, currentStarterPoint.lon],
+        zoom: 12
+      });
+
+      const ignBase = L.tileLayer.wms('https://www.ign.es/wms-inspire/ign-base', {
+        layers: 'IGNBaseTodo',
+        format: 'image/png',
+        transparent: false,
+        attribution: '© IGN España'
+      });
+
+      const mtnLayer = L.tileLayer.wms('https://www.ign.es/wms-inspire/mtn', {
+        layers: 'mtn_rasterizado',
+        format: 'image/png',
+        transparent: false,
+        attribution: '© IGN España MTN'
+      });
+
+      const geoEuskadiBase = L.tileLayer.wms('https://www.geo.euskadi.eus/WMS_KARTOGRAFIA', {
+        layers: 'KARTOGRAFIA_ORO',
+        format: 'image/png',
+        transparent: false,
+        attribution: '© geoEuskadi'
+      });
+
+      // Capa superpuesta WMS de cuadrícula / hojas 1:50.000 (geoEuskadi)
+      hojas50kWmsLayer = L.tileLayer.wms('https://www.geo.euskadi.eus/WMS_KARTOGRAFIA', {
+        layers: 'CUADRICULA_50000,HOJAS_50000',
+        format: 'image/png',
+        transparent: true,
+        opacity: 0.75,
+        attribution: '© geoEuskadi Hojas 50.000'
+      });
+
+      hojas50kOverlayGroup = L.layerGroup();
+
+      function rebuildHojas50kGridOverlay() {
+        hojas50kOverlayGroup.clearLayers();
+        const showGrid = document.getElementById('toggle-hojas-50k-grid')?.checked ?? true;
+        if (!showGrid || !starterMap) return;
+
+        // Dibuja únicamente hojas MTN 1:50.000 que existen de verdad en
+        // geoEuskadi /LIDAR_2017_ETRS89/, usando la malla corregida.
+        for (let rowIdx = 0; rowIdx < MTN50_SPEC.rows.length; rowIdx++) {
+          for (let col = 0; col <= 7; col++) {
+            const cellSwLat = MTN50_SPEC.lat0 + rowIdx * MTN50_SPEC.dLat;
+            const cellNeLat = cellSwLat + MTN50_SPEC.dLat;
+            const cellSwLon = MTN50_SPEC.lon0 + col * MTN50_SPEC.dLon;
+            const cellNeLon = cellSwLon + MTN50_SPEC.dLon;
+
+            const centerLat = (cellSwLat + cellNeLat) * 0.5;
+            const centerLon = (cellSwLon + cellNeLon) * 0.5;
+            const cellInfo = getMtn50CellFromLatLon(centerLat, centerLon);
+
+            if (!cellInfo.isValidInGeoEuskadi) continue;
+
+            const rect = L.rectangle(
+              [
+                [cellSwLat, cellSwLon],
+                [cellNeLat, cellNeLon]
+              ],
+              {
+                color: '#38bdf8',
+                weight: 1.5,
+                opacity: 0.65,
+                fillOpacity: 0.04,
+                interactive: false
+              }
+            );
+            hojas50kOverlayGroup.addLayer(rect);
+
+            const label = L.marker([centerLat, centerLon], {
+              interactive: false,
+              icon: L.divIcon({
+                className: 'hoja-50k-label',
+                html: `<div style="background:rgba(15,23,42,0.85);color:#7dd3fc;border:1px solid rgba(56,189,248,0.55);border-radius:6px;padding:1px 6px;font-family:monospace;font-size:11px;font-weight:700;white-space:nowrap;transform:translate(-50%,-50%);">${cellInfo.hoja}</div>`,
+                iconSize: [0, 0]
+              })
+            });
+            hojas50kOverlayGroup.addLayer(label);
+          }
+        }
+      }
+
+      ignBase.addTo(starterMap);
+      hojas50kWmsLayer.addTo(starterMap);
+      rebuildHojas50kGridOverlay();
+      hojas50kOverlayGroup.addTo(starterMap);
+
+      document.getElementById('toggle-hojas-50k-wms')?.addEventListener('change', (e) => {
+        if (!starterMap || !hojas50kWmsLayer) return;
+        if (e.target.checked) hojas50kWmsLayer.addTo(starterMap);
+        else starterMap.removeLayer(hojas50kWmsLayer);
+      });
+
+      document.getElementById('toggle-hojas-50k-grid')?.addEventListener('change', () => {
+        rebuildHojas50kGridOverlay();
+      });
+
+      L.control.layers(
+        {
+          'IGN Base': ignBase,
+          'IGN MTN': mtnLayer,
+          'geoEuskadi': geoEuskadiBase
+        },
+        {
+          'WMS Hojas 50.000': hojas50kWmsLayer,
+          'Rejilla y nº hoja': hojas50kOverlayGroup
+        },
+        { position: 'topright' }
+      ).addTo(starterMap);
+
+      starterMarker = L.circleMarker([currentStarterPoint.lat, currentStarterPoint.lon], {
+        radius: 7,
+        color: '#fbbf24',
+        weight: 2,
+        fillColor: '#f59e0b',
+        fillOpacity: 0.85
+      }).addTo(starterMap);
+
+      updateStarterPointSummary();
+      if (resolveHojaInfo(
+        latLonToUtm30N(currentStarterPoint.lat, currentStarterPoint.lon).x,
+        latLonToUtm30N(currentStarterPoint.lat, currentStarterPoint.lon).y
+      ).source !== 'embedded') {
+        queryGeoEuskadiHojaGetFeatureInfo(currentStarterPoint.lat, currentStarterPoint.lon);
+      }
+
+      starterMap.on('click', (e) => {
+        currentStarterPoint = { lat: e.latlng.lat, lon: e.latlng.lng };
+        starterMarker.setLatLng([currentStarterPoint.lat, currentStarterPoint.lon]);
+        updateStarterPointSummary();
+        // El índice oficial embebido ya es exacto; el WMS solo se usa si no hay tesela conocida.
+        const utm = latLonToUtm30N(currentStarterPoint.lat, currentStarterPoint.lon);
+        const info = resolveHojaInfo(utm.x, utm.y);
+        if (info.source !== 'embedded' && !officialIndex.loaded) {
+          queryGeoEuskadiHojaGetFeatureInfo(currentStarterPoint.lat, currentStarterPoint.lon);
+        }
+      });
+
+      const shpInput = document.getElementById('shp-index-input');
+      document.getElementById('btn-load-shp-index')?.addEventListener('click', () => {
+        shpInput?.click();
+      });
+
+      shpInput?.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        shpInput.value = '';
+        const shpFile = files.find((f) => /\.shp$/i.test(f.name));
+        const dbfFile = files.find((f) => /\.dbf$/i.test(f.name));
+        if (!shpFile || !dbfFile) {
+          showToast('Selecciona juntos HOJAS_LAS_LIDAR_2017_ETRS89.shp y HOJAS_LAS_LIDAR_2017_ETRS89.dbf', 'warning');
+          return;
+        }
+        try {
+          setLoading(true, 'Leyendo índice oficial de geoEuskadi...', 'Parseando geometrías .SHP y atributos .DBF');
+          const total = await parseGeoEuskadiShpDbf(shpFile, dbfFile);
+          const statusEl = document.getElementById('shp-index-status');
+          if (statusEl) {
+            statusEl.textContent = `Índice cargado: ${total.toLocaleString('es-ES')} teselas`;
+            statusEl.className = 'text-emerald-300 font-mono-tech';
+          }
+          updateStarterPointSummary();
+          if (state.loadedTiles.size > 0) {
+            updateTilesAndNeighborsUI();
+          }
+          showToast(`Índice oficial cargado (${total.toLocaleString('es-ES')} teselas .LAZ).`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast(err.message || 'No se pudo leer el índice .SHP/.DBF', 'error');
+        } finally {
+          setLoading(false);
+        }
+      });
+
+      document.getElementById('btn-starter-open-dir')?.addEventListener('click', () => {
+        const hoja = getActiveHoja();
+        const dirUrl = getGeoEuskadiBaseUrl(hoja);
+        const a = document.createElement('a');
+        a.href = dirUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+
+      document.getElementById('btn-starter-download')?.addEventListener('click', () => {
+        const utm = latLonToUtm30N(currentStarterPoint.lat, currentStarterPoint.lon);
+        const info = resolveHojaInfo(utm.x, utm.y);
+        const official = findOfficialTileAtUtm(utm.x, utm.y);
+        const tile = official
+          ? { filename: official.filename }
+          : computeTileFromUtm(utm.x, utm.y, 500);
+        const hoja = official?.hoja || info.hoja || getActiveHoja();
+        const url = `${getGeoEuskadiBaseUrl(hoja)}${tile.filename}`;
+
+        state.downloadCounter += 1;
+        const prefix = String(state.downloadCounter).padStart(2, '0');
+        const suggestedName = `${prefix}_${tile.filename}`;
+
+        // Intentar descarga con nombre prefijado vía Blob/URL si el servidor lo permite, con respaldo en iframe oculto
+        fetch(url)
+          .then((res) => {
+            if (!res.ok) throw new Error('HTTP');
+            return res.blob();
+          })
+          .then((blob) => {
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = suggestedName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+            showToast(`Descargando ${suggestedName} (Hoja ${getActiveHoja()})...`, 'info');
+          })
+          .catch(() => {
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            iframe.src = url;
+            document.body.appendChild(iframe);
+            setTimeout(() => iframe.remove(), 25000);
+            showToast(`Descargando ${tile.filename} (prefijo #${prefix}, Hoja ${hoja})...`, 'info');
+          });
+      });
+    }
+
+    // =========================================================================
+    // 4. PARSER DE ARCHIVOS .LAS Y .LAZ (SOPORTE WASM CON LAZ-PERF)
+    // =========================================================================
+    let lazPerfModule = null;
+
+    async function getLazPerf() {
+      if (lazPerfModule) return lazPerfModule;
+
+      // Lista de CDNs y rutas compatibles con ES Modules y descarga explícita del binario WASM
+      const candidates = [
+        {
+          js: 'https://esm.sh/laz-perf@0.0.7',
+          wasm: 'https://cdn.jsdelivr.net/npm/laz-perf@0.0.7/lib/laz-perf.wasm'
+        },
+        {
+          js: 'https://cdn.jsdelivr.net/npm/laz-perf@0.0.7/+esm',
+          wasm: 'https://cdn.jsdelivr.net/npm/laz-perf@0.0.7/lib/laz-perf.wasm'
+        },
+        {
+          js: 'https://esm.sh/laz-perf@0.0.6',
+          wasm: 'https://cdn.jsdelivr.net/npm/laz-perf@0.0.6/lib/laz-perf.wasm'
+        }
+      ];
+
+      for (const candidate of candidates) {
+        try {
+          const mod = await import(candidate.js);
+          const createLazPerf =
+            mod.createLazPerf ||
+            mod.default?.createLazPerf ||
+            (typeof mod.default === 'function' ? mod.default : null);
+
+          if (typeof createLazPerf === 'function') {
+            // Descargar el .wasm como ArrayBuffer evita errores de rutas relativas en entornos blob:/sandbox
+            const wasmResp = await fetch(candidate.wasm);
+            if (!wasmResp.ok) continue;
+            const wasmBinary = await wasmResp.arrayBuffer();
+
+            lazPerfModule = await createLazPerf({ wasmBinary });
+            if (lazPerfModule && lazPerfModule.LASZip) {
+              return lazPerfModule;
+            }
+          }
+        } catch (err) {
+          console.warn(`Intento fallido cargando laz-perf desde ${candidate.js}:`, err);
+        }
+      }
+
+      return null;
+    }
+
+    /**
+     * Lee la cabecera estándar LAS 1.0 - 1.4 de un ArrayBuffer
+     */
+    function parseLasHeader(buffer) {
+      const view = new DataView(buffer);
+      const sig = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
+      if (sig !== 'LASF') {
+        throw new Error('El archivo no tiene una cabecera válida LASF.');
+      }
+
+      const versionMajor = view.getUint8(24);
+      const versionMinor = view.getUint8(25);
+      const offsetToPointData = view.getUint32(96, true);
+      const rawPointFormat = view.getUint8(104);
+
+      // En archivos .laz, el bit más significativo (128) o bit 6 (64) indica compresión laszip
+      const isCompressed = (rawPointFormat & 0x80) !== 0 || (rawPointFormat & 0x40) !== 0;
+      const pointFormat = rawPointFormat & 0x3f;
+      const pointRecordLength = view.getUint16(105, true);
+
+      // Número de puntos (LAS 1.4 usa uint64 en offset 247 si legacy es 0)
+      let numPoints = view.getUint32(107, true);
+      if (numPoints === 0 && versionMajor === 1 && versionMinor >= 4 && buffer.byteLength >= 255) {
+        const low = view.getUint32(247, true);
+        const high = view.getUint32(251, true);
+        numPoints = high * 4294967296 + low;
+      }
+
+      const scaleX = view.getFloat64(131, true);
+      const scaleY = view.getFloat64(139, true);
+      const scaleZ = view.getFloat64(147, true);
+      const offsetX = view.getFloat64(155, true);
+      const offsetY = view.getFloat64(163, true);
+      const offsetZ = view.getFloat64(171, true);
+
+      return {
+        versionMajor,
+        versionMinor,
+        offsetToPointData,
+        isCompressed,
+        pointFormat,
+        pointRecordLength,
+        numPoints,
+        scaleX,
+        scaleY,
+        scaleZ,
+        offsetX,
+        offsetY,
+        offsetZ
+      };
+    }
+
+    /**
+     * Extrae coordenadas, intensidad, clasificación y RGB de un buffer LAS o LAZ
+     */
+    async function parseLasOrLazFile(file, subsampleStep = 1) {
+      const arrayBuffer = await file.arrayBuffer();
+      const header = parseLasHeader(arrayBuffer);
+
+      // Límite de seguridad en navegador para evitar desbordar memoria RAM (~3.5M pts por carga)
+      const effectiveStep = Math.max(
+        subsampleStep,
+        Math.ceil(header.numPoints / 3500000)
+      );
+      const targetCount = Math.floor(header.numPoints / effectiveStep);
+
+      const positionsUTM = new Float64Array(targetCount * 3);
+      const intensities = new Uint16Array(targetCount);
+      const classifications = new Uint8Array(targetCount);
+      const hasRGB = [2, 3, 5, 7, 8, 10].includes(header.pointFormat);
+      const rgbColors = hasRGB ? new Uint8Array(targetCount * 3) : null;
+
+      // Offsets dentro de cada registro de punto según Point Data Record Format (PDRF)
+      const isExtendedFormat = header.pointFormat >= 6; // LAS 1.4 PDRF 6..10
+      const classOffset = isExtendedFormat ? 16 : 15;
+      let rgbOffset = -1;
+      if (header.pointFormat === 2) rgbOffset = 20;
+      else if (header.pointFormat === 3 || header.pointFormat === 5) rgbOffset = 28;
+      else if (header.pointFormat === 7 || header.pointFormat === 8) rgbOffset = 30;
+
+      if (!header.isCompressed) {
+        // Lectura directa LAS sin comprimir
+        const view = new DataView(arrayBuffer);
+        let outIdx = 0;
+        for (let i = 0; i < header.numPoints && outIdx < targetCount; i += effectiveStep) {
+          const base = header.offsetToPointData + i * header.pointRecordLength;
+          if (base + header.pointRecordLength > arrayBuffer.byteLength) break;
+
+          const rawX = view.getInt32(base, true);
+          const rawY = view.getInt32(base + 4, true);
+          const rawZ = view.getInt32(base + 8, true);
+
+          positionsUTM[outIdx * 3] = rawX * header.scaleX + header.offsetX;
+          positionsUTM[outIdx * 3 + 1] = rawY * header.scaleY + header.offsetY;
+          positionsUTM[outIdx * 3 + 2] = rawZ * header.scaleZ + header.offsetZ;
+
+          intensities[outIdx] = view.getUint16(base + 12, true);
+          const rawCls = view.getUint8(base + classOffset);
+          classifications[outIdx] = isExtendedFormat ? rawCls : (rawCls & 0x1f);
+
+          if (hasRGB && rgbOffset > 0 && base + rgbOffset + 6 <= arrayBuffer.byteLength) {
+            // LAS guarda RGB en 16 bits (0..65535); desplazamos 8 bits a 0..255
+            rgbColors[outIdx * 3] = view.getUint16(base + rgbOffset, true) >> 8;
+            rgbColors[outIdx * 3 + 1] = view.getUint16(base + rgbOffset + 2, true) >> 8;
+            rgbColors[outIdx * 3 + 2] = view.getUint16(base + rgbOffset + 4, true) >> 8;
+          }
+          outIdx++;
+        }
+        return { positionsUTM, intensities, classifications, rgbColors, pointCount: outIdx };
+      } else {
+        // Descompresión LAZ mediante laz-perf WebAssembly
+        const laz = await getLazPerf();
+        if (!laz) {
+          throw new Error(
+            'No se pudo cargar el módulo WebAssembly laz-perf para descomprimir .LAZ (comprueba tu conexión a internet o convierte el archivo a .LAS en QGIS/CloudCompare).'
+          );
+        }
+
+        const fileBytes = new Uint8Array(arrayBuffer);
+        const dataPtr = laz._malloc(fileBytes.length);
+        laz.HEAPU8.set(fileBytes, dataPtr);
+
+        const laszip = new laz.LASZip();
+        laszip.open(dataPtr, fileBytes.length);
+
+        const pointPtr = laz._malloc(header.pointRecordLength);
+
+        let outIdx = 0;
+        for (let i = 0; i < header.numPoints; i++) {
+          laszip.getPoint(pointPtr);
+
+          if (i % effectiveStep === 0 && outIdx < targetCount) {
+            // Recrear DataView sobre el buffer actual porque la memoria WASM puede crecer y desvincular el ArrayBuffer previo
+            const pointView = new DataView(laz.HEAPU8.buffer, pointPtr, header.pointRecordLength);
+            const rawX = pointView.getInt32(0, true);
+            const rawY = pointView.getInt32(4, true);
+            const rawZ = pointView.getInt32(8, true);
+
+            positionsUTM[outIdx * 3] = rawX * header.scaleX + header.offsetX;
+            positionsUTM[outIdx * 3 + 1] = rawY * header.scaleY + header.offsetY;
+            positionsUTM[outIdx * 3 + 2] = rawZ * header.scaleZ + header.offsetZ;
+
+            intensities[outIdx] = pointView.getUint16(12, true);
+            const rawCls = pointView.getUint8(classOffset);
+            classifications[outIdx] = isExtendedFormat ? rawCls : (rawCls & 0x1f);
+
+            if (hasRGB && rgbOffset > 0 && rgbOffset + 6 <= header.pointRecordLength) {
+              rgbColors[outIdx * 3] = pointView.getUint16(rgbOffset, true) >> 8;
+              rgbColors[outIdx * 3 + 1] = pointView.getUint16(rgbOffset + 2, true) >> 8;
+              rgbColors[outIdx * 3 + 2] = pointView.getUint16(rgbOffset + 4, true) >> 8;
+            }
+            outIdx++;
+          }
+        }
+
+        laszip.delete();
+        laz._free(pointPtr);
+        laz._free(dataPtr);
+
+        return { positionsUTM, intensities, classifications, rgbColors, pointCount: outIdx };
+      }
+    }
+
+    /**
+     * Carga y fusiona uno o varios archivos .laz/.las seleccionados por el usuario
+     * acumulándolos junto a las teselas previamente cargadas.
+     */
+    async function handleFilesUpload(fileList) {
+      const files = Array.from(fileList).filter((f) => /\.(laz|las)$/i.test(f.name));
+      if (files.length === 0) {
+        showToast('Por favor selecciona archivos con extensión .laz o .las', 'warning');
+        return;
+      }
+
+      const step = parseInt(document.getElementById('slider-subsample').value, 10) || 1;
+      setLoading(true, `Leyendo ${files.length} archivo(s) LiDAR...`, 'Descomprimiendo y fusionando en ETRS89 / UTM 30N');
+
+      try {
+        let addedCount = 0;
+
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          document.getElementById('loader-subtitle').textContent = `Procesando (${i + 1}/${files.length}): ${file.name}`;
+          await new Promise((r) => setTimeout(r, 20));
+          const parsed = await parseLasOrLazFile(file, step);
+
+          // Calcular caja envolvente individual de esta tesela
+          let tMinX = Infinity, tMaxX = -Infinity, tMinY = Infinity, tMaxY = -Infinity;
+          for (let p = 0; p < parsed.pointCount; p++) {
+            const px = parsed.positionsUTM[p * 3];
+            const py = parsed.positionsUTM[p * 3 + 1];
+            if (px < tMinX) tMinX = px;
+            if (px > tMaxX) tMaxX = px;
+            if (py < tMinY) tMinY = py;
+            if (py > tMaxY) tMaxY = py;
+          }
+
+          state.loadedTiles.set(file.name, {
+            name: file.name,
+            ...parsed,
+            bounds: { minX: tMinX, maxX: tMaxX, minY: tMinY, maxY: tMaxY }
+          });
+          addedCount++;
+        }
+
+        rebuildMergedSceneFromTiles(addedCount === files.length && state.loadedTiles.size === addedCount);
+        const firstTile = Array.from(state.loadedTiles.values())[0];
+        if (firstTile?.bounds) {
+          const cx = (firstTile.bounds.minX + firstTile.bounds.maxX) * 0.5;
+          const cy = (firstTile.bounds.minY + firstTile.bounds.maxY) * 0.5;
+          setActiveHoja(resolveHojaFromUtm(cx, cy));
+        }
+        updateTilesAndNeighborsUI();
+        document.getElementById('empty-state-banner').classList.add('hidden');
+        showToast(`Mosaico actualizado: ${state.loadedTiles.size} hoja(s) (${state.pointCount.toLocaleString('es-ES')} pts)`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast(err.message || 'Error al leer el archivo LAS/LAZ.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    /**
+     * Combina todas las teselas actualmente cargadas en state.loadedTiles
+     * en un único conjunto contiguo de puntos para renderizar en 3D.
+     */
+    function rebuildMergedSceneFromTiles(resetCam = true) {
+      const tileEntries = Array.from(state.loadedTiles.values());
+      if (tileEntries.length === 0) {
+        resetWorkspaceToEmpty();
+        return;
+      }
+
+      let totalPoints = 0;
+      let hasAnyRGB = false;
+      for (const t of tileEntries) {
+        totalPoints += t.pointCount;
+        if (t.rgbColors) hasAnyRGB = true;
+      }
+
+      const positionsUTM = new Float64Array(totalPoints * 3);
+      const intensities = new Uint16Array(totalPoints);
+      const classifications = new Uint8Array(totalPoints);
+      const rgbColors = hasAnyRGB ? new Uint8Array(totalPoints * 3) : null;
+
+      let offset = 0;
+      for (const t of tileEntries) {
+        positionsUTM.set(t.positionsUTM.subarray(0, t.pointCount * 3), offset * 3);
+        intensities.set(t.intensities.subarray(0, t.pointCount), offset);
+        classifications.set(t.classifications.subarray(0, t.pointCount), offset);
+
+        if (hasAnyRGB) {
+          if (t.rgbColors) {
+            rgbColors.set(t.rgbColors.subarray(0, t.pointCount * 3), offset * 3);
+          } else {
+            // Relleno por defecto si una tesela no trae RGB y otra sí
+            for (let i = 0; i < t.pointCount; i++) {
+              rgbColors[(offset + i) * 3] = 148;
+              rgbColors[(offset + i) * 3 + 1] = 163;
+              rgbColors[(offset + i) * 3 + 2] = 184;
+            }
+          }
+        }
+        offset += t.pointCount;
+      }
+
+      const namesLabel =
+        tileEntries.length === 1
+          ? tileEntries[0].name
+          : `${tileEntries.length} hojas combinadas`;
+
+      applyPointCloudData({
+        positionsUTM,
+        intensities,
+        classifications,
+        rgbColors,
+        pointCount: totalPoints,
+        label: namesLabel,
+        resetCam
+      });
+    }
+
+    /**
+     * Extrae el código UTM del nombre de archivo de geoEuskadi (ej. "5740-47900.laz" -> { codeX: 5740, codeY: 47900 })
+     */
+    function parseTileCodeFromName(filename) {
+      const match = filename.match(/(\d{4,5})[-_](\d{4,6})/);
+      if (!match) return null;
+      return {
+        codeX: parseInt(match[1], 10),
+        codeY: parseInt(match[2], 10)
+      };
+    }
+
+    /**
+     * Actualiza la lista de teselas cargadas y calcula las teselas colindantes
+     * adyacentes (N, S, E, O y diagonales) que aún no se han cargado.
+     */
+    function updateTilesAndNeighborsUI() {
+      const listEl = document.getElementById('loaded-tiles-list');
+      const countBadge = document.getElementById('tiles-count-badge');
+      const neighborsPanel = document.getElementById('neighbors-panel');
+
+      const tileEntries = Array.from(state.loadedTiles.values());
+      countBadge.textContent = `${tileEntries.length} hoja${tileEntries.length === 1 ? '' : 's'}`;
+
+      if (tileEntries.length === 0) {
+        listEl.innerHTML = '<p class="text-slate-500 italic font-sans">Carga un .laz (ej. 5740-47900.laz) para ver sus cuadrantes colindantes en el visor.</p>';
+        neighborsPanel.classList.add('hidden');
+        state.detectedNeighbors = [];
+        state.selectedNeighborCodes.clear();
+        rebuildNeighborFrames3D();
+        return;
+      }
+
+      listEl.innerHTML = tileEntries.map((t) => `
+        <div class="flex items-center justify-between gap-2 px-2 py-1 rounded bg-slate-900/90 border border-slate-800">
+          <span class="truncate text-sky-200" title="${t.name}">${t.name}</span>
+          <span class="text-[10px] text-slate-400 shrink-0">${(t.pointCount / 1000).toFixed(0)}k</span>
+          <button type="button" data-remove-tile="${t.name}" class="text-slate-500 hover:text-rose-400 px-1" title="Quitar hoja">✕</button>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-remove-tile]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const name = btn.getAttribute('data-remove-tile');
+          state.loadedTiles.delete(name);
+          if (state.loadedTiles.size > 0) {
+            rebuildMergedSceneFromTiles(false);
+            updateTilesAndNeighborsUI();
+          } else {
+            resetWorkspaceToEmpty();
+          }
+        });
+      });
+
+      // Detectar coordenadas de malla y paso (en geoEuskadi el nombre va en centenas de metro: +5 = 500 m)
+      const parsedCoords = [];
+      for (const t of tileEntries) {
+        const parsed = parseTileCodeFromName(t.name);
+        if (parsed) {
+          const spanX = t.bounds.maxX - t.bounds.minX;
+          parsedCoords.push({ ...parsed, name: t.name, spanX });
+        }
+      }
+
+      if (parsedCoords.length === 0) {
+        neighborsPanel.classList.add('hidden');
+        state.detectedNeighbors = [];
+        state.selectedNeighborCodes.clear();
+        rebuildNeighborFrames3D();
+        return;
+      }
+
+      // Inferir paso del código: si span ~500m -> step = 5; si ~1000m -> step = 10; si ~200m -> step = 2
+      const avgSpan = parsedCoords.reduce((acc, c) => acc + c.spanX, 0) / parsedCoords.length;
+      const codeStep = Math.max(1, Math.round(avgSpan / 100)) || 5;
+      const tileMeters = codeStep * 100;
+      document.getElementById('neighbors-step-info').textContent = `Malla ${tileMeters} m · Clic en visor o lista`;
+
+      const loadedSet = new Set(parsedCoords.map((c) => `${String(c.codeX).padStart(4, '0')}-${String(c.codeY).padStart(5, '0')}`));
+      // Quitar de la selección aquellos que ya fueron cargados
+      for (const code of Array.from(state.selectedNeighborCodes)) {
+        if (loadedSet.has(code)) state.selectedNeighborCodes.delete(code);
+      }
+
+      const neighborMap = new Map();
+
+      const offsets = [
+        { dx: 0, dy: codeStep, dir: 'N', cardinal: true },
+        { dx: 0, dy: -codeStep, dir: 'S', cardinal: true },
+        { dx: codeStep, dy: 0, dir: 'E', cardinal: true },
+        { dx: -codeStep, dy: 0, dir: 'O', cardinal: true },
+        { dx: codeStep, dy: codeStep, dir: 'NE', cardinal: false },
+        { dx: -codeStep, dy: codeStep, dir: 'NO', cardinal: false },
+        { dx: codeStep, dy: -codeStep, dir: 'SE', cardinal: false },
+        { dx: -codeStep, dy: -codeStep, dir: 'SO', cardinal: false }
+      ];
+
+      for (const c of parsedCoords) {
+        for (const off of offsets) {
+          const nx = c.codeX + off.dx;
+          const ny = c.codeY + off.dy;
+          const key = `${String(nx).padStart(4, '0')}-${String(ny).padStart(5, '0')}`;
+          if (loadedSet.has(key)) continue;
+
+          if (!neighborMap.has(key)) {
+            const filename = `${key}.laz`;
+            const utmMinX = nx * 100;
+            const utmMinY = ny * 100;
+            const centerX = utmMinX + tileMeters * 0.5;
+            const centerY = utmMinY + tileMeters * 0.5;
+            const officialNeighbor = findOfficialTileAtUtm(centerX, centerY);
+            const finalFilename = officialNeighbor?.filename || filename;
+            const neighborHoja = officialNeighbor?.hoja || resolveHojaFromUtm(centerX, centerY);
+            neighborMap.set(key, {
+              code: key,
+              filename: finalFilename,
+              dir: off.dir,
+              cardinal: off.cardinal,
+              hoja: neighborHoja,
+              url: `${getGeoEuskadiBaseUrl(neighborHoja)}${finalFilename}`,
+              utmMinX,
+              utmMinY,
+              sizeMeters: tileMeters
+            });
+          } else if (off.cardinal) {
+            const existing = neighborMap.get(key);
+            existing.dir = off.dir;
+            existing.cardinal = true;
+          }
+        }
+      }
+
+      // Ordenar primero cardinales y luego diagonales
+      state.detectedNeighbors = Array.from(neighborMap.values()).sort((a, b) => {
+        if (a.cardinal !== b.cardinal) return a.cardinal ? -1 : 1;
+        return a.code.localeCompare(b.code);
+      });
+
+      // Mantener solo seleccionadas las que siguen existiendo como vecinas
+      const validNeighborCodes = new Set(state.detectedNeighbors.map((n) => n.code));
+      for (const code of Array.from(state.selectedNeighborCodes)) {
+        if (!validNeighborCodes.has(code)) state.selectedNeighborCodes.delete(code);
+      }
+
+      renderNeighborsSelectionUI();
+      rebuildNeighborFrames3D();
+    }
+
+    /**
+     * Renderiza la lista de cuadrantes colindantes seleccionables y el contador del botón de descarga
+     */
+    function renderNeighborsSelectionUI() {
+      const neighborsPanel = document.getElementById('neighbors-panel');
+      const neighborsListEl = document.getElementById('neighbors-list');
+      const selectedCountEl = document.getElementById('selected-neighbors-count');
+      const downloadBtn = document.getElementById('btn-download-selected');
+
+      if (state.detectedNeighbors.length === 0) {
+        neighborsPanel.classList.add('hidden');
+        return;
+      }
+
+      neighborsPanel.classList.remove('hidden');
+      const selCount = state.selectedNeighborCodes.size;
+      selectedCountEl.textContent = `${selCount} seleccionado${selCount === 1 ? '' : 's'}`;
+      downloadBtn.textContent = `⬇ Descargar elegidos (${selCount})`;
+      downloadBtn.disabled = selCount === 0;
+
+      neighborsListEl.innerHTML = state.detectedNeighbors.map((n) => {
+        const isSelected = state.selectedNeighborCodes.has(n.code);
+        return `
+          <button type="button" data-toggle-neighbor="${n.code}"
+             class="flex items-center justify-between px-2 py-1.5 rounded-lg border text-left transition ${
+               isSelected
+                 ? 'border-amber-400 bg-amber-500/25 text-amber-100 font-semibold shadow-sm'
+                 : 'border-slate-700/80 bg-slate-900/80 text-slate-300 hover:border-sky-500/50 hover:bg-slate-800'
+             }"
+             title="Clic para seleccionar/deseleccionar ${n.filename}">
+            <span class="truncate">${isSelected ? '☑' : '☐'} ${n.code}</span>
+            <span class="ml-1 text-[9px] ${isSelected ? 'text-amber-300' : 'text-slate-500'} shrink-0">${n.dir}</span>
+          </button>
+        `;
+      }).join('');
+
+      neighborsListEl.querySelectorAll('[data-toggle-neighbor]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          toggleNeighborSelection(btn.getAttribute('data-toggle-neighbor'));
+        });
+      });
+    }
+
+    function toggleNeighborSelection(code) {
+      if (state.selectedNeighborCodes.has(code)) {
+        state.selectedNeighborCodes.delete(code);
+      } else {
+        state.selectedNeighborCodes.add(code);
+      }
+      renderNeighborsSelectionUI();
+      rebuildNeighborFrames3D();
+    }
+
+    /**
+     * Crea una textura canvas con el código del cuadrante para mostrarlo sobre el terreno 3D
+     */
+    function createTileLabelSprite(text, isSelected) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = isSelected ? 'rgba(180, 83, 9, 0.92)' : 'rgba(15, 23, 42, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 240, 48, 12);
+      ctx.fill();
+
+      ctx.strokeStyle = isSelected ? '#fbbf24' : '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = isSelected ? '#fef3c7' : '#e0f2fe';
+      ctx.font = 'bold 24px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 34);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(170, 42, 1);
+      return sprite;
+    }
+
+    /**
+     * Dibuja en el espacio 3D los cuadrantes clicables de las teselas colindantes faltantes
+     */
+    function rebuildNeighborFrames3D() {
+      while (neighborFramesGroup.children.length > 0) {
+        const obj = neighborFramesGroup.children[0];
+        obj.geometry?.dispose();
+        if (obj.material?.map) obj.material.map.dispose();
+        obj.material?.dispose();
+        neighborFramesGroup.remove(obj);
+      }
+
+      if (!state.showNeighborFrames || state.detectedNeighbors.length === 0 || state.loadedTiles.size === 0) {
+        return;
+      }
+
+      // La retícula de teselas va apoyada en el punto más bajo del mosaico,
+      // no a media altura (origen.z es el centro de la rampa de color).
+      const zElev = getLowestSceneZ();
+      for (const n of state.detectedNeighbors) {
+        const isSelected = state.selectedNeighborCodes.has(n.code);
+        const x0 = n.utmMinX - state.origin.x;
+        const y0 = n.utmMinY - state.origin.y;
+        const x1 = x0 + n.sizeMeters;
+        const y1 = y0 + n.sizeMeters;
+        const cx = (x0 + x1) * 0.5;
+        const cy = (y0 + y1) * 0.5;
+
+        // Plano clicable semitransparente para poder hacer clic en cualquier parte del cuadrante
+        const planeGeo = new THREE.PlaneGeometry(n.sizeMeters * 0.98, n.sizeMeters * 0.98);
+        const planeMat = new THREE.MeshBasicMaterial({
+          color: isSelected ? 0xf59e0b : 0x38bdf8,
+          transparent: true,
+          opacity: isSelected ? 0.24 : 0.06,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const planeMesh = new THREE.Mesh(planeGeo, planeMat);
+        planeMesh.position.set(cx, cy, zElev);
+        planeMesh.userData.neighborCode = n.code;
+        neighborFramesGroup.add(planeMesh);
+
+        // Borde del cuadrante
+        const pts = [
+          new THREE.Vector3(x0, y0, zElev + 0.5),
+          new THREE.Vector3(x1, y0, zElev + 0.5),
+          new THREE.Vector3(x1, y1, zElev + 0.5),
+          new THREE.Vector3(x0, y1, zElev + 0.5),
+          new THREE.Vector3(x0, y0, zElev + 0.5)
+        ];
+        const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+        const lineMat = new THREE.LineBasicMaterial({
+          color: isSelected ? 0xfbbf24 : 0x38bdf8,
+          transparent: true,
+          opacity: isSelected ? 0.95 : 0.55
+        });
+        const line = new THREE.Line(lineGeo, lineMat);
+        neighborFramesGroup.add(line);
+
+        // Etiqueta flotante con el código (ej. 5740-47905)
+        const sprite = createTileLabelSprite(isSelected ? `✓ ${n.code}` : n.code, isSelected);
+        sprite.position.set(cx, cy, zElev + 16);
+        sprite.userData.neighborCode = n.code;
+        neighborFramesGroup.add(sprite);
+      }
+    }
+
+    /**
+     * Descarga todas las teselas seleccionadas sin que el navegador bloquee tras la primera
+     * (evita target="_blank" y usa iframes ocultos escalonados para archivos binarios .laz)
+     */
+    async function triggerSelectedNeighborsDownload() {
+      const targets = state.detectedNeighbors.filter((n) => state.selectedNeighborCodes.has(n.code));
+
+      if (targets.length === 0) {
+        showToast('Selecciona primero uno o varios cuadrantes haciendo clic en el visor o en la lista.', 'warning');
+        return;
+      }
+
+      // Todos los archivos descargados en esta misma tanda comparten el mismo prefijo de lote
+      state.downloadCounter += 1;
+      const batchPrefix = String(state.downloadCounter).padStart(2, '0');
+
+      showToast(`Descargando ${targets.length} archivo(s) con prefijo ${batchPrefix}_ desde geoEuskadi...`, 'info');
+
+      for (let i = 0; i < targets.length; i++) {
+        const item = targets[i];
+        const suggestedName = `${batchPrefix}_${item.filename}`;
+
+        let downloadedWithPrefix = false;
+        try {
+          const res = await fetch(item.url);
+          if (res.ok) {
+            const blob = await res.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = suggestedName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 15000);
+            downloadedWithPrefix = true;
+          }
+        } catch (_) {
+          downloadedWithPrefix = false;
+        }
+
+        // Respaldo en iframe oculto si CORS o el servidor impiden descargar vía fetch/blob
+        if (!downloadedWithPrefix) {
+          const iframe = document.createElement('iframe');
+          iframe.style.display = 'none';
+          iframe.src = item.url;
+          document.body.appendChild(iframe);
+          setTimeout(() => iframe.remove(), 25000);
+        }
+
+        // Esperar 1.1 s entre peticiones para no saturar el servidor de geoEuskadi ni el gestor de descargas
+        if (i < targets.length - 1) {
+          await new Promise((r) => setTimeout(r, 1100));
+        }
+      }
+
+      showToast(`Solicitadas ${targets.length} descarga(s) con el prefijo ${batchPrefix}_.`, 'success');
+    }
+
+    function copyNeighborUrlsToClipboard() {
+      const selected = state.detectedNeighbors.filter((n) => state.selectedNeighborCodes.has(n.code));
+      const list = selected.length > 0 ? selected : state.detectedNeighbors;
+      if (list.length === 0) return;
+      const text = list.map((n) => n.url).join('\n');
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copiadas ${list.length} URL(s) de geoEuskadi al portapapeles`, 'success');
+      } catch (e) {
+        showToast('No se pudieron copiar las URLs automáticamente.', 'warning');
+      }
+      ta.remove();
+    }
+
+    // =========================================================================
+    // 5. CONSTRUCCIÓN Y ACTUALIZACIÓN DE LA GEOMETRÍA 3D EN THREE.JS
+    // =========================================================================
+    // 6. CONSTRUCCIÓN Y ACTUALIZACIÓN DE LA GEOMETRÍA 3D EN THREE.JS
+    // =========================================================================
+    function applyPointCloudData({ positionsUTM, intensities, classifications, rgbColors, pointCount, label, resetCam = true }) {
+      state.positionsUTM = positionsUTM;
+      state.intensities = intensities;
+      state.classifications = classifications;
+      state.rgbColors = rgbColors;
+      state.pointCount = pointCount;
+
+      // Calcular límites espaciales (bounding box) en UTM
+      let minX = Infinity, maxX = -Infinity;
+      let minY = Infinity, maxY = -Infinity;
+      let minZ = Infinity, maxZ = -Infinity;
+
+      for (let i = 0; i < pointCount; i++) {
+        const x = positionsUTM[i * 3];
+        const y = positionsUTM[i * 3 + 1];
+        const z = positionsUTM[i * 3 + 2];
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      }
+
+      // Calcular percentiles P2 y P98 de Z para evitar que un tile con puntos anómalos aplaste el gradiente
+      const sampleStep = Math.max(1, Math.floor(pointCount / 50000));
+      const zSamples = [];
+      for (let i = 0; i < pointCount; i += sampleStep) {
+        zSamples.push(positionsUTM[i * 3 + 2]);
+      }
+      zSamples.sort((a, b) => a - b);
+      const p2Z = zSamples.length > 0 ? zSamples[Math.floor((zSamples.length - 1) * 0.02)] : minZ;
+      const p98Z = zSamples.length > 0 ? zSamples[Math.floor((zSamples.length - 1) * 0.98)] : maxZ;
+
+      state.bounds = {
+        minX, maxX, minY, maxY, minZ, maxZ,
+        colorMinZ: p98Z > p2Z ? p2Z : minZ,
+        colorMaxZ: p98Z > p2Z ? p98Z : maxZ
+      };
+      // Centrar el origen en X/Y y en la cota media útil Z para evitar que el pivote de órbita quede arriba o desplazado
+      const centerZ = (state.bounds.colorMinZ + state.bounds.colorMaxZ) * 0.5;
+      state.origin = {
+        x: (minX + maxX) * 0.5,
+        y: (minY + maxY) * 0.5,
+        z: centerZ
+      };
+
+      // Actualizar etiquetas de interfaz con el rango útil de elevación del mosaico
+      document.getElementById('dataset-badge').textContent = label;
+      document.getElementById('z-min-label').textContent = `${state.bounds.colorMinZ.toFixed(1)} m`;
+      document.getElementById('z-max-label').textContent = `${state.bounds.colorMaxZ.toFixed(1)} m`;
+      document.getElementById('hud-x').textContent = `${state.origin.x.toFixed(2)} m`;
+      document.getElementById('hud-y').textContent = `${state.origin.y.toFixed(2)} m`;
+
+      clearMeasurement();
+      rebuildPointCloudGeometry();
+      updateReferenceGridHeight();
+      rebuildNeighborFrames3D();
+      if (resetCam) {
+        resetCameraToBounds();
+      }
+    }
+
+    /**
+     * Calcula el color RGB [0..1] de cada punto según el modo activo:
+     * elevación hipsométrica, clasificación ASPRS, intensidad o RGB nativo.
+     */
+    function computePointColor(idx, rawZ, minZ, zRange, maxIntensity, rgbScale, targetColor) {
+      if (state.colorMode === 'classification') {
+        const cls = state.classifications[idx];
+        switch (cls) {
+          case 2: // Suelo
+            targetColor.setHex(0xb45309);
+            break;
+          case 3: // Vegetación baja
+          case 4: // Vegetación media
+            targetColor.setHex(0x4ade80);
+            break;
+          case 5: // Vegetación alta
+            targetColor.setHex(0x15803d);
+            break;
+          case 6: // Edificios
+            targetColor.setHex(0xef4444);
+            break;
+          case 9: // Agua
+            targetColor.setHex(0x38bdf8);
+            break;
+          default: // Sin clasificar / otros
+            targetColor.setHex(0x94a3b8);
+            break;
+        }
+        return;
+      }
+
+      if (state.colorMode === 'intensity') {
+        const norm = Math.min(1, Math.max(0, state.intensities[idx] / maxIntensity));
+        const v = 0.12 + Math.pow(norm, 0.75) * 0.88;
+        targetColor.setRGB(v, v, v);
+        return;
+      }
+
+      if (state.colorMode === 'rgb' && state.rgbColors) {
+        // Algunos LAS guardan RGB en 8 bits (0..255) y otros en 16 bits (0..65535)
+        const r = Math.min(1, (state.rgbColors[idx * 3] * rgbScale) / 255);
+        const g = Math.min(1, (state.rgbColors[idx * 3 + 1] * rgbScale) / 255);
+        const b = Math.min(1, (state.rgbColors[idx * 3 + 2] * rgbScale) / 255);
+        targetColor.setRGB(r, g, b);
+        return;
+      }
+
+      // Modo por defecto: Elevación (rampa hipsométrica calibrada entre P2 y P98 del mosaico)
+      const t = zRange > 0.001 ? Math.min(1, Math.max(0, (rawZ - minZ) / zRange)) : 0.5;
+      if (t < 0.25) {
+        targetColor.setHex(0x1d4ed8).lerp(new THREE.Color(0x059669), t / 0.25);
+      } else if (t < 0.5) {
+        targetColor.setHex(0x059669).lerp(new THREE.Color(0x84cc16), (t - 0.25) / 0.25);
+      } else if (t < 0.72) {
+        targetColor.setHex(0x84cc16).lerp(new THREE.Color(0xeab308), (t - 0.5) / 0.22);
+      } else if (t < 0.9) {
+        targetColor.setHex(0xeab308).lerp(new THREE.Color(0xdc2626), (t - 0.72) / 0.18);
+      } else {
+        targetColor.setHex(0xdc2626).lerp(new THREE.Color(0xf8fafc), (t - 0.9) / 0.1);
+      }
+    }
+
+    function rebuildPointCloudGeometry() {
+      if (!state.positionsUTM || state.pointCount === 0) return;
+
+      if (pointCloudMesh) {
+        scene.remove(pointCloudMesh);
+        pointCloudMesh.geometry.dispose();
+        pointCloudMesh.material.dispose();
+      }
+
+      // Calcular percentil 98 de intensidad para evitar que picos aislados de reflectancia oscurezcan el resto
+      const intSamples = [];
+      const intStep = Math.max(1, Math.floor(state.pointCount / 30000));
+      for (let i = 0; i < state.pointCount; i += intStep) {
+        intSamples.push(state.intensities[i]);
+      }
+      intSamples.sort((a, b) => a - b);
+      const maxIntensity = Math.max(
+        1,
+        intSamples.length > 0 ? intSamples[Math.floor((intSamples.length - 1) * 0.98)] : 1
+      );
+
+      // Detectar si RGB venía en 8 bits o 16 bits por muestra
+      let maxRgbVal = 0;
+      if (state.rgbColors) {
+        for (let i = 0; i < state.pointCount * 3; i += 19) {
+          if (state.rgbColors[i] > maxRgbVal) maxRgbVal = state.rgbColors[i];
+        }
+      }
+      const rgbScale = maxRgbVal > 255 ? 255 / 65535 : 1;
+
+      // Contar puntos visibles según filtro (todos vs solo terreno)
+      let visibleCount = 0;
+      for (let i = 0; i < state.pointCount; i++) {
+        if (state.groundOnly) {
+          const c = state.classifications[i];
+          if (c !== 2 && c !== 9) continue;
+        }
+        visibleCount++;
+      }
+
+      const localPositions = new Float32Array(visibleCount * 3);
+      const colors = new Float32Array(visibleCount * 3);
+      const indexMap = new Uint32Array(visibleCount); // Mapea índice renderizado -> índice UTM original
+
+      const minZ = state.bounds.colorMinZ ?? state.bounds.minZ;
+      const maxZ = state.bounds.colorMaxZ ?? state.bounds.maxZ;
+      const zRange = maxZ - minZ;
+      const tempColor = new THREE.Color();
+
+      let ptr = 0;
+      for (let i = 0; i < state.pointCount; i++) {
+        if (state.groundOnly) {
+          const c = state.classifications[i];
+          if (c !== 2 && c !== 9) continue;
+        }
+
+        const x = state.positionsUTM[i * 3] - state.origin.x;
+        const y = state.positionsUTM[i * 3 + 1] - state.origin.y;
+        const rawZ = state.positionsUTM[i * 3 + 2];
+        const z = (rawZ - state.origin.z) * state.zExaggeration;
+
+        localPositions[ptr * 3] = x;
+        localPositions[ptr * 3 + 1] = y;
+        localPositions[ptr * 3 + 2] = z;
+
+        computePointColor(i, rawZ, minZ, zRange, maxIntensity, rgbScale, tempColor);
+        colors[ptr * 3] = tempColor.r;
+        colors[ptr * 3 + 1] = tempColor.g;
+        colors[ptr * 3 + 2] = tempColor.b;
+
+        indexMap[ptr] = i;
+        ptr++;
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(localPositions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geometry.userData.indexMap = indexMap;
+      geometry.computeBoundingSphere();
+
+      const material = new THREE.PointsMaterial({
+        size: state.pointSize,
+        vertexColors: true,
+        sizeAttenuation: false // Mantiene nitidez constante en píxeles de pantalla
+      });
+
+      pointCloudMesh = new THREE.Points(geometry, material);
+      scene.add(pointCloudMesh);
+
+      document.getElementById('point-counter').textContent = `${visibleCount.toLocaleString('es-ES')} pts`;
+    }
+
+    function resetCameraToBounds() {
+      const spanX = Math.max(100, state.bounds.maxX - state.bounds.minX);
+      const spanY = Math.max(100, state.bounds.maxY - state.bounds.minY);
+      const maxSpan = Math.max(spanX, spanY);
+
+      // Orbitar siempre sobre el centro geométrico (0, 0, 0) de la nube de puntos cargada
+      controls.target.set(0, 0, 0);
+      camera.position.set(0, -maxSpan * 0.85, maxSpan * 0.65);
+      controls.update();
+    }
+
+    function setTopView() {
+      const spanX = Math.max(100, state.bounds.maxX - state.bounds.minX);
+      const spanY = Math.max(100, state.bounds.maxY - state.bounds.minY);
+      const maxSpan = Math.max(spanX, spanY);
+
+      // Vista cenital centrada en el núcleo de los puntos
+      controls.target.set(0, 0, 0);
+      camera.position.set(0, -1, maxSpan * 1.15);
+      controls.update();
+    }
+
+    // =========================================================================
+    // 7. RAYCASTING: LECTURA DE COORDENADAS UTM Y MEDICIÓN 3D
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    raycaster.params.Points.threshold = 4.0;
+    const pointer = new THREE.Vector2();
+
+    const CLASS_NAMES = {
+      0: 'Nunca clasificado',
+      1: 'Sin clasificar',
+      2: 'Suelo (Terreno)',
+      3: 'Vegetación baja',
+      4: 'Vegetación media',
+      5: 'Vegetación alta',
+      6: 'Edificio',
+      7: 'Punto bajo / Ruido',
+      9: 'Agua',
+      17: 'Tablero de puente'
+    };
+
+    function pickPointUnderCursor(clientX, clientY) {
+      if (!pointCloudMesh) return null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(pointer, camera);
+      const intersects = raycaster.intersectObject(pointCloudMesh);
+      if (intersects.length === 0) return null;
+
+      const hit = intersects[0];
+      const indexMap = pointCloudMesh.geometry.userData.indexMap;
+      const origIdx = indexMap[hit.index];
+
+      return {
+        localPos: hit.point,
+        utmX: state.positionsUTM[origIdx * 3],
+        utmY: state.positionsUTM[origIdx * 3 + 1],
+        utmZ: state.positionsUTM[origIdx * 3 + 2],
+        cls: state.classifications[origIdx]
+      };
+    }
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const hit = pickPointUnderCursor(e.clientX, e.clientY);
+      if (hit) {
+        hoverSphere.visible = true;
+        hoverSphere.position.copy(hit.localPos);
+
+        document.getElementById('hud-x').textContent = `${hit.utmX.toFixed(2)} m`;
+        document.getElementById('hud-y').textContent = `${hit.utmY.toFixed(2)} m`;
+        document.getElementById('hud-z').textContent = `${hit.utmZ.toFixed(2)} m`;
+        document.getElementById('hud-class').textContent = CLASS_NAMES[hit.cls] || `Clase ${hit.cls}`;
+      } else {
+        hoverSphere.visible = false;
+      }
+    });
+
+    // Clic para medición 3D cuando está activado el modo regla
+    let pointerDownPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moveDist > 5) return; // Ignorar si fue un arrastre de cámara
+
+      // Si NO estamos en modo medición, comprobar si el usuario hizo clic en un cuadrante colindante 3D
+      if (!state.measureMode && state.showNeighborFrames && neighborFramesGroup.children.length > 0) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const hits = raycaster.intersectObjects(neighborFramesGroup.children, false);
+        const hitWithCode = hits.find((h) => h.object?.userData?.neighborCode);
+        if (hitWithCode) {
+          toggleNeighborSelection(hitWithCode.object.userData.neighborCode);
+          return;
+        }
+      }
+
+      if (!state.measureMode) return;
+
+      const hit = pickPointUnderCursor(e.clientX, e.clientY);
+      if (!hit) return;
+
+      if (state.measurePoints.length >= 2) {
+        clearMeasurement();
+      }
+
+      state.measurePoints.push(hit.localPos.clone());
+      state.measureUTM.push({ x: hit.utmX, y: hit.utmY, z: hit.utmZ });
+
+      // Dibujar esfera marcadora
+      const marker = new THREE.Mesh(
+        new THREE.SphereGeometry(3.2, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+      );
+      marker.position.copy(hit.localPos);
+      measureGroup.add(marker);
+
+      if (state.measurePoints.length === 1) {
+        document.getElementById('measure-text').textContent = `P1 (${hit.utmZ.toFixed(1)} m) · Haz clic en el segundo punto`;
+      } else if (state.measurePoints.length === 2) {
+        const lineGeo = new THREE.BufferGeometry().setFromPoints(state.measurePoints);
+        const lineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24, linewidth: 2 });
+        measureGroup.add(new THREE.Line(lineGeo, lineMat));
+
+        const p1 = state.measureUTM[0];
+        const p2 = state.measureUTM[1];
+        const dist2D = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const deltaZ = p2.z - p1.z;
+        const dist3D = Math.hypot(dist2D, deltaZ);
+
+        document.getElementById('measure-text').textContent =
+          `Dist. 2D: ${dist2D.toFixed(1)} m | ΔZ: ${deltaZ >= 0 ? '+' : ''}${deltaZ.toFixed(1)} m | 3D: ${dist3D.toFixed(1)} m`;
+      }
+    });
+
+    function clearMeasurement() {
+      state.measurePoints = [];
+      state.measureUTM = [];
+      while (measureGroup.children.length > 0) {
+        const obj = measureGroup.children[0];
+        obj.geometry?.dispose();
+        obj.material?.dispose();
+        measureGroup.remove(obj);
+      }
+      if (state.measureMode) {
+        document.getElementById('measure-text').textContent = 'Haz clic en 2 puntos del terreno para medir';
+      }
+    }
+
+    // =========================================================================
+    // 8. EVENTOS DE INTERFAZ Y DRAG & DROP
+    // =========================================================================
+    const fileInput = document.getElementById('file-input');
+    const dropZoneBtn = document.getElementById('drop-zone-btn');
+    const dropOverlay = document.getElementById('drop-overlay');
+
+    dropZoneBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files?.length) {
+        handleFilesUpload(e.target.files);
+        fileInput.value = '';
+      }
+    });
+
+    // Drag & Drop en toda la ventana
+    let dragCounter = 0;
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragCounter++;
+      dropOverlay.classList.remove('opacity-0');
+    });
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        dropOverlay.classList.add('opacity-0');
+      }
+    });
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      dropOverlay.classList.add('opacity-0');
+      if (e.dataTransfer?.files?.length) {
+        handleFilesUpload(e.dataTransfer.files);
+      }
+    });
+
+    // Botones de acción
+    document.getElementById('btn-empty-upload').addEventListener('click', () => fileInput.click());
+    document.getElementById('btn-clear-tiles').addEventListener('click', () => {
+      resetWorkspaceToEmpty();
+      showToast('Visor vaciado. Arrastra nuevos archivos .LAZ / .LAS.', 'info');
+    });
+    document.getElementById('btn-reset-cam').addEventListener('click', resetCameraToBounds);
+    document.getElementById('btn-top-view').addEventListener('click', setTopView);
+    document.getElementById('clear-measure-btn').addEventListener('click', clearMeasurement);
+    document.getElementById('btn-download-selected').addEventListener('click', triggerSelectedNeighborsDownload);
+    document.getElementById('btn-select-all-neighbors').addEventListener('click', () => {
+      state.detectedNeighbors.forEach((n) => state.selectedNeighborCodes.add(n.code));
+      renderNeighborsSelectionUI();
+      rebuildNeighborFrames3D();
+    });
+    document.getElementById('btn-clear-neighbor-selection').addEventListener('click', () => {
+      state.selectedNeighborCodes.clear();
+      renderNeighborsSelectionUI();
+      rebuildNeighborFrames3D();
+    });
+    document.getElementById('btn-copy-urls').addEventListener('click', copyNeighborUrlsToClipboard);
+    document.getElementById('toggle-neighbor-frames').addEventListener('change', (e) => {
+      state.showNeighborFrames = e.target.checked;
+      rebuildNeighborFrames3D();
+    });
+
+    // Toggle modo medición
+    const measureBtn = document.getElementById('btn-measure-mode');
+    const measureBox = document.getElementById('measure-box');
+    measureBtn.addEventListener('click', () => {
+      state.measureMode = !state.measureMode;
+      if (state.measureMode) {
+        measureBtn.classList.add('border-amber-400', 'bg-amber-500/20', 'text-amber-200');
+        measureBox.classList.remove('hidden');
+        clearMeasurement();
+      } else {
+        measureBtn.classList.remove('border-amber-400', 'bg-amber-500/20', 'text-amber-200');
+        measureBox.classList.add('hidden');
+        clearMeasurement();
+      }
+    });
+
+    // Botones de modo de color
+    document.querySelectorAll('.color-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.color-mode-btn').forEach((b) => {
+          b.classList.remove('active', 'border-sky-500/60', 'bg-sky-500/20', 'text-sky-200');
+          b.classList.add('border-slate-700', 'bg-slate-800/70', 'text-slate-300');
+        });
+        btn.classList.add('active', 'border-sky-500/60', 'bg-sky-500/20', 'text-sky-200');
+        btn.classList.remove('border-slate-700', 'bg-slate-800/70', 'text-slate-300');
+
+        state.colorMode = btn.dataset.mode;
+
+        // Mostrar leyenda correspondiente
+        ['elevation', 'classification', 'intensity', 'rgb'].forEach((m) => {
+          document.getElementById(`legend-${m}`).classList.toggle('hidden', m !== state.colorMode);
+        });
+
+        rebuildPointCloudGeometry();
+      });
+    });
+
+    // Sliders y Switches
+    document.getElementById('slider-point-size').addEventListener('input', (e) => {
+      state.pointSize = parseFloat(e.target.value);
+      document.getElementById('val-point-size').textContent = `${state.pointSize.toFixed(1)} px`;
+      if (pointCloudMesh) {
+        pointCloudMesh.material.size = state.pointSize;
+      }
+    });
+
+    document.getElementById('slider-z-exag').addEventListener('input', (e) => {
+      state.zExaggeration = parseFloat(e.target.value);
+      document.getElementById('val-z-exag').textContent = `${state.zExaggeration.toFixed(1)}x`;
+      clearMeasurement();
+      rebuildPointCloudGeometry();
+      updateReferenceGridHeight();
+      rebuildNeighborFrames3D();
+    });
+
+    document.getElementById('slider-subsample').addEventListener('input', (e) => {
+      const val = parseInt(e.target.value, 10);
+      state.subsampleStep = val;
+      const pct = Math.round(100 / val);
+      document.getElementById('val-subsample').textContent = `${val} (${pct}%)`;
+    });
+
+    document.getElementById('toggle-ground-only').addEventListener('change', (e) => {
+      state.groundOnly = e.target.checked;
+      clearMeasurement();
+      rebuildPointCloudGeometry();
+    });
+
+    // Toggle sidebar en móvil
+    document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('hidden');
+      onWindowResize();
+    });
+
+    // Redimensionado responsivo del canvas
+    function onWindowResize() {
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width === 0 || height === 0) return;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height);
+    }
+    window.addEventListener('resize', onWindowResize);
+
+    // =========================================================================
+    // 9. BUCLE DE ANIMACIÓN E INICIO EN WINDOW.ONLOAD
+    // =========================================================================
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      initStarterMap();
+      resetWorkspaceToEmpty();
+      animate();
+    };
+  </script>
+</body>
+</html>
