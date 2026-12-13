@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis Topográfico de Cotas y Canales</title>
+    
+    <!-- Tailwind CSS para diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+        }
+        #map {
+            height: 100%;
+            width: 100%;
+            z-index: 1;
+            cursor: crosshair;
+        }
+        /* Estilo personalizado para los deslizadores (range inputs) */
+        input[type=range] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #ea580c;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            border: 2px solid white;
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 999px;
+        }
+        .dark input[type=range]::-webkit-slider-runnable-track {
+            background: #334155;
+        }
+        /* Popups de Leaflet estilizados */
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            font-family: 'Inter', sans-serif;
+        }
+        .leaflet-popup-content {
+            margin: 12px 16px;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-800 relative">
+
+    <!-- Contenedor del Mapa -->
+    <div id="map"></div>
+
+    <!-- Botón flotante para abrir/cerrar panel en móviles -->
+    <button id="toggle-panel-btn" class="md:hidden fixed top-4 right-4 z-[1001] bg-white/95 backdrop-blur-md text-slate-800 p-3 rounded-xl shadow-lg border border-slate-200 flex items-center gap-2 font-medium text-sm active:scale-95 transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-orange-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+        </svg>
+        <span>Controles</span>
+    </button>
+
+    <!-- Panel de Control Lateral / Flotante -->
+    <aside id="control-panel" class="fixed top-4 right-4 z-[1000] w-[calc(100vw-2rem)] max-w-sm bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/80 p-4 transition-all duration-300 max-h-[calc(100vh-2rem)] overflow-y-auto hidden md:block">
+        
+        <!-- Cabecera -->
+        <div class="flex items-start justify-between border-b border-slate-200 pb-2.5 mb-3">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="inline-block w-2.5 h-2.5 rounded-full bg-orange-600 animate-pulse"></span>
+                    <h1 class="text-base font-bold text-slate-900 tracking-tight">Visor de Cotas y Canales</h1>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Análisis de Relieve y Pendiente</p>
+            </div>
+            <div class="flex items-center gap-1">
+                <button id="collapse-panel-btn" class="hidden md:inline-flex text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition" title="Contraer o expandir panel">
+                    <svg id="collapse-icon" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+                    </svg>
+                </button>
+                <button id="close-panel-btn" class="md:hidden text-slate-400 hover:text-slate-600 p-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div id="panel-body">
+            <!-- Instrucción inicial / Estado -->
+            <div id="instruction-banner" class="bg-orange-50 border border-orange-200 rounded-xl p-2.5 mb-3 text-xs text-orange-800 flex items-start gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-orange-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
+                </svg>
+                <span>Haz <strong>clic en el mapa</strong> para fijar la cota y pintar el terreno según la altitud elegida.</span>
+            </div>
+
+            <!-- Tarjeta de Datos del Punto Seleccionado -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 mb-3">
+                <div class="flex justify-between items-center mb-0.5">
+                    <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cota de Referencia</span>
+                    <span id="loading-indicator" class="hidden text-xs text-orange-600 font-medium flex items-center gap-1">
+                        <svg class="animate-spin h-3 w-3 text-orange-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Calculando...
+                    </span>
+                </div>
+                
+                <div class="flex items-baseline gap-1.5 my-0.5">
+                    <span id="elevation-display" class="text-2xl font-bold text-slate-900">--</span>
+                    <span class="text-xs font-medium text-slate-500">m s. n. m.</span>
+                </div>
+
+                <div class="text-[11px] text-slate-500 flex items-center gap-1.5 mt-1.5 pt-1.5 border-t border-slate-200/60">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span id="coords-display" class="font-mono">42.6330° N, 1.8350° W</span>
+                </div>
+            </div>
+
+            <!-- Controles de Cota y Modo -->
+            <div class="space-y-3">
+                <!-- Deslizador de Cota Manual -->
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label for="elevation-slider" class="text-xs font-semibold text-slate-700">Cota manual</label>
+                        <span id="slider-val-label" class="text-xs font-mono font-semibold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">450 m</span>
+                    </div>
+                    <input type="range" id="elevation-slider" min="250" max="800" step="1" value="450" class="w-full">
+                    <div class="flex justify-between text-[10px] text-slate-400 font-mono mt-0.5">
+                        <span>250 m</span>
+                        <span>525 m</span>
+                        <span>800 m</span>
+                    </div>
+                </div>
+
+                <!-- Pendiente del Canal y Alcance -->
+                <div class="bg-sky-50/80 border border-sky-200/80 rounded-xl p-2.5 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label for="slope-slider" class="text-xs font-semibold text-sky-950 flex items-center gap-1">
+                            <span>Pendiente del canal</span>
+                        </label>
+                        <span id="slope-val-label" class="text-xs font-mono font-semibold text-sky-700 bg-white px-2 py-0.5 rounded-md border border-sky-200">0.0 ‰</span>
+                    </div>
+                    <input type="range" id="slope-slider" min="0" max="25" step="0.5" value="0" class="w-full">
+                    <div class="flex justify-between text-[10px] text-sky-700/80 font-mono">
+                        <span>0 ‰ (cota 0)</span>
+                        <span>10 ‰ (1 cm/m)</span>
+                        <span>25 ‰</span>
+                    </div>
+
+                    <div class="pt-1 border-t border-sky-200/60">
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="reach-slider" class="text-xs font-semibold text-sky-950">Alcance máx. de canal</label>
+                            <span id="reach-val-label" class="text-xs font-mono font-semibold text-sky-700 bg-white px-2 py-0.5 rounded-md border border-sky-200">Sin límite</span>
+                        </div>
+                        <input type="range" id="reach-slider" min="0" max="30" step="1" value="0" class="w-full">
+                        <div class="flex justify-between text-[10px] text-sky-700/80 font-mono mt-0.5">
+                            <span>Sin límite</span>
+                            <span>15 km</span>
+                            <span>30 km</span>
+                        </div>
+                    </div>
+
+                    <p id="canal-rule-hint" class="text-[11px] text-sky-900/85 leading-snug">
+                        Con <strong>0.0 ‰</strong> equivale a cota pura. Al subir la pendiente se resta la zona que queda fuera de la línea de carga del canal respecto al punto.
+                    </p>
+                </div>
+
+                <!-- Modo de Visualización (Por encima / Por debajo) -->
+                <div>
+                    <label class="text-xs font-semibold text-slate-700 block mb-1">Área semitransparente</label>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                        <button id="mode-above" class="py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-white text-orange-600 shadow-sm transition flex items-center justify-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                            </svg>
+                            Por encima
+                        </button>
+                        <button id="mode-below" class="py-1.5 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                            </svg>
+                            Por debajo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Control de Opacidad y Color -->
+                <div class="grid grid-cols-12 gap-2.5 items-center">
+                    <div class="col-span-8">
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="opacity-slider" class="text-xs font-semibold text-slate-700">Opacidad</label>
+                            <span id="opacity-val-label" class="text-xs font-mono text-slate-500">55%</span>
+                        </div>
+                        <input type="range" id="opacity-slider" min="10" max="90" step="5" value="55" class="w-full">
+                    </div>
+                    <div class="col-span-4">
+                        <label class="text-xs font-semibold text-slate-700 block mb-1">Color</label>
+                        <div class="flex items-center gap-1.5">
+                            <button data-color="234, 88, 12" class="color-btn w-5 h-5 rounded-full bg-orange-600 ring-2 ring-offset-1 ring-slate-800 transition" title="Naranja"></button>
+                            <button data-color="37, 99, 235" class="color-btn w-5 h-5 rounded-full bg-blue-600 opacity-70 hover:opacity-100 transition" title="Azul"></button>
+                            <button data-color="16, 185, 129" class="color-btn w-5 h-5 rounded-full bg-emerald-500 opacity-70 hover:opacity-100 transition" title="Esmeralda"></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selector de Mapa Base -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-semibold text-slate-700">Mapa Base</label>
+                        <span id="active-basemap-badge" class="text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">Esri Topo</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button data-basemap="esriTopo" class="basemap-btn py-1.5 px-2 rounded-lg text-xs font-semibold bg-slate-800 text-white shadow-sm transition truncate">
+                            Esri Relieve
+                        </button>
+                        <button data-basemap="esriImagery" class="basemap-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition truncate">
+                            Esri Satélite
+                        </button>
+                        <button data-basemap="esriStreet" class="basemap-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition truncate">
+                            Esri Calles
+                        </button>
+                        <button data-basemap="pnoa" class="basemap-btn py-1.5 px-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition truncate">
+                            PNOA / IGN
+                        </button>
+                        <button data-basemap="osm" class="basemap-btn col-span-2 py-1.5 px-2 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition truncate">
+                            OpenStreetMap
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Acciones Rápidas -->
+                <div class="pt-1.5 border-t border-slate-200 flex gap-2">
+                    <button id="clear-btn" class="flex-1 py-1.5 px-3 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1" title="Limpiar selección">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                        Limpiar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Leyenda y Diagnóstico de Fuentes -->
+            <div class="mt-3 pt-2.5 border-t border-slate-200/80">
+                <div class="flex items-center gap-2 text-xs text-slate-600 mb-1.5">
+                    <span id="legend-swatch" class="w-4 h-4 rounded border border-black/10 shrink-0" style="background-color: rgba(234, 88, 12, 0.55);"></span>
+                    <span id="legend-text">Terreno con altitud <strong>superior</strong> a la cota</span>
+                </div>
+                <p id="canal-excluded-legend" class="text-[11px] text-slate-500 mb-2 leading-snug">
+                    Resta hidráulica: se excluye el terreno fuera de la pendiente del canal desde el punto seleccionado.
+                </p>
+
+                <div class="bg-slate-900 text-slate-200 rounded-xl p-2.5 text-[11px] space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-400 font-semibold uppercase tracking-wider text-[10px]">Fuente DEM activa</span>
+                        <span id="dem-source-badge" class="font-mono text-amber-400 font-semibold">Inicializando...</span>
+                    </div>
+                    <p id="diagnostic-log" class="text-[10px] text-slate-300 leading-snug break-words">
+                        Esperando consulta de elevación...
+                    </p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Notificación Toast para mensajes no intrusivos -->
+    <div id="toast-msg" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[1002] bg-slate-900/90 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300">
+        Mensaje
+    </div>
+
+    <script>
+        /**
+         * Configuración inicial y estado global de la aplicación
+         */
+        const DEFAULT_COORDS = [42.633, -1.835]; // Coordenadas iniciales del mapa
+        const INITIAL_ZOOM = 14;
+        const MAX_TERRAIN_ZOOM = 15;
+
+        const DEM_SOURCES = [
+            {
+                id: 'idee-xyz',
+                label: 'IGN España XYZ RGB',
+                encoding: 'terrarium',
+                url: 'https://xyz-mdt.idee.es/1.0.0/raster-dem/{z}/{x}/{y}.png'
+            },
+            {
+                id: 'aws-terrarium',
+                label: 'AWS Terrarium RGB',
+                encoding: 'terrarium',
+                url: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'
+            },
+            {
+                id: 'open-meteo',
+                label: 'Open-Meteo (Rejilla)',
+                encoding: 'meters',
+                url: 'https://api.open-meteo.com/v1/elevation'
+            }
+        ];
+
+        const state = {
+            selectedElevation: null, // Cota actual en metros (null si no hay selección activa)
+            selectedLatLng: L.latLng(DEFAULT_COORDS[0], DEFAULT_COORDS[1]), // Punto de referencia para distancia y pendiente
+            slopePermille: 0.0,      // Pendiente del canal en por mil (‰ = m por km = m/1000 m)
+            maxReachKm: 0,           // Alcance máximo en km (0 = sin límite)
+            mode: 'above',           // 'above' (por encima / dominado) | 'below' (por debajo / captación hacia el punto)
+            opacity: 0.55,           // Opacidad de la máscara (0.1 a 0.9)
+            rgbColor: [234, 88, 12], // Color RGB base (Naranja por defecto)
+            marker: null,            // Marcador actual en el mapa
+            reachCircle: null,       // Círculo de alcance máximo opcional
+            activeDemSourceId: null, // 'idee-xyz' | 'aws-terrarium' | 'open-meteo'
+            blockedDemIds: new Set(),
+            activeBasemapKey: 'esriTopo',
+            blockedBasemapKeys: new Set()
+        };
+
+        // Caché en memoria de teselas DEM decodificadas
+        const tileCache = new Map();
+
+        // Referencias a elementos de la interfaz
+        const ui = {
+            panel: document.getElementById('control-panel'),
+            panelBody: document.getElementById('panel-body'),
+            toggleBtn: document.getElementById('toggle-panel-btn'),
+            closeBtn: document.getElementById('close-panel-btn'),
+            collapseBtn: document.getElementById('collapse-panel-btn'),
+            collapseIcon: document.getElementById('collapse-icon'),
+            instructionBanner: document.getElementById('instruction-banner'),
+            loadingIndicator: document.getElementById('loading-indicator'),
+            elevationDisplay: document.getElementById('elevation-display'),
+            coordsDisplay: document.getElementById('coords-display'),
+            elevationSlider: document.getElementById('elevation-slider'),
+            sliderValLabel: document.getElementById('slider-val-label'),
+            slopeSlider: document.getElementById('slope-slider'),
+            slopeValLabel: document.getElementById('slope-val-label'),
+            reachSlider: document.getElementById('reach-slider'),
+            reachValLabel: document.getElementById('reach-val-label'),
+            canalRuleHint: document.getElementById('canal-rule-hint'),
+            canalExcludedLegend: document.getElementById('canal-excluded-legend'),
+            modeAboveBtn: document.getElementById('mode-above'),
+            modeBelowBtn: document.getElementById('mode-below'),
+            opacitySlider: document.getElementById('opacity-slider'),
+            opacityValLabel: document.getElementById('opacity-val-label'),
+            colorBtns: document.querySelectorAll('.color-btn'),
+            basemapBtns: document.querySelectorAll('.basemap-btn'),
+            activeBasemapBadge: document.getElementById('active-basemap-badge'),
+            clearBtn: document.getElementById('clear-btn'),
+            legendSwatch: document.getElementById('legend-swatch'),
+            legendText: document.getElementById('legend-text'),
+            demSourceBadge: document.getElementById('dem-source-badge'),
+            diagnosticLog: document.getElementById('diagnostic-log'),
+            toast: document.getElementById('toast-msg')
+        };
+
+        function setDiagnostic(message, isWarning = false) {
+            if (!ui.diagnosticLog) return;
+            ui.diagnosticLog.textContent = message;
+            ui.diagnosticLog.className = isWarning
+                ? 'text-[10px] text-amber-300 leading-snug break-words'
+                : 'text-[10px] text-slate-300 leading-snug break-words';
+        }
+
+        // Inicialización del mapa Leaflet
+        const map = L.map('map', {
+            center: DEFAULT_COORDS,
+            zoom: INITIAL_ZOOM,
+            minZoom: 4,
+            maxZoom: 18
+        });
+
+        // Definición de mapas base con respaldo automático ante errores o bloqueos 403
+        const BASEMAPS = {
+            esriTopo: {
+                label: 'Esri Topo',
+                fallbackOrder: ['esriStreet', 'esriImagery', 'osm', 'pnoa'],
+                create: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+                    maxZoom: 18,
+                    attribution: 'Tiles &copy; Esri',
+                    referrerPolicy: 'strict-origin-when-cross-origin'
+                })
+            },
+            esriImagery: {
+                label: 'Esri Satélite',
+                fallbackOrder: ['esriTopo', 'esriStreet', 'pnoa', 'osm'],
+                create: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    maxZoom: 18,
+                    attribution: 'Tiles &copy; Esri, Maxar, Earthstar Geographics',
+                    referrerPolicy: 'strict-origin-when-cross-origin'
+                })
+            },
+            esriStreet: {
+                label: 'Esri Calles',
+                fallbackOrder: ['esriTopo', 'osm', 'esriImagery', 'pnoa'],
+                create: () => L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                    maxZoom: 18,
+                    attribution: 'Tiles &copy; Esri',
+                    referrerPolicy: 'strict-origin-when-cross-origin'
+                })
+            },
+            pnoa: {
+                label: 'PNOA / IGN',
+                fallbackOrder: ['esriImagery', 'esriTopo', 'osm', 'esriStreet'],
+                create: () => L.tileLayer('https://www.ign.es/wmts/pnoa-ma?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=OI.OrthoimageCoverage&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=GoogleMapsCompatible&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', {
+                    maxZoom: 19,
+                    attribution: '&copy; IGN España / PNOA',
+                    referrerPolicy: 'strict-origin-when-cross-origin'
+                })
+            },
+            osm: {
+                label: 'OpenStreetMap',
+                fallbackOrder: ['esriStreet', 'esriTopo', 'esriImagery', 'pnoa'],
+                create: () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap contributors',
+                    referrerPolicy: 'strict-origin-when-cross-origin'
+                })
+            }
+        };
+
+        let currentBaseMap = null;
+
+        function updateBasemapButtonsUI(activeKey) {
+            ui.basemapBtns.forEach(btn => {
+                const isActive = btn.dataset.basemap === activeKey;
+                btn.classList.toggle('bg-slate-800', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('font-semibold', isActive);
+                btn.classList.toggle('shadow-sm', isActive);
+                btn.classList.toggle('bg-slate-100', !isActive);
+                btn.classList.toggle('text-slate-700', !isActive);
+                btn.classList.toggle('hover:bg-slate-200', !isActive);
+                btn.classList.toggle('font-medium', !isActive);
+            });
+            if (ui.activeBasemapBadge && BASEMAPS[activeKey]) {
+                ui.activeBasemapBadge.textContent = BASEMAPS[activeKey].label;
+            }
+        }
+
+        function activateBasemap(key, isFallback = false) {
+            const cfg = BASEMAPS[key];
+            if (!cfg) return;
+
+            if (currentBaseMap) {
+                map.removeLayer(currentBaseMap);
+                currentBaseMap = null;
+            }
+
+            const layer = cfg.create();
+            let errorCount = 0;
+
+            layer.on('tileerror', () => {
+                errorCount++;
+                if (errorCount >= 3 && !state.blockedBasemapKeys.has(key)) {
+                    state.blockedBasemapKeys.add(key);
+                    const nextKey = (cfg.fallbackOrder || []).find(k => !state.blockedBasemapKeys.has(k));
+                    if (nextKey) {
+                        setDiagnostic(`Mapa base ${cfg.label} con errores/bloqueo; cambiando a ${BASEMAPS[nextKey].label}.`, true);
+                        activateBasemap(nextKey, true);
+                    }
+                }
+            });
+
+            layer.addTo(map);
+            currentBaseMap = layer;
+            state.activeBasemapKey = key;
+            updateBasemapButtonsUI(key);
+
+            if (!isFallback) {
+                setDiagnostic(`Mapa base activo: ${cfg.label}.`, false);
+            }
+        }
+
+        /**
+         * Decodifica un píxel RGBA según el esquema de codificación DEM a metros sobre el nivel del mar.
+         * - Terrarium: elevation = (R * 256 + G + B / 256) - 32768  (en metros)
+         * - Mapbox Terrain-RGB: elevation = -10000 + ((R * 65536 + G * 256 + B) * 0.1) (en metros)
+         * Devuelve NaN si la codificación no es reconocida o el píxel está vacío/sin datos.
+         */
+        function decodeRgbElevation(r, g, b, encoding = 'terrarium') {
+            if (encoding === 'terrarium') {
+                return (r * 256.0 + g + b / 256.0) - 32768.0;
+            }
+            if (encoding === 'mapbox') {
+                return -10000.0 + ((r * 65536.0 + g * 256.0 + b) * 0.1);
+            }
+            return Number.NaN;
+        }
+
+        /**
+         * Comprueba si una elevación decodificada (en metros) es plausible para superficie terrestre
+         * y no corresponde a valores centinela / sin datos (p. ej. -32768 m o 0,0,0 sin offset).
+         */
+        function isPlausibleElevation(elev) {
+            return typeof elev === 'number' && Number.isFinite(elev) && elev >= -500 && elev <= 9000;
+        }
+
+        /**
+         * Convierte coordenadas de tesela Web Mercator (z, x, y) y píxel (px, py) a LatLng
+         */
+        function tilePixelToLatLng(z, x, y, px, py) {
+            const n = Math.pow(2, z);
+            const lonDeg = ((x + (px + 0.5) / 256) / n) * 360.0 - 180.0;
+            const latRad = Math.atan(Math.sinh(Math.PI * (1 - (2 * (y + (py + 0.5) / 256)) / n)));
+            const latDeg = (latRad * 180.0) / Math.PI;
+            return { lat: latDeg, lng: lonDeg };
+        }
+
+        /**
+         * Distancia horizontal aproximada en metros entre dos puntos geográficos (fórmula equirectangular/Haversine ligera)
+         * Optimizada para cálculos píxel a píxel sobre el canvas.
+         */
+        function distanceMeters(lat1, lng1, lat2, lng2) {
+            const R = 6371000;
+            const toRad = Math.PI / 180;
+            const dLat = (lat2 - lat1) * toRad;
+            const dLng = (lng2 - lng1) * toRad;
+            const meanLat = ((lat1 + lat2) * 0.5) * toRad;
+            const x = dLng * Math.cos(meanLat);
+            const y = dLat;
+            return R * Math.sqrt(x * x + y * y);
+        }
+
+        /**
+         * Evalúa si un punto del terreno (elevación z, distancia d desde el punto seleccionado)
+         * pertenece al área válida considerando la cota de referencia, el modo y la pendiente del canal.
+         *
+         * Con s = 0 (pendiente 0 ‰):
+         * - Modo 'below' (traer agua AL punto desde zonas más altas): terreno con z >= z_ref
+         *   (o si se interpreta como cota base, al subir la pendiente s > 0 se RESTA terreno que no alcanza
+         *   o supera la línea de carga del canal).
+         *
+         * Para que al aumentar la pendiente s SIEMPRE se RESTE área (el área se hace más restrictiva):
+         * - En modo 'below' (captación hacia el punto de cota z_ref):
+         *   Con s = 0, zonas más altas que pueden aportar agua al punto: z >= z_ref.
+         *   Al aumentar la pendiente s del canal que lleva el agua hasta el punto (a distancia d),
+         *   el canal pierde cota a razón de d * s al avanzar desde la captación hacia el punto:
+         *   para que el agua llegue al punto en cota z_ref con pendiente s, la captación debe estar
+         *   al menos a z_ref + d * s -> se RESTAN las zonas entre z_ref y z_ref + d * s.
+         * - En modo 'above' (zona irrigada / comandada DESDE el punto de cota z_ref):
+         *   Con s = 0, zonas más bajas que reciben agua por gravedad: z <= z_ref.
+         *   Al aumentar la pendiente s del canal de distribución (a distancia d), la cota de rasante
+         *   del canal baja hasta z_ref - d * s, por lo que las zonas más bajas de z_ref - d * s
+         *   quedan por debajo de la rasante del canal -> se RESTAN las zonas con z < z_ref - d * s.
+         */
+        function isPointWithinCanalArea(elev, distMeters) {
+            if (!isPlausibleElevation(elev) || state.selectedElevation === null) {
+                return false;
+            }
+
+            if (state.maxReachKm > 0 && distMeters > state.maxReachKm * 1000) {
+                return false;
+            }
+
+            const slope = state.slopePermille / 1000.0; // m/m
+            const headOffset = distMeters * slope;     // m de desnivel acumulado en distancia d
+
+            if (state.mode === 'below') {
+                // Con s = 0: z <= z_ref (relieve inferior).
+                // Al aumentar la pendiente s > 0, se resta un margen por los lados/bordes de la zona inferior:
+                // solo se conservan cotas más bajas que z_ref - d*s (se recorta/resta la franja cercana a z_ref).
+                return elev <= (state.selectedElevation - headOffset);
+            } else {
+                // Con s = 0: z >= z_ref (relieve superior).
+                // Al aumentar la pendiente s > 0, se resta la franja cercana a z_ref:
+                // solo se conservan cotas superiores a z_ref + d*s.
+                return elev >= (state.selectedElevation + headOffset);
+            }
+        }
+
+        /**
+         * Calcula la elevación exacta (en metros) para unas coordenadas LatLng dadas.
+         * Lanza un error si el píxel consultado no tiene una cota válida en metros.
+         */
+        async function getElevationAtLatLng(latlng) {
+            const z = MAX_TERRAIN_ZOOM;
+            const scale = Math.pow(2, z);
+
+            const siny = Math.sin((latlng.lat * Math.PI) / 180);
+            const clampedSiny = Math.min(Math.max(siny, -0.9999), 0.9999);
+
+            const worldX = (latlng.lng + 180) / 360;
+            const worldY = 0.5 - Math.log((1 + clampedSiny) / (1 - clampedSiny)) / (4 * Math.PI);
+
+            const pixelX = Math.floor(worldX * scale * 256);
+            const pixelY = Math.floor(worldY * scale * 256);
+
+            const tileX = Math.floor(pixelX / 256);
+            const tileY = Math.floor(pixelY / 256);
+            const localX = Math.max(0, Math.min(255, pixelX % 256));
+            const localY = Math.max(0, Math.min(255, pixelY % 256));
+
+            const elevations = await fetchElevationTile(z, tileX, tileY);
+            const elev = elevations[localY * 256 + localX];
+
+            if (!isPlausibleElevation(elev)) {
+                throw new Error('Cota no válida o sin datos en el punto seleccionado.');
+            }
+
+            return elev;
+        }
+
+        /**
+         * Carga y decodifica una tesela DEM (256x256) en un Float32Array de elevaciones en metros,
+         * probando las fuentes DEM configuradas con caché en memoria y actualización de estado.
+         */
+        async function fetchElevationTile(z, x, y) {
+            const cacheKey = `${z}:${x}:${y}`;
+            if (tileCache.has(cacheKey)) {
+                return tileCache.get(cacheKey);
+            }
+
+            const orderedSources = [];
+            if (state.activeDemSourceId) {
+                const preferred = DEM_SOURCES.find(s => s.id === state.activeDemSourceId && !state.blockedDemIds.has(s.id));
+                if (preferred) orderedSources.push(preferred);
+            }
+            for (const src of DEM_SOURCES) {
+                if (!state.blockedDemIds.has(src.id) && !orderedSources.includes(src)) {
+                    orderedSources.push(src);
+                }
+            }
+            if (orderedSources.length === 0) {
+                state.blockedDemIds.clear();
+                orderedSources.push(...DEM_SOURCES);
+            }
+
+            for (const src of orderedSources) {
+                if (src.encoding === 'meters') {
+                    // Respaldo mediante rejilla de puntos en Open-Meteo Elevation API
+                    try {
+                        const gridSize = 4;
+                        const latlngs = [];
+                        for (let gy = 0; gy < gridSize; gy++) {
+                            for (let gx = 0; gx < gridSize; gx++) {
+                                const px = (gx + 0.5) * (256 / gridSize);
+                                const py = (gy + 0.5) * (256 / gridSize);
+                                latlngs.push(tilePixelToLatLng(z, x, y, px, py));
+                            }
+                        }
+
+                        const latsParam = latlngs.map(p => p.lat.toFixed(5)).join(',');
+                        const lngsParam = latlngs.map(p => p.lng.toFixed(5)).join(',');
+                        const response = await fetch(`${src.url}?latitude=${latsParam}&longitude=${lngsParam}`, {
+                            referrerPolicy: 'strict-origin-when-cross-origin'
+                        });
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}`);
+                        }
+                        const data = await response.json();
+                        const samples = Array.isArray(data.elevation) ? data.elevation : [];
+                        if (samples.length !== gridSize * gridSize) {
+                            throw new Error('Respuesta de elevación incompleta.');
+                        }
+
+                        const elevations = new Float32Array(256 * 256);
+                        for (let py = 0; py < 256; py++) {
+                            const fy = Math.min(gridSize - 1, Math.max(0, (py / 256) * gridSize - 0.5));
+                            const y0 = Math.floor(fy);
+                            const y1 = Math.min(gridSize - 1, y0 + 1);
+                            const ty = Math.max(0, Math.min(1, fy - y0));
+
+                            for (let px = 0; px < 256; px++) {
+                                const fx = Math.min(gridSize - 1, Math.max(0, (px / 256) * gridSize - 0.5));
+                                const x0 = Math.floor(fx);
+                                const x1 = Math.min(gridSize - 1, x0 + 1);
+                                const tx = Math.max(0, Math.min(1, fx - x0));
+
+                                const v00 = samples[y0 * gridSize + x0];
+                                const v10 = samples[y0 * gridSize + x1];
+                                const v01 = samples[y1 * gridSize + x0];
+                                const v11 = samples[y1 * gridSize + x1];
+
+                                if (!isPlausibleElevation(v00) || !isPlausibleElevation(v10) || !isPlausibleElevation(v01) || !isPlausibleElevation(v11)) {
+                                    elevations[py * 256 + px] = Number.NaN;
+                                    continue;
+                                }
+
+                                const top = v00 * (1 - tx) + v10 * tx;
+                                const bot = v01 * (1 - tx) + v11 * tx;
+                                elevations[py * 256 + px] = top * (1 - ty) + bot * ty;
+                            }
+                        }
+
+                        state.activeDemSourceId = src.id;
+                        if (ui.demSourceBadge) ui.demSourceBadge.textContent = src.label;
+                        setDiagnostic(`Muestreo interpolado desde ${src.label} (tesela ${z}/${x}/${y}).`, false);
+                        tileCache.set(cacheKey, elevations);
+                        return elevations;
+                    } catch (err) {
+                        state.blockedDemIds.add(src.id);
+                        setDiagnostic(`Fallo en ${src.label}: ${err.message}.`, true);
+                    }
+                    continue;
+                }
+
+                try {
+                    const url = src.url
+                        .replace('{z}', z)
+                        .replace('{x}', x)
+                        .replace('{y}', y);
+
+                    const img = await new Promise((resolve, reject) => {
+                        const image = new Image();
+                        image.crossOrigin = 'anonymous';
+                        image.referrerPolicy = 'strict-origin-when-cross-origin';
+                        image.onload = () => resolve(image);
+                        image.onerror = () => reject(new Error(`Error cargando tesela desde ${src.label}`));
+                        image.src = url;
+                    });
+
+                    const offCanvas = document.createElement('canvas');
+                    offCanvas.width = 256;
+                    offCanvas.height = 256;
+                    const offCtx = offCanvas.getContext('2d');
+                    offCtx.drawImage(img, 0, 0, 256, 256);
+                    const rgba = offCtx.getImageData(0, 0, 256, 256).data;
+
+                    const elevations = new Float32Array(256 * 256);
+                    let validCount = 0;
+
+                    for (let i = 0; i < 256 * 256; i++) {
+                        const idx = i * 4;
+                        const r = rgba[idx];
+                        const g = rgba[idx + 1];
+                        const b = rgba[idx + 2];
+                        const a = rgba[idx + 3];
+
+                        if (a === 0) {
+                            elevations[i] = Number.NaN;
+                            continue;
+                        }
+
+                        const elev = decodeRgbElevation(r, g, b, src.encoding);
+                        if (isPlausibleElevation(elev)) {
+                            elevations[i] = elev;
+                            validCount++;
+                        } else {
+                            elevations[i] = Number.NaN;
+                        }
+                    }
+
+                    if (validCount === 0) {
+                        throw new Error('Tesela sin cotas válidas.');
+                    }
+
+                    state.activeDemSourceId = src.id;
+                    if (ui.demSourceBadge) ui.demSourceBadge.textContent = src.label;
+                    setDiagnostic(`Fuente DEM activa: ${src.label} (${validCount} píxeles válidos en ${z}/${x}/${y}).`, false);
+                    tileCache.set(cacheKey, elevations);
+                    return elevations;
+                } catch (err) {
+                    state.blockedDemIds.add(src.id);
+                    setDiagnostic(`${src.label} no disponible (${err.message}); probando siguiente fuente.`, true);
+                }
+            }
+
+            throw new Error('Todas las fuentes de elevación fallaron.');
+        }
+
+        /**
+         * Capa Personalizada de Leaflet (L.GridLayer) para renderizar la máscara de elevación
+         */
+        const ElevationMaskLayer = L.GridLayer.extend({
+            initialize: function(options) {
+                L.setOptions(this, options);
+                this._canvases = new Map();
+            },
+
+            createTile: function(coords, done) {
+                const tile = document.createElement('canvas');
+                const size = this.getTileSize();
+                tile.width = size.x;
+                tile.height = size.y;
+
+                const tileKey = `${coords.z}:${coords.x}:${coords.y}`;
+
+                let fetchZ = coords.z;
+                let fetchX = coords.x;
+                let fetchY = coords.y;
+                let zoomDiff = 0;
+
+                if (coords.z > MAX_TERRAIN_ZOOM) {
+                    zoomDiff = coords.z - MAX_TERRAIN_ZOOM;
+                    fetchZ = MAX_TERRAIN_ZOOM;
+                    fetchX = Math.floor(coords.x / Math.pow(2, zoomDiff));
+                    fetchY = Math.floor(coords.y / Math.pow(2, zoomDiff));
+                }
+
+                const tileMeta = {
+                    canvas: tile,
+                    coords: coords,
+                    fetchZ,
+                    fetchX,
+                    fetchY,
+                    zoomDiff,
+                    elevations: null
+                };
+
+                this._canvases.set(tileKey, tileMeta);
+
+                this.on('tileunload', (e) => {
+                    if (e.tile === tile) {
+                        this._canvases.delete(tileKey);
+                    }
+                });
+
+                fetchElevationTile(fetchZ, fetchX, fetchY)
+                    .then((elevations) => {
+                        tileMeta.elevations = elevations;
+                        this._renderTileCanvas(tileMeta);
+                        done(null, tile);
+                    })
+                    .catch(() => {
+                        done(null, tile);
+                    });
+
+                return tile;
+            },
+
+            _renderTileCanvas: function(tileMeta) {
+                const { canvas, coords, elevations, fetchZ, fetchX, fetchY, zoomDiff } = tileMeta;
+                const ctx = canvas.getContext('2d');
+                const width = canvas.width;
+                const height = canvas.height;
+
+                ctx.clearRect(0, 0, width, height);
+
+                if (state.selectedElevation === null || !elevations) {
+                    return;
+                }
+
+                const imgData = ctx.createImageData(width, height);
+                const data = imgData.data;
+
+                const threshold = state.selectedElevation;
+                const isAbove = state.mode === 'above';
+                const [r, g, b] = state.rgbColor;
+                const alpha = Math.round(state.opacity * 255);
+
+                const factor = Math.pow(2, zoomDiff);
+                const subTileX = coords.x % factor;
+                const subTileY = coords.y % factor;
+                const subSize = 256 / factor;
+                const offsetX = subTileX * subSize;
+                const offsetY = subTileY * subSize;
+
+                const refLat = state.selectedLatLng ? state.selectedLatLng.lat : DEFAULT_COORDS[0];
+                const refLng = state.selectedLatLng ? state.selectedLatLng.lng : DEFAULT_COORDS[1];
+                const hasCanalConstraint = state.slopePermille > 0 || state.maxReachKm > 0;
+                const slope = state.slopePermille / 1000.0;
+
+                for (let py = 0; py < height; py++) {
+                    const srcY = zoomDiff === 0 ? py : Math.min(255, Math.floor(offsetY + (py / height) * subSize));
+                    const rowOffset = srcY * 256;
+
+                    for (let px = 0; px < width; px++) {
+                        const srcX = zoomDiff === 0 ? px : Math.min(255, Math.floor(offsetX + (px / width) * subSize));
+                        const elev = elevations[rowOffset + srcX];
+                        const idx = (py * width + px) * 4;
+
+                        if (!isPlausibleElevation(elev)) {
+                            data[idx + 3] = 0;
+                            continue;
+                        }
+
+                        let matchesCondition = false;
+                        let nearBoundary = false;
+
+                        if (!hasCanalConstraint) {
+                            matchesCondition = isAbove ? (elev >= threshold) : (elev <= threshold);
+                            nearBoundary = Math.abs(elev - threshold) < 1.2;
+                        } else {
+                            const pt = tilePixelToLatLng(fetchZ, fetchX, fetchY, srcX, srcY);
+                            const dist = distanceMeters(refLat, refLng, pt.lat, pt.lng);
+                            matchesCondition = isPointWithinCanalArea(elev, dist);
+
+                            const gradeElev = isAbove
+                                ? (threshold + dist * slope)
+                                : (threshold - dist * slope);
+                            nearBoundary = Math.abs(elev - gradeElev) < 1.2;
+                        }
+
+                        if (matchesCondition) {
+                            data[idx] = r;
+                            data[idx + 1] = g;
+                            data[idx + 2] = b;
+                            data[idx + 3] = alpha;
+
+                            if (nearBoundary) {
+                                data[idx + 3] = Math.min(255, alpha + 85);
+                            }
+                        } else {
+                            data[idx + 3] = 0;
+                        }
+                    }
+                }
+
+                ctx.putImageData(imgData, 0, 0);
+            },
+
+            redrawAllTiles: function() {
+                this._canvases.forEach((tileMeta) => {
+                    this._renderTileCanvas(tileMeta);
+                });
+            }
+        });
+
+        const maskLayer = new ElevationMaskLayer({
+            zIndex: 400,
+            updateWhenIdle: false
+        }).addTo(map);
+
+        activateBasemap('esriTopo');
+
+        /**
+         * Muestra un mensaje flotante temporal
+         */
+        let toastTimeout;
+        function showToast(message) {
+            ui.toast.textContent = message;
+            ui.toast.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                ui.toast.classList.add('opacity-0');
+            }, 2600);
+        }
+
+        /**
+         * Actualiza la cota seleccionada, el marcador y el estado de la interfaz
+         */
+        function updateElevationState(newElevation, latlng = null, updateSlider = true) {
+            if (!isPlausibleElevation(newElevation)) {
+                showToast('Lectura de cota fuera de rango o no válida.');
+                return;
+            }
+            state.selectedElevation = newElevation;
+            const roundedElev = Math.round(newElevation * 10) / 10;
+            const intElev = Math.round(newElevation);
+
+            ui.elevationDisplay.textContent = roundedElev.toFixed(1);
+            ui.sliderValLabel.textContent = `${intElev} m`;
+            ui.instructionBanner.classList.add('hidden');
+
+            if (updateSlider) {
+                if (intElev < parseInt(ui.elevationSlider.min, 10)) {
+                    ui.elevationSlider.min = Math.max(0, intElev - 50);
+                }
+                if (intElev > parseInt(ui.elevationSlider.max, 10)) {
+                    ui.elevationSlider.max = intElev + 100;
+                }
+                ui.elevationSlider.value = intElev;
+            }
+
+            if (latlng) {
+                state.selectedLatLng = latlng;
+                const latDir = latlng.lat >= 0 ? 'N' : 'S';
+                const lngDir = latlng.lng >= 0 ? 'E' : 'W';
+                ui.coordsDisplay.textContent = `${Math.abs(latlng.lat).toFixed(4)}° ${latDir}, ${Math.abs(latlng.lng).toFixed(4)}° ${lngDir}`;
+
+                if (state.marker) {
+                    state.marker.setLatLng(latlng);
+                } else {
+                    const customIcon = L.divIcon({
+                        className: 'custom-pin',
+                        html: `<div class="w-5 h-5 rounded-full bg-orange-600 border-2 border-white shadow-lg flex items-center justify-center transform -translate-x-1/2 -translate-y-1/2">
+                                 <div class="w-1.5 h-1.5 rounded-full bg-white"></div>
+                               </div>`,
+                        iconSize: [0, 0]
+                    });
+                    state.marker = L.marker(latlng, { icon: customIcon }).addTo(map);
+                }
+
+                updateReachCircle();
+
+                const modeLabel = state.mode === 'above' ? 'superior' : 'inferior';
+                const slopeInfo = state.slopePermille > 0 ? `<div class="text-[11px] text-sky-700 font-medium mt-0.5">Canal: ${state.slopePermille.toFixed(1)} ‰</div>` : '';
+                state.marker.bindPopup(`
+                    <div class="text-center">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cota Seleccionada</div>
+                        <div class="text-xl font-bold text-slate-900 my-0.5">${roundedElev.toFixed(1)} m</div>
+                        <div class="text-xs text-slate-500">Mostrando relieve ${modeLabel}</div>
+                        ${slopeInfo}
+                    </div>
+                `).openPopup();
+            }
+
+            maskLayer.redrawAllTiles();
+        }
+
+        function updateReachCircle() {
+            if (state.reachCircle) {
+                map.removeLayer(state.reachCircle);
+                state.reachCircle = null;
+            }
+            if (state.maxReachKm > 0 && state.selectedLatLng) {
+                state.reachCircle = L.circle(state.selectedLatLng, {
+                    radius: state.maxReachKm * 1000,
+                    color: '#0284c7',
+                    weight: 1.5,
+                    dashArray: '6, 6',
+                    fill: false,
+                    interactive: false
+                }).addTo(map);
+            }
+        }
+
+        function updateCanalLabels() {
+            ui.slopeValLabel.textContent = `${state.slopePermille.toFixed(1)} ‰`;
+            ui.reachValLabel.textContent = state.maxReachKm > 0 ? `${state.maxReachKm} km` : 'Sin límite';
+
+            if (state.slopePermille === 0 && state.maxReachKm === 0) {
+                ui.canalRuleHint.innerHTML = `Con <strong>0.0 ‰</strong> equivale a cota pura. Al subir la pendiente se resta un margen en los bordes del área.`;
+                ui.canalExcludedLegend.textContent = `Resta hidráulica: sin pendiente activa (0.0 ‰), se usa solo la cota del punto.`;
+            } else if (state.mode === 'below') {
+                ui.canalRuleHint.innerHTML = `Resta lateral en inferior (<strong>z ≤ z₀ - d·${state.slopePermille.toFixed(1)}‰</strong>): al subir la pendiente se recorta el área por los lados.`;
+                ui.canalExcludedLegend.textContent = `Restado el borde superior del área inferior (z > z₀ - d·${state.slopePermille.toFixed(1)}‰)${state.maxReachKm > 0 ? ` o fuera de ${state.maxReachKm} km` : ''}.`;
+            } else {
+                ui.canalRuleHint.innerHTML = `Resta lateral en superior (<strong>z ≥ z₀ + d·${state.slopePermille.toFixed(1)}‰</strong>): al subir la pendiente se recorta el área por los lados.`;
+                ui.canalExcludedLegend.textContent = `Restado el borde inferior del área superior (z < z₀ + d·${state.slopePermille.toFixed(1)}‰)${state.maxReachKm > 0 ? ` o fuera de ${state.maxReachKm} km` : ''}.`;
+            }
+        }
+
+        /**
+         * Actualiza la leyenda visual según el color, la opacidad y el modo seleccionados
+         */
+        function updateLegend() {
+            const [r, g, b] = state.rgbColor;
+            ui.legendSwatch.style.backgroundColor = `rgba(${r}, ${g}, ${b}, ${state.opacity})`;
+            if (state.slopePermille > 0) {
+                if (state.mode === 'below') {
+                    ui.legendText.innerHTML = `Terreno <strong>por debajo</strong> recortado por canal (<strong>${state.slopePermille.toFixed(1)} ‰</strong>)`;
+                } else {
+                    ui.legendText.innerHTML = `Terreno <strong>por encima</strong> recortado por canal (<strong>${state.slopePermille.toFixed(1)} ‰</strong>)`;
+                }
+            } else if (state.mode === 'above') {
+                ui.legendText.innerHTML = `Terreno con altitud <strong>superior</strong> a la cota`;
+            } else {
+                ui.legendText.innerHTML = `Terreno con altitud <strong>inferior</strong> a la cota`;
+            }
+            updateCanalLabels();
+        }
+
+        /**
+         * Evento de clic en el mapa
+         */
+        map.on('click', async (e) => {
+            ui.loadingIndicator.classList.remove('hidden');
+            try {
+                const elevation = await getElevationAtLatLng(e.latlng);
+                updateElevationState(elevation, e.latlng, true);
+            } catch (error) {
+                console.error('Error al obtener altitud:', error);
+                showToast('No se pudieron cargar los datos de elevación en este punto.');
+            } finally {
+                ui.loadingIndicator.classList.add('hidden');
+            }
+        });
+
+        /**
+         * Eventos de Controles de Interfaz
+         */
+        ui.elevationSlider.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            updateElevationState(val, null, false);
+        });
+
+        ui.slopeSlider.addEventListener('input', (e) => {
+            state.slopePermille = parseFloat(e.target.value) || 0;
+            updateLegend();
+            maskLayer.redrawAllTiles();
+            if (state.selectedElevation !== null) {
+                updateElevationState(state.selectedElevation, null, false);
+            }
+        });
+
+        ui.reachSlider.addEventListener('input', (e) => {
+            state.maxReachKm = parseInt(e.target.value, 10) || 0;
+            updateReachCircle();
+            updateLegend();
+            maskLayer.redrawAllTiles();
+        });
+
+        ui.modeAboveBtn.addEventListener('click', () => {
+            if (state.mode === 'above') return;
+            state.mode = 'above';
+            ui.modeAboveBtn.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-white text-orange-600 shadow-sm transition flex items-center justify-center gap-1';
+            ui.modeBelowBtn.className = 'py-1.5 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
+            updateLegend();
+            maskLayer.redrawAllTiles();
+            if (state.selectedElevation !== null) updateElevationState(state.selectedElevation, null, false);
+        });
+
+        ui.modeBelowBtn.addEventListener('click', () => {
+            if (state.mode === 'below') return;
+            state.mode = 'below';
+            ui.modeBelowBtn.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-white text-orange-600 shadow-sm transition flex items-center justify-center gap-1';
+            ui.modeAboveBtn.className = 'py-1.5 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
+            updateLegend();
+            maskLayer.redrawAllTiles();
+            if (state.selectedElevation !== null) updateElevationState(state.selectedElevation, null, false);
+        });
+
+        ui.opacitySlider.addEventListener('input', (e) => {
+            const pct = parseInt(e.target.value, 10);
+            state.opacity = pct / 100;
+            ui.opacityValLabel.textContent = `${pct}%`;
+            updateLegend();
+            maskLayer.redrawAllTiles();
+        });
+
+        ui.colorBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                ui.colorBtns.forEach(b => {
+                    b.classList.remove('ring-2', 'ring-offset-1', 'ring-slate-800', 'ring-orange-600');
+                    b.classList.add('opacity-70');
+                });
+                btn.classList.remove('opacity-70');
+                btn.classList.add('ring-2', 'ring-offset-1', 'ring-slate-800');
+
+                state.rgbColor = btn.dataset.color.split(',').map(Number);
+                updateLegend();
+                maskLayer.redrawAllTiles();
+            });
+        });
+
+        ui.basemapBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selectedKey = btn.dataset.basemap;
+                if (selectedKey === state.activeBasemapKey && currentBaseMap) return;
+                // Si el usuario elige explícitamente un mapa, permitimos reintentarlo
+                state.blockedBasemapKeys.delete(selectedKey);
+                activateBasemap(selectedKey, false);
+            });
+        });
+
+        ui.clearBtn.addEventListener('click', () => {
+            state.selectedElevation = null;
+            if (state.marker) {
+                map.removeLayer(state.marker);
+                state.marker = null;
+            }
+            if (state.reachCircle) {
+                map.removeLayer(state.reachCircle);
+                state.reachCircle = null;
+            }
+            ui.elevationDisplay.textContent = '--';
+            ui.coordsDisplay.textContent = '42.6330° N, 1.8350° W';
+            ui.instructionBanner.classList.remove('hidden');
+            maskLayer.redrawAllTiles();
+            showToast('Selección limpiada');
+        });
+
+        // Colapsar panel en escritorio
+        ui.collapseBtn.addEventListener('click', () => {
+            const isHidden = ui.panelBody.classList.toggle('hidden');
+            ui.collapseIcon.classList.toggle('rotate-180', isHidden);
+        });
+
+        // Controles responsivos para abrir/cerrar panel en móvil
+        ui.toggleBtn.addEventListener('click', () => {
+            ui.panel.classList.remove('hidden');
+            ui.toggleBtn.classList.add('hidden');
+        });
+
+        ui.closeBtn.addEventListener('click', () => {
+            ui.panel.classList.add('hidden');
+            ui.toggleBtn.classList.remove('hidden');
+        });
+
+        // Precargar silenciosamente la elevación inicial del centro del mapa
+        window.addEventListener('load', () => {
+            getElevationAtLatLng(L.latLng(DEFAULT_COORDS[0], DEFAULT_COORDS[1]))
+                .then(elev => {
+                    const intElev = Math.round(elev);
+                    ui.elevationSlider.value = intElev;
+                    ui.sliderValLabel.textContent = `${intElev} m`;
+                })
+                .catch(() => {});
+        });
+    </script>
+</body>
+</html>
