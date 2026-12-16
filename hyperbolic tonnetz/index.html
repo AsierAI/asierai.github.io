@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Poincaré Cerrado · {2,3,7}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #07080a;
+      color: #d4d4d8;
+      overflow-x: hidden;
+      touch-action: none;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row bg-[#07080a] text-zinc-300 select-none">
+
+  <!-- Lienzo Zen del Disco de Poincaré + Escala de Octava + Grafo Farey -->
+  <main class="relative flex-1 flex flex-col justify-between p-4 sm:p-6 min-h-screen lg:h-screen overflow-hidden gap-3">
+    <div class="w-full max-w-4xl mx-auto flex items-baseline justify-between gap-4 shrink-0">
+      <div class="flex items-baseline gap-3">
+        <span id="header-pq-label" class="text-sm font-medium tracking-wide text-zinc-200">{6, 4}</span>
+        <span class="mono text-xs text-zinc-500">2ᵃ·3ᵇ·7ᶜ</span>
+        <span id="header-anchor-label" class="mono text-xs text-amber-300/80">1/1</span>
+      </div>
+
+      <div class="flex items-center gap-3 mono text-xs text-zinc-400">
+        <span id="hud-prime-vec" class="text-zinc-500">2⁰·3⁰·7⁰</span>
+        <span id="hud-note-name" class="text-amber-300/90">1/1</span>
+        <span id="hud-ratio" class="text-zinc-500">261.6 Hz</span>
+        <span id="hud-led" class="w-1.5 h-1.5 rounded-full bg-zinc-700 inline-block"></span>
+      </div>
+    </div>
+
+    <div class="w-full max-w-4xl mx-auto flex-1 min-h-0 flex items-center justify-center gap-3 sm:gap-5">
+      <!-- Escala Vertical de Octava [1/1, 2/1) -->
+      <div class="h-[min(68vw,54vh)] flex items-center gap-1.5 shrink-0">
+        <canvas id="octaveScaleCanvas" class="w-16 sm:w-20 h-full cursor-default"></canvas>
+      </div>
+
+      <!-- Disco de Poincaré -->
+      <div id="canvas-wrapper" class="relative h-[min(74vw,58vh)] aspect-square flex items-center justify-center">
+        <canvas id="poincareCanvas"></canvas>
+      </div>
+    </div>
+
+    <!-- Panel Inferior: Grafo de Frecuencias Estratificado por Denominador (Estilo Farey) -->
+    <section
+      id="farey-panel"
+      class="w-full max-w-4xl mx-auto h-52 sm:h-60 shrink-0 rounded-lg border border-zinc-900 bg-[#0a0c10]/95 px-3 py-2 flex flex-col gap-1.5"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] mono text-zinc-500 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="uppercase tracking-widest text-zinc-400">Espectro por Denominador (Farey)</span>
+          <span id="farey-stats-label" class="text-zinc-500">0 razones · 0 den</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <label class="flex items-center gap-1.5 text-zinc-400">
+            <span>Filas</span>
+            <input
+              id="farey-rows-slider"
+              type="range"
+              min="3"
+              max="60"
+              value="24"
+              class="w-20 accent-amber-400 h-1 bg-zinc-800 rounded cursor-pointer"
+            />
+            <span id="farey-rows-label" class="text-amber-300/85 w-6 text-right">24</span>
+          </label>
+          <span id="farey-hover-info" class="text-amber-300/85 truncate max-w-[160px] sm:max-w-[210px]">Pasa o pulsa un nodo para sonar</span>
+          <button
+            id="btn-farey-scale-mode"
+            type="button"
+            class="px-1.5 py-0.5 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors"
+            title="Alternar eje horizontal entre Razón lineal y Logarítmico"
+          >
+            Hz / Razón
+          </button>
+        </div>
+      </div>
+      <div id="farey-canvas-wrapper" class="relative flex-1 w-full min-h-0 overflow-hidden">
+        <canvas id="fareyCanvas"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <!-- Panel Lateral Minimalista -->
+  <aside class="w-full lg:w-[300px] bg-[#0a0c10] border-t lg:border-t-0 lg:border-l border-zinc-900 p-5 flex flex-col gap-5 lg:h-screen lg:overflow-y-auto">
+
+    <!-- Campo Armónico -->
+    <section class="flex flex-col gap-2.5 pb-4 border-b border-zinc-900">
+      <div class="flex items-center justify-between text-[11px] text-zinc-500 uppercase tracking-widest">
+        <span>Campo</span>
+        <span id="selected-count-badge" class="mono text-zinc-400">0</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+        <button id="btn-preset-otonal" type="button" class="py-1.5 px-2 rounded border border-zinc-800 hover:border-amber-400/50 text-zinc-300 transition-colors mono">4:6:7</button>
+        <button id="btn-preset-utonal" type="button" class="py-1.5 px-2 rounded border border-zinc-800 hover:border-zinc-600 text-zinc-400 transition-colors mono">1/4:1/6:1/7</button>
+        <button id="btn-preset-septimal-chain" type="button" class="py-1.5 px-2 rounded border border-zinc-800 hover:border-cyan-400/50 text-zinc-400 transition-colors mono">7/6</button>
+      </div>
+
+      <div class="flex items-center gap-1">
+        <button type="button" data-slot="0" class="group-slot-btn flex-1 py-1 rounded text-[11px] mono border border-amber-400/60 text-amber-200 bg-amber-400/10">A</button>
+        <button type="button" data-slot="1" class="group-slot-btn flex-1 py-1 rounded text-[11px] mono border border-zinc-800 text-zinc-500 hover:text-zinc-300">B</button>
+        <button type="button" data-slot="2" class="group-slot-btn flex-1 py-1 rounded text-[11px] mono border border-zinc-800 text-zinc-500 hover:text-zinc-300">C</button>
+        <button type="button" data-slot="3" class="group-slot-btn flex-1 py-1 rounded text-[11px] mono border border-zinc-800 text-zinc-500 hover:text-zinc-300">D</button>
+        <button id="btn-clear-group" type="button" class="px-2 py-1 rounded text-[11px] border border-zinc-800/80 text-zinc-500 hover:text-rose-300">×</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+        <button id="btn-arp-toggle" type="button" class="py-1.5 px-2.5 rounded text-xs border border-amber-400/60 text-amber-200 bg-amber-400/10 transition-colors">
+          Pausar
+        </button>
+        <select id="arp-pattern" class="bg-[#07080a] border border-zinc-800 rounded px-2 py-1.5 text-xs text-zinc-300 focus:outline-none">
+          <option value="drone">Drone</option>
+          <option value="order">Arp · Orden</option>
+          <option value="up">Arp · ↑</option>
+          <option value="down">Arp · ↓</option>
+          <option value="pingpong" selected>Arp · ↕</option>
+          <option value="random">Arp · Aleatorio</option>
+        </select>
+      </div>
+
+      <div class="mono text-[11px] text-zinc-500 flex flex-col gap-0.5 pt-1">
+        <div class="flex justify-between">
+          <span>Razón</span>
+          <span id="analysis-series" class="text-zinc-300">—</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Diferencia</span>
+          <span id="analysis-diff-tones" class="text-cyan-300/80">—</span>
+        </div>
+      </div>
+
+      <div id="arp-sliders-row" class="grid grid-cols-2 gap-2 pt-1 opacity-100">
+        <div>
+          <div class="flex justify-between text-[10px] text-zinc-500 mono mb-1">
+            <span>BPM</span>
+            <span id="arp-bpm-label">110 BPM</span>
+          </div>
+          <input id="arp-bpm-slider" type="range" min="30" max="240" value="110" class="w-full accent-zinc-400 h-1 bg-zinc-800 rounded" />
+        </div>
+        <div>
+          <div class="flex justify-between text-[10px] text-zinc-500 mono mb-1">
+            <span>Gate</span>
+            <span id="arp-gate-label">115%</span>
+          </div>
+          <input id="arp-gate-slider" type="range" min="30" max="180" value="115" class="w-full accent-zinc-400 h-1 bg-zinc-800 rounded" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Grietas / Cierres y Geodésicas -->
+    <section class="flex flex-col gap-2.5 pb-4 border-b border-zinc-900">
+      <div class="flex items-center justify-between text-[11px] text-zinc-500 uppercase tracking-widest">
+        <span>Cierres y Geodésicas</span>
+        <button id="btn-center" type="button" class="mono text-[10px] text-zinc-400 hover:text-zinc-200">Raíz</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 text-[11px] mono">
+        <div class="flex items-center justify-between px-2 py-1 rounded border border-zinc-800/90 bg-[#07080a]">
+          <span class="text-zinc-500">Lados p</span>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-p-dec" type="button" class="text-zinc-400 hover:text-zinc-100 px-1">−</button>
+            <span id="label-p-val" class="text-zinc-200">6</span>
+            <button id="btn-p-inc" type="button" class="text-zinc-400 hover:text-zinc-100 px-1">+</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between px-2 py-1 rounded border border-zinc-800/90 bg-[#07080a]">
+          <span class="text-zinc-500">Vértice q</span>
+          <span id="label-q-val" class="text-amber-300/85">4</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 text-[11px] mono">
+        <button id="btn-pq-45" type="button" class="py-1 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-200">{4, 5}</button>
+        <button id="btn-pq-64" type="button" class="py-1 rounded border border-amber-400/60 text-amber-200 bg-amber-400/10">{6, 4}</button>
+      </div>
+
+      <label class="flex items-center justify-between text-xs text-zinc-400 cursor-pointer">
+        <span>Solo aristas de cierre</span>
+        <input id="toggle-rifts" type="checkbox" checked class="accent-amber-400 rounded" />
+      </label>
+
+      <label class="flex items-center justify-between text-xs text-zinc-400 cursor-pointer">
+        <span>Bordes abiertos</span>
+        <input id="toggle-open-edges" type="checkbox" class="accent-rose-400 rounded" />
+      </label>
+
+      <div class="mono text-[10px] text-zinc-500 flex justify-between">
+        <span>Cierres: <strong id="stat-closures" class="text-amber-300/80">0</strong></span>
+        <span>Celdas: <strong id="stat-cells" class="text-zinc-400">0</strong> · Abiertos: <strong id="stat-open-edges" class="text-zinc-400">0</strong></span>
+      </div>
+
+      <label class="flex items-center justify-between text-xs text-zinc-400 cursor-pointer">
+        <span>Geodésicas por centros</span>
+        <input id="toggle-geodesics" type="checkbox" checked class="accent-cyan-400 rounded" />
+      </label>
+
+      <div class="grid grid-cols-3 gap-1 text-[11px]">
+        <button type="button" data-geomode="both" class="geo-mode-btn py-1 rounded border border-cyan-500/40 text-cyan-200 bg-cyan-500/10">Todo</button>
+        <button type="button" data-geomode="group" class="geo-mode-btn py-1 rounded border border-zinc-800 text-zinc-500">Grupo</button>
+        <button type="button" data-geomode="axes" class="geo-mode-btn py-1 rounded border border-zinc-800 text-zinc-500">Ejes</button>
+      </div>
+
+      <div id="interval-legend" class="mono text-[11px] text-zinc-500 flex flex-col gap-1 pt-1"></div>
+    </section>
+
+    <!-- Modo y Sonido -->
+    <section class="flex flex-col gap-2.5">
+      <div class="flex items-center justify-between text-[11px] text-zinc-500 uppercase tracking-widest">
+        <span>Modo y Sonido</span>
+        <button id="btn-set-anchor" type="button" class="mono text-[10px] text-amber-300/80 hover:text-amber-200">Anclar 1/1</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1 text-[11px]">
+        <button id="btn-mode-play" type="button" class="py-1.5 rounded border border-zinc-600 text-zinc-200 bg-zinc-800/70">Tocar</button>
+        <button id="btn-mode-select" type="button" class="py-1.5 rounded border border-zinc-800 text-zinc-500">Elegir</button>
+        <button id="btn-mode-nav" type="button" class="py-1.5 rounded border border-zinc-800 text-zinc-500">Mover</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1 text-[11px]">
+        <button type="button" data-wave="pure" class="wave-btn py-1 rounded border border-zinc-600 text-zinc-200 bg-zinc-800/70">Seno</button>
+        <button type="button" data-wave="harmonics" class="wave-btn py-1 rounded border border-zinc-800 text-zinc-500">1·2·3·7</button>
+        <button type="button" data-wave="warm" class="wave-btn py-1 rounded border border-zinc-800 text-zinc-500">Órgano</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-0.5">
+        <div>
+          <div class="flex justify-between text-[10px] text-zinc-500 mono mb-1">
+            <span>Vol</span>
+            <span id="vol-label">70%</span>
+          </div>
+          <input id="vol-slider" type="range" min="0" max="100" value="70" class="w-full accent-zinc-400 h-1 bg-zinc-800 rounded" />
+        </div>
+        <div>
+          <div class="flex justify-between text-[10px] text-zinc-500 mono mb-1">
+            <span>Base</span>
+            <span id="base-freq-label">261.6 Hz</span>
+          </div>
+          <select id="base-freq-select" class="w-full bg-[#07080a] border border-zinc-800 rounded px-1.5 py-0.5 text-[11px] mono text-zinc-300">
+            <option value="65.406391">C2 · 65.4</option>
+            <option value="130.812783">C3 · 130.8</option>
+            <option value="155.563492">E♭3 · 155.6</option>
+            <option value="261.625565" selected>C4 · 261.6</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 text-[11px] pt-1">
+        <button id="btn-tuning-ji" type="button" class="py-1 rounded border border-zinc-600 text-zinc-200 bg-zinc-800/70 mono">JI {2,3,7}</button>
+        <button id="btn-tuning-tet" type="button" class="py-1 rounded border border-zinc-800 text-zinc-500 mono">12-TET</button>
+      </div>
+
+      <button id="btn-panic" type="button" class="text-[11px] text-zinc-500 hover:text-rose-400 text-left pt-1">Silenciar</button>
+    </section>
+
+  </aside>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. ÁLGEBRA DE NÚMEROS COMPLEJOS Y GEOMETRÍA HIPERBÓLICA (DISCO DE POINCARÉ)
+     * ============================================================================
+     */
+    class Complex {
+      constructor(re, im = 0) {
+        this.re = re;
+        this.im = im;
+      }
+      add(b) { return new Complex(this.re + b.re, this.im + b.im); }
+      sub(b) { return new Complex(this.re - b.re, this.im - b.im); }
+      mul(b) {
+        return new Complex(
+          this.re * b.re - this.im * b.im,
+          this.re * b.im + this.im * b.re
+        );
+      }
+      div(b) {
+        const denom = b.re * b.re + b.im * b.im;
+        if (Math.abs(denom) < 1e-18) return new Complex(0, 0);
+        return new Complex(
+          (this.re * b.re + this.im * b.im) / denom,
+          (this.im * b.re - this.re * b.im) / denom
+        );
+      }
+      conj() { return new Complex(this.re, -this.im); }
+      absSq() { return this.re * this.re + this.im * this.im; }
+      abs() { return Math.sqrt(this.absSq()); }
+      scale(s) { return new Complex(this.re * s, this.im * s); }
+      static fromPolar(r, theta) {
+        return new Complex(r * Math.cos(theta), r * Math.sin(theta));
+      }
+    }
+
+    class Mobius {
+      constructor(a = new Complex(0, 0), rot = new Complex(1, 0)) {
+        this.a = a;
+        this.rot = rot;
+      }
+
+      apply(z) {
+        const num = z.sub(this.a);
+        const den = new Complex(1, 0).sub(this.a.conj().mul(z));
+        return this.rot.mul(num.div(den));
+      }
+
+      compose(other) {
+        const r1 = this.rot, a1 = this.a;
+        const r2 = other.rot, a2 = other.a;
+        const one = new Complex(1, 0);
+
+        const u = a1.div(r2);
+        const newA = u.add(a2).div(one.add(u.mul(a2.conj())));
+
+        const m2Zero = r2.mul(a2.scale(-1));
+        const m1m2Zero = this.apply(m2Zero);
+        let newRot;
+        if (newA.absSq() > 1e-12) {
+          newRot = m1m2Zero.div(newA.scale(-1));
+        } else {
+          newRot = r1.mul(r2);
+        }
+        const mag = newRot.abs();
+        if (mag > 0) newRot = newRot.scale(1 / mag);
+
+        const aMag = newA.abs();
+        const safeA = aMag >= 0.9999 ? newA.scale(0.9999 / aMag) : newA;
+        return new Mobius(safeA, newRot);
+      }
+
+      static translatePointToOrigin(p) {
+        return new Mobius(p, new Complex(1, 0));
+      }
+
+      static translateOriginToPoint(p) {
+        return new Mobius(p.scale(-1), new Complex(1, 0));
+      }
+
+      static pureTranslation(tanhHalfDist, theta) {
+        const t = Complex.fromPolar(tanhHalfDist, theta);
+        return new Mobius(t.scale(-1), new Complex(1, 0));
+      }
+    }
+
+    function getGeodesicArc(z1, z2) {
+      const det = z1.re * z2.im - z1.im * z2.re;
+      if (Math.abs(det) < 1e-7) {
+        return { isLine: true, z1, z2 };
+      }
+      const n1 = (z1.absSq() + 1) / 2;
+      const n2 = (z2.absSq() + 1) / 2;
+      const cx = (n1 * z2.im - n2 * z1.im) / det;
+      const cy = (z1.re * n2 - z2.re * n1) / det;
+      const r = Math.sqrt(Math.max(0, cx * cx + cy * cy - 1));
+
+      const a1 = Math.atan2(z1.im - cy, z1.re - cx);
+      const a2 = Math.atan2(z2.im - cy, z2.re - cx);
+
+      let diff = a2 - a1;
+      while (diff > Math.PI) diff -= 2 * Math.PI;
+      while (diff < -Math.PI) diff += 2 * Math.PI;
+      const anticlockwise = diff < 0;
+
+      return { isLine: false, cx, cy, r, a1, a2, anticlockwise };
+    }
+
+    function getFullGeodesicThroughPoints(z1, z2) {
+      const diffPt = z2.sub(z1);
+      if (diffPt.absSq() < 1e-10) return null;
+
+      const det = z1.re * z2.im - z1.im * z2.re;
+      if (Math.abs(det) < 1e-7) {
+        const len = diffPt.abs();
+        const dir = diffPt.scale(1 / len);
+        return { isLine: true, z1: dir.scale(-1), z2: dir };
+      }
+
+      const n1 = (z1.absSq() + 1) / 2;
+      const n2 = (z2.absSq() + 1) / 2;
+      const cx = (n1 * z2.im - n2 * z1.im) / det;
+      const cy = (z1.re * n2 - z2.re * n1) / det;
+      const r = Math.sqrt(Math.max(0, cx * cx + cy * cy - 1));
+
+      const toOriginAngle = Math.atan2(-cy, -cx);
+      const halfSpan = Math.atan2(1, r);
+
+      return {
+        isLine: false,
+        cx,
+        cy,
+        r,
+        a1: toOriginAngle - halfSpan,
+        a2: toOriginAngle + halfSpan,
+        anticlockwise: false
+      };
+    }
+
+    /**
+     * ============================================================================
+     * 2. ARITMÉTICA EXACTA DE PRIMOS {2, 3, 7} Y PROPORCIONES DE ENTONACIÓN JUSTA
+     * ============================================================================
+     */
+    function bigGcd(a, b) {
+      a = a < 0n ? -a : a;
+      b = b < 0n ? -b : b;
+      while (b !== 0n) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a;
+    }
+
+    function bigLcm(a, b) {
+      if (a === 0n || b === 0n) return 0n;
+      return (a / bigGcd(a, b)) * b;
+    }
+
+    function bigPow(base, exp) {
+      let res = 1n;
+      let b = BigInt(base);
+      const count = Math.max(0, Number(exp) || 0);
+      for (let i = 0; i < count; i++) res *= b;
+      return res;
+    }
+
+    function computePrime237Ratio(e3, e7) {
+      let num = 1n;
+      let den = 1n;
+
+      if (e3 >= 0) num *= bigPow(3, e3);
+      else den *= bigPow(3, -e3);
+
+      if (e7 >= 0) num *= bigPow(7, e7);
+      else den *= bigPow(7, -e7);
+
+      let e2 = 0;
+      while (num >= den * 2n) {
+        den *= 2n;
+        e2--;
+      }
+      while (num < den) {
+        num *= 2n;
+        e2++;
+      }
+
+      const g = bigGcd(num, den);
+      num /= g;
+      den /= g;
+
+      const val = Number(num) / Number(den);
+      const ratioStr = num <= 999999n && den <= 999999n
+        ? `${num.toString()}/${den.toString()}`
+        : `3^${e3}·7^${e7}`;
+
+      return { e2, e3, e7, num, den, val, ratioStr };
+    }
+
+    function formatPrimeMonomial(e2, e3, e7) {
+      const sup = (n) => {
+        const map = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+        return String(n).split('').map(c => map[c] || c).join('');
+      };
+      return `2${sup(e2)}·3${sup(e3)}·7${sup(e7)}`;
+    }
+
+    const TRIANGLE_237_GENS = [
+      { label: '5ª Justa',      ratioText: '3/2', dE3:  1, dE7: 0, semis: 7,  color: '#818cf8' },
+      { label: '7ª Armónica',   ratioText: '7/4', dE3:  0, dE7: 1, semis: 10, color: '#fbbf24' },
+      { label: 'Tono Septimal', ratioText: '7/6', dE3: -1, dE7: 1, semis: 3,  color: '#22d3ee' }
+    ];
+
+    function getDirectionAngle(k, p) {
+      return (2 * Math.PI * k) / p;
+    }
+
+    function getPolygonGenerators(p) {
+      const gens = [];
+      for (let k = 0; k < p; k++) {
+        const base = TRIANGLE_237_GENS[k % TRIANGLE_237_GENS.length];
+        const invRatio = computePrime237Ratio(-base.dE3, -base.dE7);
+        const invSemis = ((12 - base.semis) % 12 + 12) % 12;
+        if (k >= 3 && k % 2 === 1) {
+          gens.push({
+            dirIdx: k,
+            label: `Inv · ${base.label}`,
+            ratioText: invRatio.ratioStr,
+            dE3: -base.dE3,
+            dE7: -base.dE7,
+            semis: invSemis,
+            color: base.color
+          });
+        } else {
+          gens.push({
+            dirIdx: k,
+            ...base
+          });
+        }
+      }
+      return gens;
+    }
+
+    const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+
+    function getOctavePosition(ratioVal) {
+      if (!Number.isFinite(ratioVal) || ratioVal <= 1) return 0;
+      return Math.max(0, Math.min(0.999, ratioVal - 1));
+    }
+
+    function getOctaveGradientHue(octavePos) {
+      const t = Math.max(0, Math.min(1, octavePos));
+      return (215 + t * 185) % 360;
+    }
+
+    function getMusicalInfo(cell, tuningMode) {
+      const anchorCell = state.cells[state.anchorCellId] || state.cells[0] || { e3: 0, e7: 0, tetSemis: 0 };
+      const relE3 = cell.e3 - anchorCell.e3;
+      const relE7 = cell.e7 - anchorCell.e7;
+      const relRatio = computePrime237Ratio(relE3, relE7);
+
+      if (tuningMode === 'ji') {
+        const freq = state.baseFreq * relRatio.val;
+        const exactSemis = 12 * Math.log2(relRatio.val);
+        const nearestSemi = Math.round(exactSemis);
+        const cents = Math.round((exactSemis - nearestSemi) * 100);
+        const midi = 60 + nearestSemi;
+        const noteIdx = ((midi % 12) + 12) % 12;
+        const noteName = NOTE_NAMES[noteIdx];
+        const centsStr = cents === 0 ? '0¢' : (cents > 0 ? `+${cents}¢` : `${cents}¢`);
+        const octavePos = getOctavePosition(relRatio.val);
+        const hue = getOctaveGradientHue(octavePos);
+
+        return {
+          freq,
+          ratioStr: relRatio.ratioStr,
+          num: relRatio.num,
+          den: relRatio.den,
+          abcStr: `(${relRatio.e2},${relRatio.e3},${relRatio.e7})`,
+          primeStr: formatPrimeMonomial(relRatio.e2, relRatio.e3, relRatio.e7),
+          noteName,
+          centsStr,
+          octavePos,
+          hue
+        };
+      } else {
+        const relSemis = cell.tetSemis - anchorCell.tetSemis;
+        const normSemis = ((relSemis % 12) + 12) % 12;
+        const freq = state.baseFreq * Math.pow(2, normSemis / 12);
+        const noteName = NOTE_NAMES[normSemis];
+        const octavePos = normSemis / 12;
+        return {
+          freq,
+          ratioStr: `+${normSemis} st`,
+          num: BigInt(normSemis),
+          den: 1n,
+          abcStr: `(0,${relE3},${relE7})`,
+          primeStr: '12-TET',
+          noteName,
+          centsStr: 'Templado',
+          octavePos,
+          hue: getOctaveGradientHue(octavePos)
+        };
+      }
+    }
+
+    function getEdgeIntervalBetweenCells(fromCell, toCell) {
+      const dE3 = toCell.e3 - fromCell.e3;
+      const dE7 = toCell.e7 - fromCell.e7;
+      const ratio = computePrime237Ratio(dE3, dE7);
+      const semis = (((dE3 * 7 + dE7 * 10) % 12) + 12) % 12;
+      return {
+        ratioText: ratio.ratioStr,
+        semis,
+        hue: getOctaveGradientHue(getOctavePosition(ratio.val))
+      };
+    }
+
+    /**
+     * ============================================================================
+     * 3. GENERACIÓN DE TESELACIÓN HIPERBÓLICA TRIANGULAR {p, q} EN {2, 3, 7}
+     * ============================================================================
+     */
+    function isHyperbolicPair(p, q) {
+      return Number.isInteger(p) && Number.isInteger(q) && p >= 3 && q >= 3 && (p - 2) * (q - 2) > 4;
+    }
+
+    function getClosedQForP(p) {
+      const candidatesByP = {
+        3: 7,
+        4: 5,
+        5: 4,
+        6: 4,
+        7: 3,
+        8: 3,
+        9: 3,
+        10: 3,
+        11: 3,
+        12: 3
+      };
+      const preferred = candidatesByP[p] || 4;
+      if (isHyperbolicPair(p, preferred)) return preferred;
+      for (let q = 3; q <= 12; q++) {
+        if (isHyperbolicPair(p, q)) return q;
+      }
+      return 4;
+    }
+
+    function generateTriangular237Tiling(p, q) {
+      const angleP = Math.PI / p;
+      const angleQ = Math.PI / q;
+
+      const cotP = Math.cos(angleP) / Math.sin(angleP);
+      const cotQ = Math.cos(angleQ) / Math.sin(angleQ);
+
+      const coshRv = Math.max(1.0001, cotP * cotQ);
+      const rv = Math.acosh(coshRv);
+      const vertexRe = Math.tanh(rv / 2);
+
+      const coshA = Math.max(1.0001, Math.cos(angleQ) / Math.sin(angleP));
+      const apothemH = Math.acosh(coshA);
+      const stepTanhHalf = Math.tanh(apothemH);
+
+      const baseVertices = [];
+      for (let k = 0; k < p; k++) {
+        const theta = ((k - 0.5) * 2 * Math.PI) / p;
+        baseVertices.push(Complex.fromPolar(vertexRe, theta));
+      }
+
+      const stepTransforms = [];
+      for (let k = 0; k < p; k++) {
+        stepTransforms.push(Mobius.pureTranslation(stepTanhHalf, getDirectionAngle(k, p)));
+      }
+
+      const maxDepth = 8;
+      const maxCellsLimit = 3200;
+      const gens = getPolygonGenerators(p);
+
+      const cells = [];
+      const visited = new Map();
+      const edgeMarks = [];
+
+      function hashPoint(z) {
+        return `${Math.round(z.re * 12000)},${Math.round(z.im * 12000)}`;
+      }
+
+      const rootCell = {
+        id: 0,
+        transform: new Mobius(new Complex(0, 0), new Complex(1, 0)),
+        center: new Complex(0, 0),
+        vertices: baseVertices,
+        depth: 0,
+        e3: 0,
+        e7: 0,
+        tetSemis: 0,
+        neighbors: new Array(p).fill(null)
+      };
+
+      cells.push(rootCell);
+      visited.set(hashPoint(rootCell.center), rootCell);
+
+      let queue = [rootCell];
+      let nextId = 1;
+
+      for (let d = 0; d < maxDepth; d++) {
+        const nextQueue = [];
+        for (const current of queue) {
+          if (cells.length >= maxCellsLimit) break;
+
+          for (let dirIdx = 0; dirIdx < p; dirIdx++) {
+            const nextTransform = current.transform.compose(stepTransforms[dirIdx]);
+            const newCenter = nextTransform.apply(new Complex(0, 0));
+
+            if (newCenter.absSq() > 0.9992) {
+              edgeMarks.push({ fromId: current.id, toId: null, dirIdx, kind: 'open' });
+              continue;
+            }
+
+            const key = hashPoint(newCenter);
+            if (visited.has(key)) {
+              const existing = visited.get(key);
+              current.neighbors[dirIdx] = existing.id;
+              edgeMarks.push({ fromId: current.id, toId: existing.id, dirIdx, kind: 'closure' });
+              continue;
+            }
+
+            if (cells.length >= maxCellsLimit) {
+              edgeMarks.push({ fromId: current.id, toId: null, dirIdx, kind: 'open' });
+              continue;
+            }
+
+            const newVerts = baseVertices.map(v => nextTransform.apply(v));
+            const gen = gens[dirIdx];
+
+            const newCell = {
+              id: nextId++,
+              transform: nextTransform,
+              center: newCenter,
+              vertices: newVerts,
+              depth: d + 1,
+              e3: current.e3 + gen.dE3,
+              e7: current.e7 + gen.dE7,
+              tetSemis: current.tetSemis + gen.semis,
+              neighbors: new Array(p).fill(null)
+            };
+
+            current.neighbors[dirIdx] = newCell.id;
+            visited.set(key, newCell);
+            cells.push(newCell);
+            nextQueue.push(newCell);
+          }
+        }
+        queue = nextQueue;
+      }
+
+      return { cells, edgeMarks };
+    }
+
+    /**
+     * ============================================================================
+     * 4. MOTOR DE SÍNTESIS ACÚSTICA PURA (WEB AUDIO API)
+     * ============================================================================
+     */
+    class PolySynth {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.activeVoices = new Map();
+        this.waveform = 'pure';
+        this.volume = 0.7;
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+
+            this.compressor = this.ctx.createDynamicsCompressor();
+            this.compressor.threshold.value = -16;
+            this.compressor.knee.value = 16;
+            this.compressor.ratio.value = 3.5;
+            this.compressor.attack.value = 0.01;
+            this.compressor.release.value = 0.25;
+
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.volume * 0.42;
+
+            this.delay = this.ctx.createDelay();
+            this.delay.delayTime.value = 0.31;
+            this.delayFeedback = this.ctx.createGain();
+            this.delayFeedback.gain.value = 0.26;
+            this.delayFilter = this.ctx.createBiquadFilter();
+            this.delayFilter.type = 'lowpass';
+            this.delayFilter.frequency.value = 1600;
+
+            this.delay.connect(this.delayFilter);
+            this.delayFilter.connect(this.delayFeedback);
+            this.delayFeedback.connect(this.delay);
+
+            this.compressor.connect(this.masterGain);
+            this.compressor.connect(this.delay);
+            this.delayFilter.connect(this.masterGain);
+            this.masterGain.connect(this.ctx.destination);
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (err) {
+          console.warn('AudioContext no disponible:', err);
+        }
+      }
+
+      setVolume(val) {
+        this.volume = val;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(val * 0.42, this.ctx.currentTime, 0.03);
+        }
+      }
+
+      noteOn(voiceKey, freq, cellId, slowAttack = false) {
+        this.init();
+        if (!this.ctx) return;
+
+        if (this.activeVoices.has(voiceKey)) {
+          const prev = this.activeVoices.get(voiceKey);
+          if (prev.cellId === cellId && Math.abs(prev.freq - freq) < 0.01) return;
+          this.noteOff(voiceKey);
+        }
+
+        try {
+          const now = this.ctx.currentTime;
+          const attackTime = slowAttack ? 0.45 : 0.035;
+          const voiceGain = this.ctx.createGain();
+          voiceGain.gain.setValueAtTime(0.0001, now);
+          voiceGain.gain.exponentialRampToValueAtTime(0.28, now + attackTime);
+
+          const oscs = [];
+
+          if (this.waveform === 'pure') {
+            const osc = this.ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            osc.connect(voiceGain);
+            osc.start(now);
+            oscs.push(osc);
+          } else if (this.waveform === 'harmonics') {
+            const partials = [
+              { mult: 1, gain: 0.65 },
+              { mult: 2, gain: 0.22 },
+              { mult: 3, gain: 0.12 },
+              { mult: 7, gain: 0.06 }
+            ];
+            partials.forEach(p => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq * p.mult, now);
+              g.gain.value = p.gain;
+              osc.connect(g);
+              g.connect(voiceGain);
+              osc.start(now);
+              oscs.push(osc);
+            });
+          } else {
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(Math.min(2800, freq * 4.5), now);
+
+            osc1.type = 'triangle';
+            osc2.type = 'sine';
+            osc1.frequency.setValueAtTime(freq, now);
+            osc2.frequency.setValueAtTime(freq * 0.5, now);
+
+            const subG = this.ctx.createGain();
+            subG.gain.value = 0.35;
+
+            osc1.connect(filter);
+            osc2.connect(subG);
+            subG.connect(filter);
+            filter.connect(voiceGain);
+
+            osc1.start(now);
+            osc2.start(now);
+            oscs.push(osc1, osc2);
+          }
+
+          voiceGain.connect(this.compressor);
+          this.activeVoices.set(voiceKey, { oscs, voiceGain, cellId, freq });
+        } catch (err) {
+          console.warn('Error al iniciar nota:', err);
+        }
+      }
+
+      noteOff(voiceKey, slowRelease = false) {
+        const voice = this.activeVoices.get(voiceKey);
+        if (!voice) return;
+        this.activeVoices.delete(voiceKey);
+
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime;
+          const relTime = slowRelease ? 0.85 : 0.35;
+          voice.voiceGain.gain.cancelScheduledValues(now);
+          voice.voiceGain.gain.setValueAtTime(Math.max(0.0001, voice.voiceGain.gain.value), now);
+          voice.voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + relTime);
+
+          const { oscs } = voice;
+          setTimeout(() => {
+            oscs.forEach(o => {
+              try { o.stop(); o.disconnect(); } catch (e) {}
+            });
+          }, (relTime + 0.08) * 1000);
+        } catch (err) {
+          console.warn('Error al detener nota:', err);
+        }
+      }
+
+      stopAll() {
+        for (const key of Array.from(this.activeVoices.keys())) {
+          this.noteOff(key, false);
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 5. ESTADO DE LA APLICACIÓN, ANÁLISIS ARMÓNICO Y GRAFO FAREY
+     * ============================================================================
+     */
+    const canvas = document.getElementById('poincareCanvas');
+    const ctx = canvas.getContext('2d');
+    const octaveScaleCanvas = document.getElementById('octaveScaleCanvas');
+    const octaveScaleCtx = octaveScaleCanvas.getContext('2d');
+    const fareyCanvas = document.getElementById('fareyCanvas');
+    const fareyCtx = fareyCanvas.getContext('2d');
+    const synth = new PolySynth();
+
+    const state = {
+      p: 6,
+      q: 4,
+      baseFreq: 261.625565, // C4
+      anchorCellId: 0,
+      cells: [],
+      viewTransform: new Mobius(new Complex(0, 0), new Complex(1, 0)),
+      tuningMode: 'ji',
+      interactionMode: 'play',
+      activeCells: new Map(),
+      hoveredCellId: null,
+      focusedCellId: 0,
+      pointers: new Map(),
+      dragStartDisk: null,
+      dragStartTransform: null,
+      animatingCenter: false,
+
+      activeGroupSlot: 0,
+      groupSlots: [[], [], [], []],
+
+      arpRunning: false,
+      arpPattern: 'pingpong',
+      arpBpm: 110,
+      arpGate: 1.15,
+      arpStepIndex: 0,
+      arpTimerId: null,
+      arpPlayingCellIds: new Set(),
+
+      showRifts: true,
+      showOpenEdges: false,
+      showCenterGeodesics: true,
+      geodesicMode: 'both',
+      edgeMarks: [],
+
+      fareyLogScale: false,
+      fareyMaxRows: 24,
+      fareyNodes: [],
+      fareyHoveredKey: null,
+      fareyPreviewVoiceKey: null,
+      fareyPreviewTimer: null
+    };
+
+    function getSelectedCellIds() {
+      return state.groupSlots[state.activeGroupSlot];
+    }
+
+    function updateHarmonicAnalysis() {
+      const selected = getSelectedCellIds().map(id => state.cells[id]).filter(Boolean);
+      const seriesEl = document.getElementById('analysis-series');
+      const diffEl = document.getElementById('analysis-diff-tones');
+
+      if (selected.length === 0) {
+        seriesEl.textContent = '—';
+        diffEl.textContent = '—';
+        return;
+      }
+
+      const infos = selected.map(c => getMusicalInfo(c, 'ji'));
+      if (infos.length === 1) {
+        seriesEl.textContent = infos[0].ratioStr;
+        diffEl.textContent = `${infos[0].freq.toFixed(1)} Hz`;
+        return;
+      }
+
+      let commonDen = 1n;
+      let canComputeExact = true;
+      for (const inf of infos) {
+        if (inf.den > 10000n) { canComputeExact = false; break; }
+        commonDen = bigLcm(commonDen, inf.den);
+      }
+
+      if (canComputeExact && commonDen <= 100000n) {
+        const ints = infos.map(inf => (inf.num * commonDen) / inf.den);
+        let g = ints[0];
+        for (let i = 1; i < ints.length; i++) g = bigGcd(g, ints[i]);
+        const reducedInts = ints.map(x => (x / g).toString());
+        seriesEl.textContent = reducedInts.join(' : ');
+      } else {
+        seriesEl.textContent = infos.map(i => i.ratioStr).join(' · ');
+      }
+
+      const sortedFreqs = [...infos].map(i => i.freq).sort((a, b) => a - b);
+      const diffs = [];
+      for (let i = 0; i < sortedFreqs.length; i++) {
+        for (let j = i + 1; j < sortedFreqs.length; j++) {
+          const df = sortedFreqs[j] - sortedFreqs[i];
+          if (df > 1) diffs.push(`${df.toFixed(1)}Hz`);
+        }
+      }
+      diffEl.textContent = diffs.slice(0, 3).join(' · ') || 'Unísono';
+    }
+
+    function updateGroupUI() {
+      const selected = getSelectedCellIds();
+      document.getElementById('selected-count-badge').textContent = `${selected.length}`;
+
+      document.querySelectorAll('.group-slot-btn').forEach(btn => {
+        const slotIdx = Number(btn.dataset.slot);
+        const count = state.groupSlots[slotIdx].length;
+        const letter = ['A', 'B', 'C', 'D'][slotIdx];
+        btn.textContent = count > 0 ? `${letter}·${count}` : letter;
+
+        if (slotIdx === state.activeGroupSlot) {
+          btn.className = 'group-slot-btn flex-1 py-1 rounded text-[11px] mono border border-amber-400/70 text-amber-200 bg-amber-400/10';
+        } else if (count > 0) {
+          btn.className = 'group-slot-btn flex-1 py-1 rounded text-[11px] mono border border-zinc-700 text-zinc-300 hover:border-zinc-500';
+        } else {
+          btn.className = 'group-slot-btn flex-1 py-1 rounded text-[11px] mono border border-zinc-800 text-zinc-500 hover:text-zinc-300';
+        }
+      });
+
+      updateHarmonicAnalysis();
+
+      if (state.arpRunning && state.arpPattern === 'drone') {
+        syncDroneVoices();
+      }
+    }
+
+    function toggleCellInSelection(cellId) {
+      const list = state.groupSlots[state.activeGroupSlot];
+      const idx = list.indexOf(cellId);
+      if (idx !== -1) {
+        list.splice(idx, 1);
+      } else {
+        list.push(cellId);
+        if (!state.arpRunning) {
+          const cell = state.cells[cellId];
+          if (cell) {
+            const info = getMusicalInfo(cell, state.tuningMode);
+            synth.noteOn(`sel-${cellId}`, info.freq, cellId, false);
+            updateHUD(cell);
+            setTimeout(() => {
+              synth.noteOff(`sel-${cellId}`, false);
+              if (state.activeCells.size === 0 && !state.arpRunning) updateHUD(null);
+            }, 240);
+          }
+        }
+      }
+      updateGroupUI();
+    }
+
+    function clearAllGroupVoices() {
+      for (const key of Array.from(synth.activeVoices.keys())) {
+        const keyStr = String(key);
+        if (keyStr.startsWith('drone-') || keyStr.startsWith('arp-')) {
+          synth.noteOff(key, true);
+        }
+      }
+      state.arpPlayingCellIds.clear();
+    }
+
+    function syncDroneVoices() {
+      clearAllGroupVoices();
+      const seq = getSelectedCellIds().filter(id => state.cells[id]);
+      seq.forEach((cellId, idx) => {
+        const cell = state.cells[cellId];
+        const info = getMusicalInfo(cell, state.tuningMode);
+        synth.noteOn(`drone-${idx}-${cellId}`, info.freq, cellId, true);
+        state.arpPlayingCellIds.add(cellId);
+        if (idx === 0) updateHUD(cell);
+      });
+      if (seq.length === 0 && state.activeCells.size === 0) {
+        updateHUD(null);
+      }
+    }
+
+    function getOrderedArpSequence() {
+      const rawIds = getSelectedCellIds().filter(id => state.cells[id]);
+      if (rawIds.length === 0) return [];
+      if (state.arpPattern === 'order' || state.arpPattern === 'drone') return [...rawIds];
+
+      const withFreq = rawIds.map(id => ({
+        id,
+        freq: getMusicalInfo(state.cells[id], state.tuningMode).freq
+      }));
+
+      if (state.arpPattern === 'up') return withFreq.sort((a, b) => a.freq - b.freq).map(x => x.id);
+      if (state.arpPattern === 'down') return withFreq.sort((a, b) => b.freq - a.freq).map(x => x.id);
+      if (state.arpPattern === 'pingpong') {
+        const sorted = withFreq.sort((a, b) => a.freq - b.freq).map(x => x.id);
+        if (sorted.length <= 2) return sorted;
+        return sorted.concat(sorted.slice(1, -1).reverse());
+      }
+      return rawIds;
+    }
+
+    function triggerArpStep() {
+      if (!state.arpRunning || state.arpPattern === 'drone') return;
+
+      const seq = getOrderedArpSequence();
+      const stepMs = (60 / state.arpBpm) * 1000;
+      const gateMs = Math.max(60, stepMs * state.arpGate);
+
+      if (seq.length > 0) {
+        let targetId;
+        if (state.arpPattern === 'random') {
+          targetId = seq[Math.floor(Math.random() * seq.length)];
+        } else {
+          state.arpStepIndex = state.arpStepIndex % seq.length;
+          targetId = seq[state.arpStepIndex];
+          state.arpStepIndex = (state.arpStepIndex + 1) % seq.length;
+        }
+
+        const cell = state.cells[targetId];
+        if (cell) {
+          const info = getMusicalInfo(cell, state.tuningMode);
+          const voiceKey = `arp-step-${Date.now()}-${targetId}`;
+          synth.noteOn(voiceKey, info.freq, targetId, false);
+          state.arpPlayingCellIds.add(targetId);
+          updateHUD(cell);
+
+          setTimeout(() => {
+            synth.noteOff(voiceKey, false);
+            state.arpPlayingCellIds.delete(targetId);
+          }, gateMs);
+        }
+      }
+
+      state.arpTimerId = setTimeout(triggerArpStep, stepMs);
+    }
+
+    function startGroupEngine() {
+      if (state.arpRunning) return;
+      synth.init();
+      state.arpRunning = true;
+      state.arpStepIndex = 0;
+
+      const btn = document.getElementById('btn-arp-toggle');
+      btn.textContent = 'Pausar';
+      btn.className = 'py-1.5 px-2.5 rounded text-xs border border-amber-400/60 text-amber-200 bg-amber-400/10 transition-colors';
+
+      if (state.arpPattern === 'drone') {
+        syncDroneVoices();
+      } else {
+        triggerArpStep();
+      }
+    }
+
+    function stopGroupEngine() {
+      state.arpRunning = false;
+      if (state.arpTimerId) {
+        clearTimeout(state.arpTimerId);
+        state.arpTimerId = null;
+      }
+      clearAllGroupVoices();
+
+      const btn = document.getElementById('btn-arp-toggle');
+      btn.textContent = 'Drone';
+      btn.className = 'py-1.5 px-2.5 rounded text-xs border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10 transition-colors';
+      if (state.activeCells.size === 0) updateHUD(null);
+    }
+
+    function rebuildTiling(p = 6, q = null) {
+      const safeP = Math.max(3, Math.min(12, Number(p) || 6));
+      const safeQ = q !== null && isHyperbolicPair(safeP, Number(q))
+        ? Number(q)
+        : getClosedQForP(safeP);
+
+      const built = generateTriangular237Tiling(safeP, safeQ);
+      state.p = safeP;
+      state.q = safeQ;
+      state.cells = built.cells;
+      state.edgeMarks = built.edgeMarks;
+      state.anchorCellId = 0;
+      state.focusedCellId = 0;
+      state.viewTransform = new Mobius(new Complex(0, 0), new Complex(1, 0));
+
+      const closuresCount = state.edgeMarks.filter(m => m.kind === 'closure').length;
+      const openCount = state.edgeMarks.filter(m => m.kind === 'open').length;
+      const cellsCount = state.cells.length;
+
+      const clEl = document.getElementById('stat-closures');
+      const ceEl = document.getElementById('stat-cells');
+      const opEl = document.getElementById('stat-open-edges');
+      const pqHeader = document.getElementById('header-pq-label');
+      const pLabel = document.getElementById('label-p-val');
+      const qLabel = document.getElementById('label-q-val');
+
+      if (clEl) clEl.textContent = String(closuresCount);
+      if (ceEl) ceEl.textContent = String(cellsCount);
+      if (opEl) opEl.textContent = String(openCount);
+      if (pqHeader) pqHeader.textContent = `{${safeP}, ${safeQ}}`;
+      if (pLabel) pLabel.textContent = String(safeP);
+      if (qLabel) qLabel.textContent = String(safeQ);
+
+      const btn45 = document.getElementById('btn-pq-45');
+      const btn64 = document.getElementById('btn-pq-64');
+      if (btn45 && btn64) {
+        const activeCls = 'py-1 rounded border border-amber-400/60 text-amber-200 bg-amber-400/10';
+        const idleCls = 'py-1 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-200';
+        btn45.className = (safeP === 4 && safeQ === 5) ? activeCls : idleCls;
+        btn64.className = (safeP === 6 && safeQ === 4) ? activeCls : idleCls;
+      }
+
+      document.getElementById('header-anchor-label').textContent = '1/1';
+      loadSeptimalPreset('otonal', state.arpRunning);
+      updateIntervalLegend();
+      return true;
+    }
+
+    function setAnchorCell(cellId) {
+      if (!state.cells[cellId]) return;
+      state.anchorCellId = cellId;
+      const cell = state.cells[cellId];
+      const absInfo = computePrime237Ratio(cell.e3, cell.e7);
+      document.getElementById('header-anchor-label').textContent =
+        cellId === 0 ? '1/1' : `1/1 = ${absInfo.ratioStr}`;
+      updateHarmonicAnalysis();
+      if (state.arpRunning && state.arpPattern === 'drone') {
+        syncDroneVoices();
+      }
+      smoothMoveCellToOrigin(cell);
+    }
+
+    function findCellByRelativeExponents(baseCell, targetDE3, targetDE7) {
+      const targetE3 = baseCell.e3 + targetDE3;
+      const targetE7 = baseCell.e7 + targetDE7;
+      let best = null;
+      let bestDist = Infinity;
+
+      for (const c of state.cells) {
+        if (c.e3 === targetE3 && c.e7 === targetE7) {
+          const d = c.center.sub(baseCell.center).absSq();
+          if (d < bestDist) {
+            bestDist = d;
+            best = c;
+          }
+        }
+      }
+      return best;
+    }
+
+    function loadSeptimalPreset(type, autoStart = true) {
+      const anchor = state.cells[state.anchorCellId] || state.cells[0];
+      if (!anchor) return;
+      let offsets = [];
+
+      if (type === 'otonal') {
+        offsets = [[0, 0], [1, 0], [0, 1]];
+      } else if (type === 'utonal') {
+        offsets = [[0, 0], [-1, 0], [0, -1]];
+      } else {
+        offsets = [[0, 0], [-1, 1], [-2, 2]];
+      }
+
+      const ids = [];
+      offsets.forEach(([de3, de7]) => {
+        const found = findCellByRelativeExponents(anchor, de3, de7);
+        if (found && !ids.includes(found.id)) ids.push(found.id);
+      });
+
+      state.groupSlots[state.activeGroupSlot] = ids;
+      state.arpStepIndex = 0;
+      updateGroupUI();
+
+      if (autoStart && !state.arpRunning) {
+        startGroupEngine();
+      }
+    }
+
+    function updateIntervalLegend() {
+      const container = document.getElementById('interval-legend');
+      const gens = getPolygonGenerators(state.p);
+      let rowsHtml = '';
+      for (let i = 0; i < Math.min(3, gens.length); i++) {
+        const g = gens[i];
+        const valText = state.tuningMode === 'ji' ? g.ratioText : `+${g.semis} st`;
+
+        rowsHtml += `
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-1.5 text-zinc-400">
+              <span class="w-1.5 h-1.5 rounded-full inline-block" style="background:${g.color}"></span>
+              <span>${g.label}</span>
+            </span>
+            <span class="text-zinc-300">${valText}</span>
+          </div>
+        `;
+      }
+      container.innerHTML = rowsHtml;
+    }
+
+    function screenToDisk(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const radius = Math.min(cx, cy) * 0.96;
+      const x = (clientX - rect.left - cx) / radius;
+      const y = (clientY - rect.top - cy) / radius;
+      return new Complex(x, y);
+    }
+
+    function diskToScreen(z, cx, cy, radius) {
+      return {
+        x: cx + z.re * radius,
+        y: cy + z.im * radius
+      };
+    }
+
+    function findCellAtDiskPoint(diskPt) {
+      if (diskPt.absSq() >= 0.995) return null;
+
+      let bestCell = null;
+      let minPseudoDist = Infinity;
+
+      for (let i = 0; i < state.cells.length; i++) {
+        const cell = state.cells[i];
+        const transformedCenter = state.viewTransform.apply(cell.center);
+        const dSq = diskPt.sub(transformedCenter).absSq();
+        const denom = Math.max(1e-6, 1 - transformedCenter.absSq());
+        const pseudoDist = dSq / denom;
+
+        if (pseudoDist < minPseudoDist) {
+          minPseudoDist = pseudoDist;
+          bestCell = cell;
+        }
+      }
+      return bestCell;
+    }
+
+    function updateHUD(cell) {
+      const noteEl = document.getElementById('hud-note-name');
+      const primeEl = document.getElementById('hud-prime-vec');
+      const ratioEl = document.getElementById('hud-ratio');
+      const ledEl = document.getElementById('hud-led');
+
+      if (!cell) {
+        ledEl.className = 'w-1.5 h-1.5 rounded-full bg-zinc-700 inline-block transition-colors';
+        return;
+      }
+
+      const info = getMusicalInfo(cell, state.tuningMode);
+      primeEl.textContent = info.primeStr;
+      noteEl.textContent = `${info.ratioStr} (${info.noteName})`;
+      ratioEl.textContent = `${info.freq.toFixed(2)} Hz · ${info.centsStr}`;
+      ledEl.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] inline-block transition-colors';
+    }
+
+    function buildFareyDenominatorLayout() {
+      const anchorCell = state.cells[state.anchorCellId] || state.cells[0] || { e3: 0, e7: 0, tetSemis: 0 };
+      const byKey = new Map();
+
+      for (const cell of state.cells) {
+        const relE3 = cell.e3 - anchorCell.e3;
+        const relE7 = cell.e7 - anchorCell.e7;
+        const relRatio = computePrime237Ratio(relE3, relE7);
+        const info = getMusicalInfo(cell, state.tuningMode);
+
+        let denomNum;
+        let key;
+        if (state.tuningMode === 'ji') {
+          denomNum = relRatio.den <= 1000000n ? Number(relRatio.den) : 999999;
+          key = `${relRatio.num.toString()}/${relRatio.den.toString()}`;
+        } else {
+          const relSemis = (((cell.tetSemis - anchorCell.tetSemis) % 12) + 12) % 12;
+          denomNum = relSemis === 0 ? 1 : 12;
+          key = `tet-${relSemis}`;
+        }
+
+        if (!byKey.has(key)) {
+          byKey.set(key, {
+            key,
+            ratioStr: info.ratioStr,
+            freq: info.freq,
+            octavePos: info.octavePos,
+            hue: info.hue,
+            denom: denomNum,
+            cellIds: [cell.id]
+          });
+        } else {
+          byKey.get(key).cellIds.push(cell.id);
+        }
+      }
+
+      const allEntries = Array.from(byKey.values());
+      const denomMap = new Map();
+      for (const item of allEntries) {
+        if (!denomMap.has(item.denom)) denomMap.set(item.denom, []);
+        denomMap.get(item.denom).push(item);
+      }
+
+      const sortedDenoms = Array.from(denomMap.keys()).sort((a, b) => a - b);
+      const maxRows = Math.max(1, Math.min(sortedDenoms.length, state.fareyMaxRows || sortedDenoms.length));
+      const visibleDenoms = sortedDenoms.slice(0, maxRows);
+
+      return { visibleDenoms, denomMap, totalUnique: allEntries.length, totalDenoms: sortedDenoms.length };
+    }
+
+    function getFareyXNormalized(octavePos, freq) {
+      if (state.fareyLogScale) {
+        const minF = state.baseFreq;
+        const maxF = state.baseFreq * 2;
+        return Math.max(0, Math.min(1, Math.log(Math.max(minF, freq) / minF) / Math.log(maxF / minF)));
+      }
+      return Math.max(0, Math.min(1, octavePos));
+    }
+
+    function renderFareyDenominatorGraph() {
+      const fareyWrapper = document.getElementById('farey-canvas-wrapper');
+      const dpr = window.devicePixelRatio || 1;
+      const { visibleDenoms, denomMap, totalUnique, totalDenoms } = buildFareyDenominatorLayout();
+
+      const targetCssHeight = Math.max(1, fareyWrapper ? fareyWrapper.clientHeight : 140);
+      const targetCssWidth = Math.max(1, fareyWrapper ? fareyWrapper.clientWidth : 600);
+
+      if (
+        fareyCanvas.width !== Math.round(targetCssWidth * dpr) ||
+        fareyCanvas.height !== Math.round(targetCssHeight * dpr)
+      ) {
+        fareyCanvas.style.height = '100%';
+        fareyCanvas.width = Math.round(targetCssWidth * dpr);
+        fareyCanvas.height = Math.round(targetCssHeight * dpr);
+        fareyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      const width = fareyCanvas.width / dpr;
+      const height = fareyCanvas.height / dpr;
+      if (width <= 2 || height <= 2) return;
+
+      fareyCtx.clearRect(0, 0, width, height);
+
+      const statsEl = document.getElementById('farey-stats-label');
+      if (statsEl) {
+        statsEl.textContent = `${totalUnique} razones · ${visibleDenoms.length}/${totalDenoms} den`;
+      }
+
+      const leftPad = 48;
+      const rightPad = 16;
+      const topPad = 10;
+      const bottomPad = 18;
+      const plotW = Math.max(20, width - leftPad - rightPad);
+      const plotH = Math.max(20, height - topPad - bottomPad);
+
+      const activeIds = new Set([
+        ...state.activeCells.values(),
+        ...state.arpPlayingCellIds
+      ]);
+      const selectedSet = new Set(getSelectedCellIds());
+
+      const rowCount = Math.max(1, visibleDenoms.length);
+      const rowStep = plotH / rowCount;
+      const squashFactor = Math.max(0.35, Math.min(1, rowStep / 22));
+      const nodes = [];
+
+      visibleDenoms.forEach((denom, rowIdx) => {
+        const y = topPad + (rowIdx + 0.5) * rowStep;
+
+        fareyCtx.strokeStyle = 'rgba(39, 39, 42, 0.65)';
+        fareyCtx.lineWidth = 1;
+        fareyCtx.beginPath();
+        fareyCtx.moveTo(leftPad, y);
+        fareyCtx.lineTo(leftPad + plotW, y);
+        fareyCtx.stroke();
+
+        if (rowStep >= 7) {
+          fareyCtx.fillStyle = denom === 1 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(161, 161, 170, 0.72)';
+          fareyCtx.font = `500 ${Math.max(7, Math.round(9 * Math.min(1, squashFactor * 1.15)))}px "JetBrains Mono", monospace`;
+          fareyCtx.textAlign = 'right';
+          fareyCtx.textBaseline = 'middle';
+          fareyCtx.fillText(denom >= 999999 ? 'd>1M' : `/${denom}`, leftPad - 7, y);
+        }
+
+        const rowItems = denomMap.get(denom) || [];
+        rowItems.sort((a, b) => a.octavePos - b.octavePos);
+
+        if (rowItems.length > 1) {
+          fareyCtx.strokeStyle = 'rgba(113, 113, 122, 0.24)';
+          fareyCtx.lineWidth = 0.8;
+          fareyCtx.beginPath();
+          rowItems.forEach((it, idx) => {
+            const nx = leftPad + getFareyXNormalized(it.octavePos, it.freq) * plotW;
+            if (idx === 0) fareyCtx.moveTo(nx, y);
+            else fareyCtx.lineTo(nx, y);
+          });
+          fareyCtx.stroke();
+        }
+
+        rowItems.forEach((item) => {
+          const x = leftPad + getFareyXNormalized(item.octavePos, item.freq) * plotW;
+          const isPlaying = item.cellIds.some(id => activeIds.has(id));
+          const isSelected = item.cellIds.some(id => selectedSet.has(id));
+          const isFocused = item.cellIds.includes(state.focusedCellId);
+          const isHovered = state.fareyHoveredKey === item.key;
+
+          const baseR = isPlaying ? 4.8 : (isHovered || isSelected ? 3.8 : 2.8);
+          const r = Math.max(1.5, baseR * Math.max(0.55, squashFactor));
+
+          fareyCtx.beginPath();
+          fareyCtx.arc(x, y, r, 0, Math.PI * 2);
+          fareyCtx.fillStyle = isPlaying
+            ? '#ffffff'
+            : (isHovered
+                ? '#fbbf24'
+                : `hsl(${item.hue.toFixed(1)}, ${isSelected ? 55 : 42}%, ${isSelected ? 56 : 44}%)`);
+          fareyCtx.fill();
+
+          if (isSelected || isFocused || isHovered || isPlaying) {
+            fareyCtx.strokeStyle = isPlaying ? '#fbbf24' : (isHovered ? '#ffffff' : 'rgba(253, 230, 138, 0.8)');
+            fareyCtx.lineWidth = 1.1;
+            fareyCtx.stroke();
+          }
+
+          if (rowStep >= 9 || isPlaying || isHovered) {
+            const labelFontSize = Math.max(6.5, Math.min(8, rowStep * 0.42));
+            fareyCtx.font = `500 ${labelFontSize.toFixed(1)}px "JetBrains Mono", monospace`;
+            fareyCtx.textAlign = 'center';
+            fareyCtx.textBaseline = 'bottom';
+            fareyCtx.fillStyle = isPlaying || isHovered ? '#fde68a' : 'rgba(212, 212, 216, 0.68)';
+            fareyCtx.fillText(item.ratioStr, x, y - r - Math.max(0.5, squashFactor * 1.5));
+          }
+
+          nodes.push({ ...item, x, y, r: Math.max(r + 2.5, 4.5) });
+        });
+      });
+
+      state.fareyNodes = nodes;
+
+      const axisY = topPad + plotH + 9;
+      fareyCtx.strokeStyle = 'rgba(82, 82, 91, 0.65)';
+      fareyCtx.lineWidth = 1;
+      fareyCtx.beginPath();
+      fareyCtx.moveTo(leftPad, topPad + plotH + 2);
+      fareyCtx.lineTo(leftPad + plotW, topPad + plotH + 2);
+      fareyCtx.stroke();
+
+      const ticks = [
+        { pos: 0, label: `1/1 (${state.baseFreq.toFixed(1)}Hz)` },
+        { pos: 0.25, label: '5/4' },
+        { pos: 0.5, label: '3/2' },
+        { pos: 0.75, label: '7/4' },
+        { pos: 1, label: `2/1 (${(state.baseFreq * 2).toFixed(1)}Hz)` }
+      ];
+
+      fareyCtx.font = '400 8px "JetBrains Mono", monospace';
+      fareyCtx.textBaseline = 'middle';
+      fareyCtx.fillStyle = 'rgba(113, 113, 122, 0.85)';
+      ticks.forEach((t, idx) => {
+        const tx = leftPad + t.pos * plotW;
+        fareyCtx.textAlign = idx === 0 ? 'left' : (idx === ticks.length - 1 ? 'right' : 'center');
+        fareyCtx.fillText(t.label, tx, axisY);
+      });
+    }
+
+    function renderOctaveScale() {
+      const dpr = window.devicePixelRatio || 1;
+      const width = octaveScaleCanvas.width / dpr;
+      const height = octaveScaleCanvas.height / dpr;
+      if (width <= 2 || height <= 2) return;
+
+      octaveScaleCtx.clearRect(0, 0, width, height);
+
+      const topPad = 14;
+      const bottomPad = 14;
+      const barH = Math.max(20, height - topPad - bottomPad);
+      const barX = 10;
+      const barW = 5;
+
+      const grad = octaveScaleCtx.createLinearGradient(0, topPad + barH, 0, topPad);
+      const steps = 16;
+      for (let i = 0; i <= steps; i++) {
+        const frac = i / steps;
+        const hue = getOctaveGradientHue(frac);
+        grad.addColorStop(frac, `hsl(${hue.toFixed(1)}, 48%, 45%)`);
+      }
+
+      octaveScaleCtx.fillStyle = grad;
+      octaveScaleCtx.beginPath();
+      octaveScaleCtx.roundRect(barX, topPad, barW, barH, 2.5);
+      octaveScaleCtx.fill();
+
+      const activeIds = Array.from(new Set([
+        ...state.activeCells.values(),
+        ...state.arpPlayingCellIds
+      ]));
+
+      activeIds.forEach((cellId) => {
+        const cell = state.cells[cellId];
+        if (!cell) return;
+        const info = getMusicalInfo(cell, state.tuningMode);
+        const y = topPad + barH * (1 - info.octavePos);
+
+        octaveScaleCtx.beginPath();
+        octaveScaleCtx.moveTo(barX + barW + 2, y);
+        octaveScaleCtx.lineTo(barX + barW + 8, y - 4);
+        octaveScaleCtx.lineTo(barX + barW + 8, y + 4);
+        octaveScaleCtx.closePath();
+        octaveScaleCtx.fillStyle = '#fbbf24';
+        octaveScaleCtx.fill();
+
+        octaveScaleCtx.font = '500 9px "JetBrains Mono", monospace';
+        octaveScaleCtx.textAlign = 'left';
+        octaveScaleCtx.textBaseline = 'middle';
+        octaveScaleCtx.fillStyle = '#fde68a';
+        octaveScaleCtx.fillText(info.ratioStr, barX + barW + 10, y);
+      });
+    }
+
+    function resizeCanvas() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      const dpr = window.devicePixelRatio || 1;
+      const size = Math.min(wrapper.clientWidth, wrapper.clientHeight);
+      canvas.width = Math.max(1, size * dpr);
+      canvas.height = Math.max(1, size * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const scaleRect = octaveScaleCanvas.getBoundingClientRect();
+      if (scaleRect.width > 0 && scaleRect.height > 0) {
+        octaveScaleCanvas.width = scaleRect.width * dpr;
+        octaveScaleCanvas.height = scaleRect.height * dpr;
+        octaveScaleCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      const fareyWrapper = document.getElementById('farey-canvas-wrapper');
+      if (fareyWrapper) {
+        const fw = Math.max(1, fareyWrapper.clientWidth);
+        const fh = Math.max(1, fareyWrapper.clientHeight);
+        fareyCanvas.style.height = '100%';
+        fareyCanvas.width = fw * dpr;
+        fareyCanvas.height = fh * dpr;
+        fareyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Interacción en el grafo Farey
+    fareyCanvas.addEventListener('pointermove', (e) => {
+      const rect = fareyCanvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      let hit = null;
+      let bestDist = Infinity;
+      for (const node of state.fareyNodes) {
+        const dx = px - node.x;
+        const dy = py - node.y;
+        const d = Math.hypot(dx, dy);
+        if (d <= Math.max(node.r + 3, 7) && d < bestDist) {
+          bestDist = d;
+          hit = node;
+        }
+      }
+
+      state.fareyHoveredKey = hit ? hit.key : null;
+      const hoverInfo = document.getElementById('farey-hover-info');
+      if (hit) {
+        fareyCanvas.style.cursor = 'pointer';
+        if (hoverInfo) {
+          hoverInfo.textContent = `${hit.ratioStr} · ${hit.freq.toFixed(1)} Hz (den /${hit.denom})`;
+        }
+      } else {
+        fareyCanvas.style.cursor = 'default';
+        if (hoverInfo) {
+          hoverInfo.textContent = 'Pasa o pulsa un nodo para sonar';
+        }
+      }
+    });
+
+    fareyCanvas.addEventListener('pointerleave', () => {
+      state.fareyHoveredKey = null;
+      fareyCanvas.style.cursor = 'default';
+    });
+
+    fareyCanvas.addEventListener('pointerdown', (e) => {
+      const rect = fareyCanvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      let hit = null;
+      let bestDist = Infinity;
+      for (const node of state.fareyNodes) {
+        const d = Math.hypot(px - node.x, py - node.y);
+        if (d <= Math.max(node.r + 4, 8) && d < bestDist) {
+          bestDist = d;
+          hit = node;
+        }
+      }
+
+      if (!hit || !hit.cellIds.length) return;
+      const targetCellId = hit.cellIds[0];
+      const cell = state.cells[targetCellId];
+      if (!cell) return;
+
+      state.focusedCellId = targetCellId;
+      if (e.shiftKey || state.interactionMode === 'select') {
+        toggleCellInSelection(targetCellId);
+        return;
+      }
+
+      if (state.fareyPreviewVoiceKey) {
+        synth.noteOff(state.fareyPreviewVoiceKey, false);
+      }
+      if (state.fareyPreviewTimer) {
+        clearTimeout(state.fareyPreviewTimer);
+      }
+
+      const voiceKey = `farey-click-${Date.now()}`;
+      state.fareyPreviewVoiceKey = voiceKey;
+      state.activeCells.set(voiceKey, targetCellId);
+      synth.noteOn(voiceKey, hit.freq, targetCellId, false);
+      updateHUD(cell);
+
+      state.fareyPreviewTimer = setTimeout(() => {
+        synth.noteOff(voiceKey, false);
+        state.activeCells.delete(voiceKey);
+        if (state.fareyPreviewVoiceKey === voiceKey) {
+          state.fareyPreviewVoiceKey = null;
+        }
+        if (state.activeCells.size === 0 && !state.arpRunning) {
+          updateHUD(null);
+        }
+      }, 450);
+    });
+
+    // Eventos Pointer en el Disco de Poincaré
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      state.animatingCenter = false;
+
+      const diskPt = screenToDisk(e.clientX, e.clientY);
+      if (diskPt.absSq() >= 0.995) return;
+
+      const isRightClick = e.button === 2;
+      const isShiftClick = e.shiftKey;
+
+      if (isShiftClick || isRightClick) {
+        const cell = findCellAtDiskPoint(diskPt);
+        if (cell) {
+          state.focusedCellId = cell.id;
+          toggleCellInSelection(cell.id);
+        }
+        return;
+      }
+
+      const forceNav = state.interactionMode === 'nav';
+      const isSelectMode = state.interactionMode === 'select';
+
+      state.pointers.set(e.pointerId, {
+        startDisk: diskPt,
+        currentDisk: diskPt,
+        isNav: forceNav,
+        isSelect: isSelectMode,
+        moved: false
+      });
+
+      if (forceNav || state.pointers.size === 1) {
+        state.dragStartDisk = diskPt;
+        state.dragStartTransform = state.viewTransform;
+      }
+
+      if (isSelectMode) {
+        const cell = findCellAtDiskPoint(diskPt);
+        if (cell) {
+          state.focusedCellId = cell.id;
+          toggleCellInSelection(cell.id);
+        }
+      } else if (!forceNav) {
+        const cell = findCellAtDiskPoint(diskPt);
+        if (cell) {
+          const info = getMusicalInfo(cell, state.tuningMode);
+          synth.noteOn(e.pointerId, info.freq, cell.id, false);
+          state.activeCells.set(e.pointerId, cell.id);
+          state.focusedCellId = cell.id;
+          updateHUD(cell);
+        }
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const diskPt = screenToDisk(e.clientX, e.clientY);
+
+      if (state.pointers.size === 0) {
+        const hoverCell = findCellAtDiskPoint(diskPt);
+        state.hoveredCellId = hoverCell ? hoverCell.id : null;
+        return;
+      }
+
+      const pData = state.pointers.get(e.pointerId);
+      if (!pData) return;
+
+      pData.currentDisk = diskPt;
+      const moveDist = diskPt.sub(pData.startDisk).abs();
+      if (moveDist > 0.025) pData.moved = true;
+
+      if (pData.isNav || (moveDist > 0.055 && state.pointers.size === 1)) {
+        if (!pData.isNav) {
+          synth.noteOff(e.pointerId);
+          state.activeCells.delete(e.pointerId);
+          pData.isNav = true;
+        }
+
+        if (pData.isNav && diskPt.absSq() < 0.98) {
+          const toOrigin = Mobius.translatePointToOrigin(state.dragStartDisk);
+          const fromOrigin = Mobius.translateOriginToPoint(diskPt);
+          const deltaMobius = fromOrigin.compose(toOrigin);
+          state.viewTransform = deltaMobius.compose(state.dragStartTransform);
+        }
+      } else if (!pData.isNav && !pData.isSelect) {
+        const cell = findCellAtDiskPoint(diskPt);
+        if (cell && state.activeCells.get(e.pointerId) !== cell.id) {
+          const info = getMusicalInfo(cell, state.tuningMode);
+          synth.noteOn(e.pointerId, info.freq, cell.id, false);
+          state.activeCells.set(e.pointerId, cell.id);
+          state.focusedCellId = cell.id;
+          updateHUD(cell);
+        }
+      }
+    });
+
+    function handlePointerEnd(e) {
+      const pData = state.pointers.get(e.pointerId);
+      if (pData) {
+        synth.noteOff(e.pointerId);
+        state.activeCells.delete(e.pointerId);
+        state.pointers.delete(e.pointerId);
+      }
+      if (state.activeCells.size === 0 && !state.arpRunning) {
+        updateHUD(null);
+      }
+    }
+
+    canvas.addEventListener('pointerup', handlePointerEnd);
+    canvas.addEventListener('pointercancel', handlePointerEnd);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.repeat) return;
+
+      if (e.code === 'KeyF') {
+        setAnchorCell(state.focusedCellId);
+        return;
+      }
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        const cell = state.cells[state.focusedCellId] || state.cells[0];
+        if (cell) {
+          const info = getMusicalInfo(cell, state.tuningMode);
+          synth.noteOn('kbd', info.freq, cell.id, false);
+          state.activeCells.set('kbd', cell.id);
+          updateHUD(cell);
+        }
+        return;
+      }
+
+      const dirMap = { 'Digit1': 0, 'Digit2': 1, 'Digit3': 2, 'KeyD': 0, 'KeyW': 1, 'KeyA': 2 };
+      const dirIdx = dirMap[e.code];
+      if (dirIdx !== undefined && dirIdx < state.p) {
+        const currentCell = state.cells[state.focusedCellId] || state.cells[0];
+        const nextId = currentCell?.neighbors[dirIdx];
+        if (nextId !== null && nextId !== undefined && state.cells[nextId]) {
+          const nextCell = state.cells[nextId];
+          state.focusedCellId = nextCell.id;
+          const info = getMusicalInfo(nextCell, state.tuningMode);
+          synth.noteOn('kbd', info.freq, nextCell.id, false);
+          state.activeCells.set('kbd', nextCell.id);
+          updateHUD(nextCell);
+          smoothMoveCellToOrigin(nextCell);
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (['Space', 'Digit1', 'Digit2', 'Digit3', 'KeyD', 'KeyW', 'KeyA'].includes(e.code)) {
+        synth.noteOff('kbd');
+        state.activeCells.delete('kbd');
+        if (state.activeCells.size === 0 && !state.arpRunning) updateHUD(null);
+      }
+    });
+
+    canvas.addEventListener('dblclick', (e) => {
+      const diskPt = screenToDisk(e.clientX, e.clientY);
+      const cell = findCellAtDiskPoint(diskPt);
+      if (cell) {
+        state.focusedCellId = cell.id;
+        smoothMoveCellToOrigin(cell);
+      }
+    });
+
+    function smoothMoveCellToOrigin(targetCell) {
+      state.animatingCenter = true;
+      const startT = state.viewTransform;
+      const currentPos = startT.apply(targetCell.center);
+      const targetShift = Mobius.translatePointToOrigin(currentPos);
+      const endT = targetShift.compose(startT);
+
+      let progress = 0;
+      function step() {
+        if (!state.animatingCenter) return;
+        progress += 0.08;
+        const ease = 1 - Math.pow(1 - Math.min(1, progress), 3);
+
+        const interpA = startT.a.scale(1 - ease).add(endT.a.scale(ease));
+        const startAng = Math.atan2(startT.rot.im, startT.rot.re);
+        let endAng = Math.atan2(endT.rot.im, endT.rot.re);
+        while (endAng - startAng > Math.PI) endAng -= 2 * Math.PI;
+        while (endAng - startAng < -Math.PI) endAng += 2 * Math.PI;
+        const interpRot = Complex.fromPolar(1, startAng + (endAng - startAng) * ease);
+
+        state.viewTransform = new Mobius(interpA, interpRot);
+
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          state.viewTransform = endT;
+          state.animatingCenter = false;
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    /**
+     * ============================================================================
+     * 6. BUCLE DE RENDERIZADO DEL DISCO DE POINCARÉ + ESCALA + FAREY
+     * ============================================================================
+     */
+    function render() {
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.width / dpr;
+      const height = canvas.height / dpr;
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(cx, cy) * 0.96;
+
+      ctx.clearRect(0, 0, width, height);
+
+      if (width > 2 && height > 2) {
+        const outerGlow = ctx.createRadialGradient(cx, cy, radius * 0.75, cx, cy, radius * 1.04);
+        outerGlow.addColorStop(0, 'rgba(15, 23, 42, 0.95)');
+        outerGlow.addColorStop(0.92, 'rgba(30, 41, 59, 0.85)');
+        outerGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = outerGlow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * 1.04, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.fillStyle = '#070a12';
+        ctx.fillRect(0, 0, width, height);
+
+        const activeIds = new Set([
+          ...state.activeCells.values(),
+          ...state.arpPlayingCellIds
+        ]);
+        const selectedList = getSelectedCellIds();
+        const selectedIndexMap = new Map();
+        selectedList.forEach((id, idx) => selectedIndexMap.set(id, idx + 1));
+
+        const visibleCells = [];
+        for (let i = 0; i < state.cells.length; i++) {
+          const cell = state.cells[i];
+          const tCenter = state.viewTransform.apply(cell.center);
+          const r2 = tCenter.absSq();
+          if (r2 > 0.9992) continue;
+          const approxRadiusPx = (1 - r2) * radius * (state.p === 3 ? 0.30 : 0.34);
+          if (approxRadiusPx < 0.45) continue;
+          visibleCells.push({ cell, tCenter, r2, approxRadiusPx });
+        }
+        visibleCells.sort((a, b) => b.r2 - a.r2);
+
+        for (let i = 0; i < visibleCells.length; i++) {
+          const { cell, tCenter, r2, approxRadiusPx } = visibleCells[i];
+          const tVerts = cell.vertices.map(v => state.viewTransform.apply(v));
+
+          const info = getMusicalInfo(cell, state.tuningMode);
+          const isActive = activeIds.has(cell.id);
+          const selOrder = selectedIndexMap.get(cell.id);
+          const isSelected = selOrder !== undefined;
+          const isHovered = state.hoveredCellId === cell.id;
+          const isAnchor = state.anchorCellId === cell.id;
+
+          ctx.beginPath();
+          tVerts.forEach((v, idx) => {
+            const pt = diskToScreen(v, cx, cy, radius);
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.closePath();
+
+          const lightness = isActive ? 42 : (isSelected ? 24 : (isHovered ? 18 : Math.max(8, 15 - r2 * 6)));
+          const saturation = isActive ? 68 : (isSelected ? 52 : (isAnchor ? 52 : 26));
+          ctx.fillStyle = `hsl(${info.hue}, ${saturation}%, ${lightness}%)`;
+          ctx.fill();
+
+          ctx.lineWidth = isActive ? 1.8 : (isSelected ? 1.5 : (isAnchor ? 1.4 : Math.max(0.5, (1 - r2) * 1.1)));
+          ctx.strokeStyle = isActive
+            ? '#ffffff'
+            : (isSelected
+                ? 'rgba(251, 191, 36, 0.85)'
+                : (isAnchor ? 'rgba(251, 191, 36, 0.65)' : `rgba(161, 161, 170, ${Math.max(0.14, (1 - r2) * 0.38)})`));
+          ctx.stroke();
+
+          if (approxRadiusPx > 12) {
+            const screenCenter = diskToScreen(tCenter, cx, cy, radius);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            const mainFontSize = Math.min(12.5, Math.max(7.5, approxRadiusPx * 0.26));
+            ctx.font = `500 ${mainFontSize}px "JetBrains Mono", monospace`;
+            ctx.fillStyle = isActive ? '#ffffff' : (isSelected ? '#fde68a' : (isAnchor ? '#fbbf24' : 'rgba(228, 228, 231, 0.8)'));
+
+            if (approxRadiusPx > 22) {
+              ctx.fillText(info.ratioStr, screenCenter.x, screenCenter.y - mainFontSize * 0.55);
+              const subFontSize = Math.max(6.5, mainFontSize * 0.72);
+              ctx.font = `400 ${subFontSize}px "JetBrains Mono", monospace`;
+              ctx.fillStyle = isActive ? 'rgba(255,255,255,0.9)' : 'rgba(161, 161, 170, 0.75)';
+              ctx.fillText(info.abcStr, screenCenter.x, screenCenter.y + mainFontSize * 0.58);
+            } else {
+              ctx.fillText(info.ratioStr, screenCenter.x, screenCenter.y);
+            }
+
+            if (isSelected && approxRadiusPx > 20) {
+              const badgeR = Math.min(7.5, Math.max(5, approxRadiusPx * 0.16));
+              const bx = screenCenter.x + approxRadiusPx * 0.38;
+              const by = screenCenter.y - approxRadiusPx * 0.38;
+              ctx.beginPath();
+              ctx.arc(bx, by, badgeR, 0, Math.PI * 2);
+              ctx.fillStyle = isActive ? '#ffffff' : '#f59e0b';
+              ctx.fill();
+              ctx.font = `700 ${Math.round(badgeR * 1.2)}px "JetBrains Mono", monospace`;
+              ctx.fillStyle = '#07080a';
+              ctx.fillText(String(selOrder), bx, by + 0.5);
+            }
+          }
+        }
+
+        if (state.showRifts || state.showOpenEdges) {
+          ctx.save();
+          for (let i = 0; i < state.edgeMarks.length; i++) {
+            const mark = state.edgeMarks[i];
+            if (mark.kind === 'closure' && !state.showRifts) continue;
+            if (mark.kind === 'open' && !state.showOpenEdges) continue;
+
+            const fromCell = state.cells[mark.fromId];
+            if (!fromCell) continue;
+
+            const zA = state.viewTransform.apply(fromCell.vertices[mark.dirIdx]);
+            const zB = state.viewTransform.apply(fromCell.vertices[(mark.dirIdx + 1) % state.p]);
+            if (zA.absSq() > 0.985 && zB.absSq() > 0.985) continue;
+
+            const arc = getGeodesicArc(zA, zB);
+            ctx.beginPath();
+            if (arc.isLine) {
+              const pA = diskToScreen(zA, cx, cy, radius);
+              const pB = diskToScreen(zB, cx, cy, radius);
+              ctx.moveTo(pA.x, pA.y);
+              ctx.lineTo(pB.x, pB.y);
+            } else {
+              ctx.arc(
+                cx + arc.cx * radius,
+                cy + arc.cy * radius,
+                arc.r * radius,
+                arc.a1,
+                arc.a2,
+                arc.anticlockwise
+              );
+            }
+
+            if (mark.kind === 'closure') {
+              ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+              ctx.lineWidth = 1.6;
+            } else {
+              ctx.strokeStyle = 'rgba(244, 63, 94, 0.52)';
+              ctx.lineWidth = 1.1;
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        if (state.showCenterGeodesics) {
+          ctx.save();
+
+          if (state.geodesicMode === 'both' || state.geodesicMode === 'axes') {
+            const refId = activeIds.size > 0 ? Array.from(activeIds)[0] : (state.hoveredCellId ?? state.focusedCellId);
+            const refCell = state.cells[refId];
+            if (refCell) {
+              const zCenter = state.viewTransform.apply(refCell.center);
+              if (zCenter.absSq() < 0.94) {
+                const gens = getPolygonGenerators(state.p);
+                for (let d = 0; d < state.p; d++) {
+                  const nId = refCell.neighbors[d];
+                  if (nId === null || nId === undefined || !state.cells[nId]) continue;
+                  const zNeighbor = state.viewTransform.apply(state.cells[nId].center);
+                  const fullArc = getFullGeodesicThroughPoints(zCenter, zNeighbor);
+                  if (!fullArc) continue;
+
+                  ctx.beginPath();
+                  if (fullArc.isLine) {
+                    const p1 = diskToScreen(fullArc.z1, cx, cy, radius);
+                    const p2 = diskToScreen(fullArc.z2, cx, cy, radius);
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                  } else {
+                    ctx.arc(
+                      cx + fullArc.cx * radius,
+                      cy + fullArc.cy * radius,
+                      fullArc.r * radius,
+                      fullArc.a1,
+                      fullArc.a2,
+                      fullArc.anticlockwise
+                    );
+                  }
+                  ctx.strokeStyle = gens[d].color;
+                  ctx.globalAlpha = 0.45;
+                  ctx.lineWidth = 1.5;
+                  ctx.setLineDash([5, 4]);
+                  ctx.stroke();
+                }
+                ctx.setLineDash([]);
+                ctx.globalAlpha = 1.0;
+              }
+            }
+          }
+
+          if ((state.geodesicMode === 'both' || state.geodesicMode === 'group') && selectedList.length >= 2) {
+            const validSelectedCenters = selectedList
+              .map(id => state.cells[id])
+              .filter(Boolean)
+              .map(c => ({ id: c.id, z: state.viewTransform.apply(c.center) }));
+
+            if (validSelectedCenters.length >= 2) {
+              ctx.beginPath();
+              const firstPt = diskToScreen(validSelectedCenters[0].z, cx, cy, radius);
+              ctx.moveTo(firstPt.x, firstPt.y);
+
+              const totalEdges = validSelectedCenters.length === 2 ? 1 : validSelectedCenters.length;
+              for (let k = 0; k < totalEdges; k++) {
+                const curr = validSelectedCenters[k].z;
+                const next = validSelectedCenters[(k + 1) % validSelectedCenters.length].z;
+                const arc = getGeodesicArc(curr, next);
+
+                if (arc.isLine) {
+                  const pNext = diskToScreen(next, cx, cy, radius);
+                  ctx.lineTo(pNext.x, pNext.y);
+                } else {
+                  ctx.arc(
+                    cx + arc.cx * radius,
+                    cy + arc.cy * radius,
+                    arc.r * radius,
+                    arc.a1,
+                    arc.a2,
+                    arc.anticlockwise
+                  );
+                }
+              }
+
+              ctx.strokeStyle = '#22d3ee';
+              ctx.lineWidth = 2.6;
+              ctx.shadowColor = '#06b6d4';
+              ctx.shadowBlur = 10;
+              ctx.stroke();
+              ctx.shadowBlur = 0;
+
+              validSelectedCenters.forEach(item => {
+                const pt = diskToScreen(item.z, cx, cy, radius);
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = '#22d3ee';
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = '#090d16';
+                ctx.stroke();
+              });
+            }
+          }
+
+          ctx.restore();
+        }
+
+        const refId = activeIds.size > 0 ? Array.from(activeIds)[0] : (state.hoveredCellId ?? state.focusedCellId);
+        const refCell = state.cells[refId];
+        if (refCell) {
+          const tRefCenter = state.viewTransform.apply(refCell.center);
+          if (tRefCenter.absSq() < 0.85) {
+            const pStart = diskToScreen(tRefCenter, cx, cy, radius);
+            const gens = getPolygonGenerators(state.p);
+
+            for (let dirIdx = 0; dirIdx < state.p; dirIdx++) {
+              const nId = refCell.neighbors[dirIdx];
+              if (nId === null || nId === undefined || !state.cells[nId]) continue;
+              const nCell = state.cells[nId];
+              const tNeighborCenter = state.viewTransform.apply(nCell.center);
+              if (tNeighborCenter.absSq() > 0.94) continue;
+
+              const pEnd = diskToScreen(tNeighborCenter, cx, cy, radius);
+              const gen = gens[dirIdx];
+              const edgeInterval = getEdgeIntervalBetweenCells(refCell, nCell);
+
+              ctx.beginPath();
+              ctx.moveTo(pStart.x, pStart.y);
+              ctx.lineTo(pEnd.x, pEnd.y);
+              ctx.strokeStyle = gen.color;
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+
+              const midX = pStart.x * 0.48 + pEnd.x * 0.52;
+              const midY = pStart.y * 0.48 + pEnd.y * 0.52;
+              const badgeText = state.tuningMode === 'ji' ? edgeInterval.ratioText : `+${edgeInterval.semis}`;
+
+              ctx.font = '700 9px "JetBrains Mono", monospace';
+              const textW = ctx.measureText(badgeText).width + 6;
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+              ctx.beginPath();
+              ctx.roundRect(midX - textW / 2, midY - 7, textW, 14, 4);
+              ctx.fill();
+
+              ctx.fillStyle = gen.color;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(badgeText, midX, midY);
+            }
+          }
+        }
+
+        ctx.restore();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(212, 212, 216, 0.25)';
+        ctx.stroke();
+      }
+
+      renderOctaveScale();
+      renderFareyDenominatorGraph();
+
+      requestAnimationFrame(render);
+    }
+
+    /**
+     * ============================================================================
+     * 7. CONEXIÓN DE CONTROLES DE LA INTERFAZ
+     * ============================================================================
+     */
+    const btnPlay = document.getElementById('btn-mode-play');
+    const btnSelect = document.getElementById('btn-mode-select');
+    const btnNav = document.getElementById('btn-mode-nav');
+
+    function setInteractionMode(mode) {
+      state.interactionMode = mode;
+      const baseClass = 'py-1.5 rounded border border-zinc-800 text-zinc-500 hover:text-zinc-300';
+      const activeClass = 'py-1.5 rounded border border-zinc-600 text-zinc-200 bg-zinc-800/70';
+      btnPlay.className = baseClass;
+      btnSelect.className = baseClass;
+      btnNav.className = baseClass;
+
+      if (mode === 'play') {
+        btnPlay.className = activeClass;
+        canvas.style.cursor = 'pointer';
+      } else if (mode === 'select') {
+        btnSelect.className = 'py-1.5 rounded border border-amber-400/60 text-amber-200 bg-amber-400/10';
+        canvas.style.cursor = 'cell';
+      } else {
+        btnNav.className = activeClass;
+        canvas.style.cursor = 'grab';
+      }
+    }
+
+    btnPlay.addEventListener('click', () => setInteractionMode('play'));
+    btnSelect.addEventListener('click', () => setInteractionMode('select'));
+    btnNav.addEventListener('click', () => setInteractionMode('nav'));
+
+    document.getElementById('btn-set-anchor').addEventListener('click', () => {
+      setAnchorCell(state.focusedCellId);
+    });
+
+    document.getElementById('btn-preset-otonal').addEventListener('click', () => loadSeptimalPreset('otonal', true));
+    document.getElementById('btn-preset-utonal').addEventListener('click', () => loadSeptimalPreset('utonal', true));
+    document.getElementById('btn-preset-septimal-chain').addEventListener('click', () => loadSeptimalPreset('chain', true));
+
+    document.querySelectorAll('.group-slot-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeGroupSlot = Number(btn.dataset.slot);
+        state.arpStepIndex = 0;
+        updateGroupUI();
+      });
+    });
+
+    document.getElementById('btn-clear-group').addEventListener('click', () => {
+      state.groupSlots[state.activeGroupSlot] = [];
+      state.arpStepIndex = 0;
+      updateGroupUI();
+    });
+
+    document.getElementById('btn-arp-toggle').addEventListener('click', () => {
+      if (state.arpRunning) stopGroupEngine();
+      else startGroupEngine();
+    });
+
+    document.getElementById('arp-pattern').addEventListener('change', (e) => {
+      state.arpPattern = e.target.value;
+      state.arpStepIndex = 0;
+      const slidersRow = document.getElementById('arp-sliders-row');
+      slidersRow.style.opacity = state.arpPattern === 'drone' ? '0.45' : '1';
+
+      if (state.arpRunning) {
+        if (state.arpTimerId) {
+          clearTimeout(state.arpTimerId);
+          state.arpTimerId = null;
+        }
+        clearAllGroupVoices();
+        if (state.arpPattern === 'drone') syncDroneVoices();
+        else triggerArpStep();
+      }
+    });
+
+    document.getElementById('arp-bpm-slider').addEventListener('input', (e) => {
+      state.arpBpm = Number(e.target.value);
+      document.getElementById('arp-bpm-label').textContent = `${state.arpBpm} BPM`;
+    });
+
+    document.getElementById('arp-gate-slider').addEventListener('input', (e) => {
+      const pct = Number(e.target.value);
+      state.arpGate = pct / 100;
+      document.getElementById('arp-gate-label').textContent = `${pct}%`;
+    });
+
+    document.getElementById('toggle-geodesics').addEventListener('change', (e) => {
+      state.showCenterGeodesics = e.target.checked;
+    });
+
+    document.querySelectorAll('.geo-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.geodesicMode = btn.dataset.geomode;
+        document.querySelectorAll('.geo-mode-btn').forEach(b => {
+          b.className = 'geo-mode-btn py-1 rounded border border-zinc-800 text-zinc-500';
+        });
+        btn.className = 'geo-mode-btn py-1 rounded border border-cyan-500/40 text-cyan-200 bg-cyan-500/10';
+      });
+    });
+
+    document.getElementById('btn-p-dec').addEventListener('click', () => {
+      rebuildTiling(state.p - 1);
+    });
+
+    document.getElementById('btn-p-inc').addEventListener('click', () => {
+      rebuildTiling(state.p + 1);
+    });
+
+    document.getElementById('btn-pq-45').addEventListener('click', () => {
+      rebuildTiling(4, 5);
+    });
+
+    document.getElementById('btn-pq-64').addEventListener('click', () => {
+      rebuildTiling(6, 4);
+    });
+
+    document.getElementById('toggle-rifts').addEventListener('change', (e) => {
+      state.showRifts = e.target.checked;
+    });
+
+    document.getElementById('toggle-open-edges').addEventListener('change', (e) => {
+      state.showOpenEdges = e.target.checked;
+    });
+
+    document.getElementById('btn-center').addEventListener('click', () => {
+      const anchor = state.cells[state.anchorCellId] || state.cells[0];
+      if (anchor) smoothMoveCellToOrigin(anchor);
+    });
+
+    document.getElementById('btn-farey-scale-mode').addEventListener('click', (e) => {
+      state.fareyLogScale = !state.fareyLogScale;
+      e.currentTarget.textContent = state.fareyLogScale ? 'Log Hz' : 'Hz / Razón';
+      e.currentTarget.className = state.fareyLogScale
+        ? 'px-1.5 py-0.5 rounded border border-cyan-500/50 text-cyan-200 bg-cyan-500/10 transition-colors'
+        : 'px-1.5 py-0.5 rounded border border-zinc-800 text-zinc-400 hover:text-zinc-200 transition-colors';
+    });
+
+    document.getElementById('farey-rows-slider').addEventListener('input', (e) => {
+      const val = Math.max(1, Number(e.target.value) || 24);
+      state.fareyMaxRows = val;
+      const lbl = document.getElementById('farey-rows-label');
+      if (lbl) lbl.textContent = String(val);
+    });
+
+    const btnJi = document.getElementById('btn-tuning-ji');
+    const btnTet = document.getElementById('btn-tuning-tet');
+
+    btnJi.addEventListener('click', () => {
+      state.tuningMode = 'ji';
+      btnJi.className = 'py-1 rounded border border-zinc-600 text-zinc-200 bg-zinc-800/70 mono';
+      btnTet.className = 'py-1 rounded border border-zinc-800 text-zinc-500 mono';
+      updateIntervalLegend();
+      if (state.arpRunning && state.arpPattern === 'drone') syncDroneVoices();
+    });
+
+    btnTet.addEventListener('click', () => {
+      state.tuningMode = 'tet';
+      btnTet.className = 'py-1 rounded border border-zinc-600 text-zinc-200 bg-zinc-800/70 mono';
+      btnJi.className = 'py-1 rounded border border-zinc-800 text-zinc-500 mono';
+      updateIntervalLegend();
+      if (state.arpRunning && state.arpPattern === 'drone') syncDroneVoices();
+    });
+
+    document.querySelectorAll('.wave-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.wave-btn').forEach(b => {
+          b.className = 'wave-btn py-1 rounded border border-zinc-800 text-zinc-500';
+        });
+        btn.className = 'wave-btn py-1 rounded border border-zinc-600 text-zinc-200 bg-zinc-800/70';
+        synth.waveform = btn.dataset.wave;
+        if (state.arpRunning && state.arpPattern === 'drone') syncDroneVoices();
+      });
+    });
+
+    document.getElementById('vol-slider').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      document.getElementById('vol-label').textContent = `${val}%`;
+      synth.setVolume(val / 100);
+    });
+
+    document.getElementById('base-freq-select').addEventListener('change', (e) => {
+      state.baseFreq = Number(e.target.value);
+      document.getElementById('base-freq-label').textContent = `${state.baseFreq.toFixed(1)} Hz`;
+      updateHarmonicAnalysis();
+      if (state.arpRunning && state.arpPattern === 'drone') syncDroneVoices();
+    });
+
+    document.getElementById('btn-panic').addEventListener('click', () => {
+      stopGroupEngine();
+      synth.stopAll();
+      state.activeCells.clear();
+      updateHUD(null);
+    });
+
+    function unlockAudioOnFirstGesture() {
+      synth.init();
+      if (state.arpRunning && state.arpPattern === 'drone') {
+        syncDroneVoices();
+      }
+      window.removeEventListener('pointerdown', unlockAudioOnFirstGesture);
+      window.removeEventListener('keydown', unlockAudioOnFirstGesture);
+    }
+
+    window.addEventListener('pointerdown', unlockAudioOnFirstGesture, { passive: true });
+    window.addEventListener('keydown', unlockAudioOnFirstGesture, { passive: true });
+
+    window.onload = () => {
+      resizeCanvas();
+      rebuildTiling(6, 4);
+      startGroupEngine();
+      requestAnimationFrame(render);
+    };
+  </script>
+</body>
+</html>
