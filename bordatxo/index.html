@@ -6152,23 +6152,35 @@ coche.userData.llamas = [-0.065, 0.065].map((x, i) => {
 
 // Sombra de xaarmon (nº 1 indiscutible del ranking): tres siluetas oscuras del coche que salen
 // disparadas a velocidad hipersónica por el circuito al empezar la carrera.
-const _matSombraX = op => new THREE.MeshBasicMaterial({ color: 0x0a0a16, transparent: true, opacity: op, depthWrite: false });
-const _fantasmasX = [0, 0.011, 0.022].map((retraso, i) => {
+const _matSombraX = op => new THREE.MeshBasicMaterial({ color: 0x07070f, transparent: true, opacity: op, depthWrite: false });
+const _fantasmasX = [0, 0.006, 0.012].map((retraso, i) => {
   const f = crearCocheRC();
-  f.traverse(o => { if (o.isMesh) { o.material = _matSombraX(0.62 - i * 0.19); o.castShadow = false; o.receiveShadow = false; } });
-  f.scale.set(1, 1, 1 + i * 0.7); f.visible = false; f.userData.retraso = retraso; f.name = 'sombra_xaarmon'; scene.add(f);
+  f.traverse(o => { if (o.isMesh) { o.material = _matSombraX(0.82 - i * 0.27); o.castShadow = false; o.receiveShadow = false; } });
+  f.scale.set(1.22, 1.22, 1.22 * (1 + i * 0.8)); f.visible = false; f.userData.retraso = retraso; f.name = 'sombra_xaarmon'; scene.add(f);
   return f;
 });
-const _sombraX = { activa: false, t: 0, dur: 1.0 };
+// espera = 0,6 s parado en la salida (delante del coche, temblando) y luego 2,6 s de vuelta a toda velocidad
+const _sombraX = { activa: false, t: 0, espera: 0.6, dur: 2.6, aviso: false };
 function animarSombraXaarmon(dt) {
   if (!_sombraX.activa) return;
   _sombraX.t += dt;
-  const u = _sombraX.t / _sombraX.dur;
+  const t = _sombraX.t, esp = _sombraX.espera, dur = _sombraX.dur, u0 = 0.03; // u0: ~1,4 m por delante de la salida, a la vista del coche
+  if (t < esp) { // fase 1: xaarmon espera en la salida, justo delante de nuestro coche, vibrando
+    const p = curvaRuta.getPointAt(u0), tg = curvaRuta.getTangentAt(u0);
+    _fantasmasX.forEach((f, i) => { f.visible = i === 0; });
+    const f = _fantasmasX[0];
+    // aparcada ligeramente a la derecha de nuestra línea para que se vea entera junto a nuestro coche
+    f.position.set(p.x + 0.025 * Math.sin(t * 75), alturaSueloCoche(p.x, p.z) + 0.035 + 0.012 * Math.abs(Math.sin(t * 50)), p.z - 0.55);
+    f.rotation.y = Math.atan2(tg.x, tg.z) - 0.12;
+    return;
+  }
+  if (!_sombraX.aviso) { _sombraX.aviso = true; mensajeJuego('💨 ¡xaarmon sale disparado!'); }
+  const u = (t - esp) / dur;
   _fantasmasX.forEach(f => {
-    const uf = u - f.userData.retraso;
-    if (uf < 0 || uf > 1) { f.visible = false; return; }
+    const uf = u0 + u - f.userData.retraso;
+    if (uf < 0 || uf > 1.0) { f.visible = false; return; }
     const p = curvaRuta.getPointAt(uf % 1), tg = curvaRuta.getTangentAt(uf % 1);
-    f.visible = true; f.position.set(p.x, alturaSueloCoche(p.x, p.z) + 0.03, p.z); f.rotation.y = Math.atan2(tg.x, tg.z);
+    f.visible = true; f.position.set(p.x, alturaSueloCoche(p.x, p.z) + 0.035, p.z); f.rotation.y = Math.atan2(tg.x, tg.z);
   });
   if (u > 1.03) { _sombraX.activa = false; _fantasmasX.forEach(f => { f.visible = false; }); }
 }
@@ -6960,15 +6972,23 @@ function entrarJugar() {
   grupoCircuito.visible = true; grupoJarras.visible = true;
   coche.visible = true; coche.position.set(juego.x, juego.y, juego.z); coche.rotation.y = juego.ang;
   coche.userData.llamas.forEach(l => { l.visible = false; });
+  // Cámara persecutoria colocada de golpe detrás del coche (sin vuelo desde la vista anterior):
+  // así se ve desde el primer instante la salida y la sombra de xaarmon.
+  _fwd.set(Math.sin(juego.ang), 0, Math.cos(juego.ang));
+  juego.camPos.set(juego.x, juego.y, juego.z).addScaledVector(_fwd, -1.6); juego.camPos.y += 0.85;
+  juego.camObj.set(juego.x, juego.y, juego.z).addScaledVector(_fwd, 0.8); juego.camObj.y += 0.28;
+  juego.camLista = true;
+  camera.position.copy(juego.camPos); camera.fov = 58; camera.updateProjectionMatrix();
+  camera.lookAt(juego.camObj); controls.target.copy(juego.camObj);
   // xaarmon sale disparado: su sombra recorre el circuito a velocidad hipersónica
-  _sombraX.activa = true; _sombraX.t = 0; _fantasmasX.forEach(f => { f.visible = false; });
+  _sombraX.activa = true; _sombraX.t = 0; _sombraX.aviso = false; _fantasmasX.forEach(f => { f.visible = false; });
   controls.enabled = false;
   document.body.classList.add('jugando');
   btnJugar.textContent = 'Salir'; btnJugar.classList.add('activo');
   document.querySelectorAll('#paseo button').forEach(b => b.classList.remove('activo'));
   actualizarHudJuego();
   musicaEmpezar();
-  mensajeJuego('💨 ¡xaarmon sale disparado!');
+  mensajeJuego('🏁 xaarmon espera en la salida…');
 }
 function salirJugar() {
   if (!juego.activo) return;
