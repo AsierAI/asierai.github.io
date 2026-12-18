@@ -881,3 +881,160 @@ export function crearFarolillo() {
 
   return farolillo;
 }
+
+// ---------------------------------------------------------------------------
+// 9. Mesa larga rústica de madera maciza (1.70 x 0.72, tablero a y = 0.76)
+//    Tablero de 3 tablas gruesas con canto suavizado y juntas visibles, faldón
+//    y patas con travesaños en los extremos, retranqueados ~0.12 m.
+//    Eje largo en X; origen en el centro de la base (y = 0).
+// ---------------------------------------------------------------------------
+function matMaderaMesa(clave, colorBase, colorVeta, repeticiones, colorPlano, rugosidad) {
+  const tex = texturaMaderaProcedural(clave, colorBase, colorVeta, repeticiones, 1);
+  return mat(`${clave}.mat`, {
+    color: tex ? 0xffffff : colorPlano,
+    map: tex,
+    roughness: rugosidad,
+    metalness: 0.0,
+  });
+}
+
+function maderaMesaClara() {
+  return matMaderaMesa('terraza.mesa.vetaClara', '#a9723c', '#6b3d18', 3, 0x9c6534, 0.56);
+}
+function maderaMesaOscura() {
+  return matMaderaMesa('terraza.mesa.vetaOscura', '#8a5526', '#4a270e', 3, 0x7d4c22, 0.62);
+}
+function maderaBancoClara() {
+  return matMaderaMesa('terraza.banco.vetaClara', '#ab7440', '#6d3e19', 4, 0x9e6735, 0.55);
+}
+function maderaBancoOscura() {
+  return matMaderaMesa('terraza.banco.vetaOscura', '#8a5526', '#4a270e', 4, 0x7d4c22, 0.62);
+}
+
+export function crearMesaLarga(ancho = 0.95) {
+  const mesa = new THREE.Group();
+  mesa.name = 'mesa_larga';
+
+  const madera = maderaMesaClara();
+  const maderaOscura = maderaMesaOscura();
+  const clavo = mat('terraza.mesa.clavo', { color: 0x3a2a1b, roughness: 0.48, metalness: 0.55 });
+
+  const largo = 1.70;
+  ancho = Math.max(0.60, Math.min(1.30, ancho)); // ancho del tablero (eje Z local); por defecto 0.95 m
+  const yTablero = 0.76;
+  const espesorTablero = 0.065;
+  const yBajoTablero = yTablero - espesorTablero; // 0.695
+  const xPata = largo / 2 - 0.12; // 0.73, retranqueo de 0.12 m
+  const zPata = ancho / 2 - 0.10; // patas retranqueadas 0.10 m de los cantos largos
+
+  // Tablero de tablas de ~0.236 m con junta de 0.006 m; cara superior a y = 0.76.
+  const nTablas = Math.max(3, Math.round((ancho + 0.006) / 0.242));
+  const anchoTabla = (ancho - 0.006 * (nTablas - 1)) / nTablas;
+  const paso = anchoTabla + 0.006;
+  for (let i = 0; i < nTablas; i++) {
+    const z = (i - (nTablas - 1) / 2) * paso;
+    agregarLosaRedondeada(
+      mesa, `mesa_larga_tabla_${i + 1}`, largo, anchoTabla, espesorTablero,
+      0.012, yTablero, madera, 0.0035, 4
+    ).position.z = z;
+  }
+
+  // Faldón perimetral bajo el tablero (de y = 0.613 a y = 0.693).
+  const alturaFaldon = 0.08;
+  const yFaldon = yBajoTablero - 0.002 - alturaFaldon / 2;
+  const zFaldon = ancho / 2 - 0.05;
+  agregarCaja(mesa, 'mesa_larga_faldon_delantero', 1.46, alturaFaldon, 0.03, 0, yFaldon, zFaldon, maderaOscura);
+  agregarCaja(mesa, 'mesa_larga_faldon_trasero', 1.46, alturaFaldon, 0.03, 0, yFaldon, -zFaldon, maderaOscura);
+  agregarCaja(mesa, 'mesa_larga_faldon_izquierdo', 0.03, alturaFaldon, ancho - 0.10, -xPata, yFaldon, 0, maderaOscura);
+  agregarCaja(mesa, 'mesa_larga_faldon_derecho', 0.03, alturaFaldon, ancho - 0.10, xPata, yFaldon, 0, maderaOscura);
+
+  // Patas robustas de sección rectangular en los extremos, de y = 0 a y = 0.693.
+  const alturaPata = yBajoTablero - 0.002;
+  const lados = [
+    { sx: -1, sufijo: 'izq' },
+    { sx: 1, sufijo: 'der' },
+  ];
+  for (const { sx, sufijo } of lados) {
+    for (const sz of [-1, 1]) {
+      agregarCaja(
+        mesa, `mesa_larga_pata_${sufijo}_${sz > 0 ? 'delantera' : 'trasera'}`,
+        0.095, alturaPata, 0.095, sx * xPata, alturaPata / 2, sz * zPata, maderaOscura
+      );
+    }
+    // Travesaño transversal (tren) que arriostra las dos patas del extremo.
+    agregarCaja(mesa, `mesa_larga_tren_${sufijo}`, 0.09, 0.09, zPata * 2, sx * xPata, 0.17, 0, maderaOscura);
+  }
+
+  // Larguero inferior que une ambos extremos.
+  agregarCaja(mesa, 'mesa_larga_travesano_inferior', 1.46, 0.075, 0.07, 0, 0.17, 0, maderaOscura);
+
+  // Clavijas de ensamble visibles en los faldones largos.
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      agregarCilindro(
+        mesa, `mesa_larga_clavija_${sx > 0 ? 'der' : 'izq'}_${sz > 0 ? 'delantera' : 'trasera'}`,
+        0.011, 0.008, sx * 0.60, yFaldon, sz * (zFaldon + 0.016), clavo, 'z', 10
+      );
+    }
+  }
+
+  return mesa;
+}
+
+// ---------------------------------------------------------------------------
+// 10. Banco largo rústico sin respaldo (1.70 x 0.30, asiento a y = 0.46)
+//     Tablero grueso de 2 tablas con canto suavizado, faldón y patas con
+//     travesaños en los extremos, retranqueados ~0.12 m.
+//     Eje largo en X; origen en el centro de la base (y = 0).
+// ---------------------------------------------------------------------------
+export function crearBancoLargo() {
+  const banco = new THREE.Group();
+  banco.name = 'banco_largo';
+
+  const madera = maderaBancoClara();
+  const maderaOscura = maderaBancoOscura();
+
+  const largo = 1.70;
+  const fondo = 0.30;
+  const yAsiento = 0.46;
+  const espesorTablero = 0.055;
+  const yBajoTablero = yAsiento - espesorTablero; // 0.405
+  const xPata = largo / 2 - 0.12; // 0.73
+
+  // Asiento: 2 tablas de 0.147 m con junta de 0.006 m; cara superior a y = 0.46.
+  const anchoTabla = 0.147;
+  const paso = anchoTabla + 0.006;
+  [-paso / 2, paso / 2].forEach((z, i) => {
+    agregarLosaRedondeada(
+      banco, `banco_largo_tabla_${i + 1}`, largo, anchoTabla, espesorTablero,
+      0.012, yAsiento, madera, 0.0035, 4
+    );
+  });
+
+  // Faldón perimetral bajo el asiento (de y = 0.343 a y = 0.403).
+  const alturaFaldon = 0.06;
+  const yFaldon = yBajoTablero - 0.002 - alturaFaldon / 2;
+  agregarCaja(banco, 'banco_largo_faldon_delantero', 1.44, alturaFaldon, 0.025, 0, yFaldon, 0.12, maderaOscura);
+  agregarCaja(banco, 'banco_largo_faldon_trasero', 1.44, alturaFaldon, 0.025, 0, yFaldon, -0.12, maderaOscura);
+  agregarCaja(banco, 'banco_largo_faldon_izquierdo', 0.025, alturaFaldon, 0.22, -xPata, yFaldon, 0, maderaOscura);
+  agregarCaja(banco, 'banco_largo_faldon_derecho', 0.025, alturaFaldon, 0.22, xPata, yFaldon, 0, maderaOscura);
+
+  // Patas de sección cuadrada en los extremos, de y = 0 a y = 0.403.
+  const alturaPata = yBajoTablero - 0.002;
+  for (const sx of [-1, 1]) {
+    const sufijo = sx > 0 ? 'der' : 'izq';
+    for (const sz of [-1, 1]) {
+      agregarCaja(
+        banco, `banco_largo_pata_${sufijo}_${sz > 0 ? 'delantera' : 'trasera'}`,
+        0.075, alturaPata, 0.075, sx * xPata, alturaPata / 2, sz * 0.10, maderaOscura
+      );
+    }
+    // Travesaño transversal (tren) que arriostra las dos patas del extremo.
+    agregarCaja(banco, `banco_largo_tren_${sufijo}`, 0.07, 0.07, 0.26, sx * xPata, 0.13, 0, maderaOscura);
+  }
+
+  // Larguero inferior que une ambos extremos.
+  agregarCaja(banco, 'banco_largo_travesano_inferior', 1.44, 0.06, 0.06, 0, 0.13, 0, maderaOscura);
+
+  return banco;
+}
