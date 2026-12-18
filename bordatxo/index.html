@@ -69,6 +69,12 @@
   #btnFinal:active { transform: translateY(3px); box-shadow: 0 2px 0 #a8841d; }
   #btnFinal.fracaso { background: #e0625a; color: #fff; box-shadow: 0 5px 0 #8f2c24; font-size: 22px; padding: 12px 42px; letter-spacing: .02em; }
   body.final #playHud { display: none; }
+  /* Contador de vuelta y checkpoint (discreto, arriba en el centro) */
+  #checkHud { display: none; position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 7;
+    background: rgba(20,28,38,.72); color: #fff; font-size: 12.5px; font-weight: 700; letter-spacing: .03em;
+    padding: 6px 15px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
+  body.jugando #checkHud { display: block; }
+  body.final #checkHud { display: none; }
   /* Modo tragaperras */
   #modoTraga { display: none; position: fixed; right: 26px; top: 50%; transform: translateY(-50%); width: 340px; z-index: 25;
     background: linear-gradient(180deg, #1d3466, #0b142c); border: 4px solid #e0b040; border-radius: 18px; padding: 14px 16px 18px;
@@ -106,6 +112,7 @@
   <span class="soloMovil">toca ◀ ▶ para girar · 2 vueltas: terraza → bar → pórtico → terraza · coge las 7 jarras y la cajetilla para ganar</span>
 </div>
 <div id="playMsg"></div>
+<div id="checkHud">Vuelta 1/2 · Checkpoint 1/14</div>
 <audio id="musicaJuego" preload="auto" loop></audio>
 <div id="finalCarrera"><div class="cajaFinal">
   <h2 id="finalTitulo"></h2>
@@ -6247,7 +6254,7 @@ function alturaPuenteMadera(x, z) {
 }
 // Atajo mágico 2: superficie aceleradora (turbo) en la recta interior del bar
 const PAD_TURBO = { x0: -3.05, x1: -1.90, z0: -1.97, z1: -1.13, ganancia: 1.35, velocidad: 9.5 };
-let _texPad = null;
+let _texPad = null, _arosCheckpoint = null, _balizaCheckpoint = null;
 
 const grupoCircuito = new THREE.Group(); grupoCircuito.name = 'circuito'; grupoCircuito.visible = false; scene.add(grupoCircuito);
 {
@@ -6368,6 +6375,48 @@ const grupoCircuito = new THREE.Group(); grupoCircuito.name = 'circuito'; grupoC
     pad.position.set((T.x0 + T.x1) / 2, CFG.interior.suelo + 0.014, (T.z0 + T.z1) / 2);
     pad.name = 'pad_turbo'; pad.renderOrder = 2;
     grupoCircuito.add(pad);
+  }
+
+  // --- Checkpoints visibles: un aro luminoso atravesando la pista en cada checkpoint (el 0 es la meta,
+  //     más grande y bajo el arco). El siguiente checkpoint a pasar brilla en dorado y lleva una baliza. ---
+  {
+    const geoAro = new THREE.TorusGeometry(0.68, 0.045, 10, 36);
+    const geoAroMeta = new THREE.TorusGeometry(0.90, 0.05, 10, 44);
+    _arosCheckpoint = [];
+    for (let i = 0; i < N_CP; i++) {
+      const p = CHECKPOINTS[i], tg = curvaRuta.getTangentAt(i / N_CP), esMeta = i === 0;
+      const aro = new THREE.Mesh(esMeta ? geoAroMeta : geoAro, new THREE.MeshBasicMaterial({ color: 0x53d7ff, transparent: true, opacity: 0.32, depthWrite: false }));
+      aro.name = 'checkpoint_aro_' + i;
+      aro.position.set(p.x, alturaSueloCoche(p.x, p.z) + (esMeta ? 1.04 : 0.72), p.z);
+      aro.rotation.y = Math.atan2(tg.x, tg.z);
+      aro.renderOrder = 3;
+      grupoCircuito.add(aro); _arosCheckpoint.push(aro);
+    }
+    _balizaCheckpoint = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 2.6, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0.30, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    _balizaCheckpoint.name = 'checkpoint_baliza'; _balizaCheckpoint.renderOrder = 3;
+    grupoCircuito.add(_balizaCheckpoint);
+  }
+}
+// Pinta los aros de checkpoint según el que toca pasar (dorado + baliza) y el resto en cian tenue
+function actualizarArosCheckpoint(t) {
+  if (!_arosCheckpoint || !grupoCircuito.visible) return;
+  for (let i = 0; i < _arosCheckpoint.length; i++) {
+    const aro = _arosCheckpoint[i], siguiente = i === juego.check;
+    if (siguiente) {
+      aro.material.color.setHex(0xffd23a); aro.material.opacity = 0.92;
+      aro.scale.setScalar(1 + 0.07 * Math.sin(t * 6));
+    } else {
+      aro.material.color.setHex(i === 0 ? 0xffe9a8 : 0x53d7ff);
+      aro.material.opacity = i === 0 ? 0.26 : 0.30;
+      aro.scale.setScalar(1);
+    }
+  }
+  const p = CHECKPOINTS[juego.check];
+  if (p && _balizaCheckpoint) {
+    _balizaCheckpoint.position.set(p.x, alturaSueloCoche(p.x, p.z) + 1.35, p.z);
+    _balizaCheckpoint.material.opacity = 0.24 + 0.10 * Math.sin(t * 6);
+    _balizaCheckpoint.visible = true;
   }
 }
 
@@ -6560,6 +6609,7 @@ function alturaSueloCoche(x, z) {
   return 0;
 }
 const _playStats = document.getElementById('playStats');
+const _checkHud = document.getElementById('checkHud');
 const _playMsg = document.getElementById('playMsg');
 let _msgTimer = null;
 function mensajeJuego(txt) {
@@ -6961,6 +7011,8 @@ function actualizarHudJuego() {
   _playStats.textContent = 'Vuelta ' + juego.vuelta + '/' + VUELTAS_CARRERA + ' · ' + formatearTiempo(juego.tVuelta) +
     ' · Mejor: ' + (juego.mejor === null ? '—' : formatearTiempo(juego.mejor)) +
     ' · 🍺 ' + (juego.jarras - nCaj) + '/' + (JARRAS.length - 1) + ' · 🚬 ' + nCaj + '/1';
+  if (_checkHud) _checkHud.textContent = 'Vuelta ' + juego.vuelta + '/' + VUELTAS_CARRERA + ' · ' +
+    (juego.check === 0 ? 'Meta ' : 'Checkpoint ') + (juego.check === 0 ? N_CP : juego.check) + '/' + N_CP;
 }
 
 const _fwd = new THREE.Vector3(), _cp = new THREE.Vector3(), _cl = new THREE.Vector3();
@@ -7127,6 +7179,7 @@ renderer.setAnimationLoop(() => {
   }
   animarSusto(_dt);
   animarSombraXaarmon(_dt);
+  actualizarArosCheckpoint(_tAhora / 1000);
   if (_texPad && grupoCircuito.visible) _texPad.offset.x = (_texPad.offset.x + _dt * 1.8) % 1;
   actualizarTraga();
   renderer.render(scene, camera);
@@ -7145,6 +7198,7 @@ window.__bordatxo = { scene, camera, renderer, controls, grupos, CFG, VISTAS, ir
   traga: () => ({ activo: _traga.activo, girando: _traga.girando, tiradaHecha: _traga.tiradaHecha, finales: _traga.finales, creditos: _traga.creditos, mensaje: _tragaMensaje.textContent, boton: _btnTirar.textContent, reelsDom: _reelsTragaDom.map(e => e.textContent), reels3D: _reelsTraga3D.map(m => m ? m.material.map && m.material.map.name : null), bodyClases: document.body.className }),
   terminarCarrera, entrarTragaperras, salirTragaperras, tirarTraga, grupoSusto, escenaSusto,
   PUENTE_MADERA, alturaPuenteMadera, PAD_TURBO, construirRanking, RANKING_RIVALES, estadoSombraX: _sombraX,
+  arosCheckpoint: () => _arosCheckpoint, balizaCheckpoint: () => _balizaCheckpoint,
   sombraXaarmon: () => ({ activa: _sombraX.activa, t: +_sombraX.t.toFixed(2), fantasmas: _fantasmasX.map(f => ({ v: f.visible, x: +f.position.x.toFixed(2), z: +f.position.z.toFixed(2) })) }) };
 </script>
 </body>
