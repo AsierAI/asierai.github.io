@@ -53,7 +53,16 @@
   .cajaFinal { background: linear-gradient(180deg, #1d3060, #0c1630); border: 4px solid #e0b040; border-radius: 22px;
     padding: 26px 44px 30px; text-align: center; color: #fff; box-shadow: 0 14px 50px rgba(0,0,0,.5); max-width: 86vw; }
   #finalTitulo { margin: 0 0 10px; font-size: 34px; letter-spacing: .02em; color: #ffe08a; text-shadow: 0 2px 0 rgba(0,0,0,.4); }
-  #finalResumen { margin: 0 0 20px; font-size: 15px; opacity: .92; }
+  #finalResumen { margin: 0 0 12px; font-size: 15px; opacity: .92; }
+  #finalRanking { margin: 0 auto 18px; text-align: left; font-size: 14px; min-width: 300px; max-width: 400px; background: rgba(0,0,0,.22); border-radius: 12px; padding: 8px 10px; }
+  #finalRanking .tituloRanking { font-size: 11.5px; letter-spacing: .14em; opacity: .7; margin: 0 0 4px 6px; }
+  #finalRanking .fila { display: flex; justify-content: space-between; gap: 14px; padding: 3px 8px; border-radius: 7px; }
+  #finalRanking .fila:nth-child(even) { background: rgba(255,255,255,.05); }
+  #finalRanking .fila.tu { background: rgba(242,201,76,.24); color: #ffe08a; font-weight: 700; }
+  #finalRanking .fila.xaarmon { color: #8fe6ff; font-weight: 800; text-shadow: 0 0 10px rgba(80,200,255,.55); }
+  #finalRanking .puesto { display: inline-block; width: 24px; opacity: .8; }
+  #finalRanking small { opacity: .75; font-weight: 400; }
+  #finalRanking .tiempo { font-variant-numeric: tabular-nums; }
   #btnFinal { border: 0; cursor: pointer; font-weight: 900; font-size: 30px; letter-spacing: .1em; padding: 12px 56px; border-radius: 14px;
     background: #f2c94c; color: #241a00; box-shadow: 0 5px 0 #a8841d; }
   #btnFinal:hover { filter: brightness(1.07); }
@@ -101,6 +110,7 @@
 <div id="finalCarrera"><div class="cajaFinal">
   <h2 id="finalTitulo"></h2>
   <p id="finalResumen"></p>
+  <div id="finalRanking"></div>
   <button id="btnFinal">WIN</button>
 </div></div>
 <div id="modoTraga">
@@ -5971,7 +5981,7 @@ const MUROS_MESAS = []; // cajas de las mesas largas con bancos (se suman a MURO
     [x - dxB, x + dxB].forEach(xb => {
       const b = crearBancoLargo(); b.position.set(xb, T.alto, zT); b.rotation.y = Math.PI / 2; g.add(b);
     });
-    MUROS_MESAS.push({ x0: x - 0.90, x1: x + 0.90, z0: zT - 0.86, z1: zT + 0.86 }); // mesa + bancos
+    MUROS_MESAS.push({ x0: x - 0.90, x1: x + 0.90, z0: zT - 0.86, z1: zT + 0.86, puente: true }); // mesa + bancos (se ignoran si el coche va por el puente de madera)
     ponerVaso(x - 0.18, yT, zT + 0.5, true);
     ponerVaso(x + 0.2, yT, zT - 0.4, adorno === 2);
     if (adorno === 1) ponerJarra(x + 0.12, yT, zT - 0.05);
@@ -6093,6 +6103,7 @@ const juego = {
   teclas: {}, tocarIzq: false, tocarDer: false,
   camPos: new THREE.Vector3(), camObj: new THREE.Vector3(), camLista: false,
   vuelta: 1, check: 1, tVuelta: 0, mejor: null, jarras: 0, terminado: false, victoria: false,
+  boost: 0, tTotal: 0, tiempos: [],
 };
 
 function crearCocheRC() {
@@ -6125,6 +6136,36 @@ function crearCocheRC() {
   return g;
 }
 const coche = crearCocheRC(); coche.visible = false; scene.add(coche);
+// Llamas de turbo del coche (solo visibles al pasar por la superficie aceleradora)
+coche.userData.llamas = [-0.065, 0.065].map((x, i) => {
+  const llama = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.28, 8), new THREE.MeshBasicMaterial({ color: i ? 0x4fe8ff : 0xffb347, transparent: true, opacity: 0.85, depthWrite: false }));
+  llama.name = 'coche_llama'; llama.rotation.x = -Math.PI / 2; llama.position.set(x, 0.10, -0.31); llama.visible = false; coche.add(llama);
+  return llama;
+});
+
+// Sombra de xaarmon (nº 1 indiscutible del ranking): tres siluetas oscuras del coche que salen
+// disparadas a velocidad hipersónica por el circuito al empezar la carrera.
+const _matSombraX = op => new THREE.MeshBasicMaterial({ color: 0x0a0a16, transparent: true, opacity: op, depthWrite: false });
+const _fantasmasX = [0, 0.011, 0.022].map((retraso, i) => {
+  const f = crearCocheRC();
+  f.traverse(o => { if (o.isMesh) { o.material = _matSombraX(0.62 - i * 0.19); o.castShadow = false; o.receiveShadow = false; } });
+  f.scale.set(1, 1, 1 + i * 0.7); f.visible = false; f.userData.retraso = retraso; f.name = 'sombra_xaarmon'; scene.add(f);
+  return f;
+});
+const _sombraX = { activa: false, t: 0, dur: 1.0 };
+function animarSombraXaarmon(dt) {
+  if (!_sombraX.activa) return;
+  _sombraX.t += dt;
+  const u = _sombraX.t / _sombraX.dur;
+  _fantasmasX.forEach(f => {
+    const uf = u - f.userData.retraso;
+    if (uf < 0 || uf > 1) { f.visible = false; return; }
+    const p = curvaRuta.getPointAt(uf % 1), tg = curvaRuta.getTangentAt(uf % 1);
+    f.visible = true; f.position.set(p.x, alturaSueloCoche(p.x, p.z) + 0.03, p.z); f.rotation.y = Math.atan2(tg.x, tg.z);
+  });
+  if (u > 1.03) { _sombraX.activa = false; _fantasmasX.forEach(f => { f.visible = false; }); }
+}
+function pararSombraXaarmon() { _sombraX.activa = false; _fantasmasX.forEach(f => { f.visible = false; }); }
 
 // Circuito: sale de la terraza, entra al bar por la puerta del muro negro, cruza el
 // local, sale por la puerta de la cristalera oeste, rodea el pórtico y vuelve por la terraza.
@@ -6188,6 +6229,26 @@ const RAMPAS = [
   { x: 8.04, z: 0.05, a: 0, l: 0.85, w: 0.94, h: 0.18, base: CFG.terraza.alto },
 ];
 
+// Atajo mágico 1: rampa y puente de tablas de madera por encima de las mesas largas de la terraza
+// (2.º y 3.er juegos de mesas, z 0.60..1.65, altura 1,24 m; las mesas miden 0,90).
+//  - Rampa de subida en X: x 7.6 -> 5.95 (desde la terraza, junto a la esquina del pórtico).
+//  - Puente en X: x 5.95 -> -0.30 por encima de las dos mesas largas (y por delante de la línea de meta).
+//  - Rampa de salida lateral en Z (en el hueco entre las mesas 2 y 1): x -0.30..0.80, z 1.65 -> 2.85,
+//    que devuelve el coche a la recta principal justo después de la meta.
+const PUENTE_MADERA = { z0: 0.60, z1: 1.65, xSube0: 7.6, xSube1: 5.95, xDeck0: -0.30, xSal1: 0.80, zSal1: 2.85, h: 1.24 };
+function alturaPuenteMadera(x, z) {
+  const P = PUENTE_MADERA, base = CFG.terraza.alto;
+  // rampa de salida lateral (hacia +Z) hasta la recta principal
+  if (x >= P.xDeck0 && x <= P.xSal1 && z > P.z1 && z <= P.zSal1) return P.h + (base - P.h) * (z - P.z1) / (P.zSal1 - P.z1);
+  if (z < P.z0 || z > P.z1) return null;
+  if (x <= P.xSube0 && x >= P.xSube1) return base + (P.h - base) * (P.xSube0 - x) / (P.xSube0 - P.xSube1);
+  if (x < P.xSube1 && x >= P.xDeck0) return P.h;
+  return null;
+}
+// Atajo mágico 2: superficie aceleradora (turbo) en la recta interior del bar
+const PAD_TURBO = { x0: -3.05, x1: -1.90, z0: -1.97, z1: -1.13, ganancia: 1.35, velocidad: 9.5 };
+let _texPad = null;
+
 const grupoCircuito = new THREE.Group(); grupoCircuito.name = 'circuito'; grupoCircuito.visible = false; scene.add(grupoCircuito);
 {
   // Banda dorada de la pista siguiendo la curva (a ras del suelo que pise)
@@ -6245,6 +6306,69 @@ const grupoCircuito = new THREE.Group(); grupoCircuito.name = 'circuito'; grupoC
     borde.position.set(0, r.h, r.l / 2 - 0.02); borde.name = 'rampa_borde'; borde.castShadow = true;
     malla.add(borde);
   });
+
+  // --- Atajo mágico: rampa de subida, puente de tablas sobre las dos mesas largas y rampa lateral de salida ---
+  {
+    const P = PUENTE_MADERA, zc = (P.z0 + P.z1) / 2, wP = P.z1 - P.z0;
+    const mMadera = new THREE.MeshStandardMaterial({ color: 0xb0743a, roughness: 0.72, metalness: 0.02 });
+    const mMaderaOsc = new THREE.MeshStandardMaterial({ color: 0x84512a, roughness: 0.78, metalness: 0.02 });
+    const mMaderaClara = new THREE.MeshStandardMaterial({ color: 0xc98d4d, roughness: 0.7, metalness: 0.02 });
+    const tabla = (nombre, geo, x, y, z, m) => { const e = new THREE.Mesh(geo, m); e.name = nombre; e.position.set(x, y, z); e.castShadow = true; e.receiveShadow = true; grupoCircuito.add(e); return e; };
+    // Puente: 5 tablas a lo largo (x P.xDeck0..P.xSube1) con la cara superior a la altura P.h
+    const xP0 = P.xDeck0, xP1 = P.xSube1, LP = xP1 - xP0, xmP = (xP0 + xP1) / 2;
+    const anchoTabla = (wP - 4 * 0.012) / 5;
+    for (let i = 0; i < 5; i++) {
+      tabla('puente_madera_tabla', new THREE.BoxGeometry(LP, 0.07, anchoTabla), xmP, P.h - 0.035, P.z0 + anchoTabla / 2 + i * (anchoTabla + 0.012), i % 2 ? mMadera : mMaderaClara);
+    }
+    // Largueros laterales bajo las tablas
+    [P.z0 + 0.06, P.z1 - 0.06].forEach(z => tabla('puente_madera_larguero', new THREE.BoxGeometry(LP, 0.10, 0.08), xmP, P.h - 0.12, z, mMaderaOsc));
+    // Postes de apoyo (en el hueco entre las mesas 3 y 2, y en las esquinas de la rampa de salida)
+    const hPoste = P.h - 0.17 - 0.14;
+    [2.95, 3.70].forEach(x => [P.z0 + 0.08, P.z1 - 0.08].forEach(z => tabla('puente_madera_postes', new THREE.BoxGeometry(0.07, hPoste, 0.07), x, 0.14 + hPoste / 2, z, mMaderaOsc)));
+    [P.xDeck0 + 0.08, P.xSal1 - 0.08].forEach(x => tabla('puente_madera_postes', new THREE.BoxGeometry(0.07, hPoste, 0.07), x, 0.14 + hPoste / 2, P.z1 + 0.06, mMaderaOsc));
+    // Rampa de subida (en X): tablero inclinado con listones
+    const rampaMadera = (nombre, x0, h0, x1, h1) => {
+      const L = Math.hypot(x0 - x1, h1 - h0), ang = Math.atan2(h0 - h1, x0 - x1);
+      const e = tabla(nombre, new THREE.BoxGeometry(L, 0.07, wP), (x0 + x1) / 2, (h0 + h1) / 2 - 0.035 / Math.cos(ang) + 0.006, zc, mMadera);
+      e.rotation.z = ang;
+      for (let k = -2; k <= 2; k++) {
+        const l = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, wP - 0.08), mMaderaOsc);
+        l.position.set(k * L * 0.18, 0.045, 0); l.name = 'rampa_madera_liston'; l.castShadow = true; e.add(l);
+      }
+      return e;
+    };
+    rampaMadera('rampa_madera_subida', P.xSube0, CFG.terraza.alto + 0.004, P.xSube1, P.h + 0.004);
+    // Rampa de salida lateral (en Z, hacia la recta principal): baja de P.h a la terraza entre z P.z1 y P.zSal1
+    {
+      const wS = P.xSal1 - P.xDeck0, xcS = (P.xSal1 + P.xDeck0) / 2;
+      const h0 = P.h + 0.004, h1 = CFG.terraza.alto + 0.004, L = Math.hypot(P.zSal1 - P.z1, h0 - h1);
+      const ang = Math.atan2(h0 - h1, P.zSal1 - P.z1);
+      const e = tabla('rampa_madera_salida', new THREE.BoxGeometry(wS, 0.07, L), xcS, (h0 + h1) / 2 - 0.035 / Math.cos(ang) + 0.006, (P.z1 + P.zSal1) / 2, mMadera);
+      e.rotation.x = ang; // el extremo +Z baja hacia la terraza
+      for (let k = -2; k <= 2; k++) {
+        const l = new THREE.Mesh(new THREE.BoxGeometry(wS - 0.08, 0.02, 0.05), mMaderaOsc);
+        l.position.set(0, 0.045, k * L * 0.18); l.name = 'rampa_madera_liston'; l.castShadow = true; e.add(l);
+      }
+    }
+  }
+
+  // --- Superficie aceleradora (turbo) en la recta interior del bar: flechas cian animadas ---
+  {
+    const T = PAD_TURBO, cvP = document.createElement('canvas'); cvP.width = 256; cvP.height = 128;
+    const ctxP = cvP.getContext('2d');
+    ctxP.fillStyle = '#0c1a26'; ctxP.fillRect(0, 0, 256, 128);
+    ctxP.fillStyle = '#0c1a26';
+    ctxP.strokeStyle = '#35e3ff'; ctxP.lineWidth = 13; ctxP.lineJoin = 'miter';
+    for (let k = 0; k < 4; k++) { const x = 34 + k * 62; ctxP.beginPath(); ctxP.moveTo(x + 26, 12); ctxP.lineTo(x, 64); ctxP.lineTo(x + 26, 116); ctxP.stroke(); }
+    ctxP.strokeStyle = 'rgba(255,180,60,0.9)'; ctxP.lineWidth = 5; ctxP.strokeRect(3, 3, 250, 122);
+    _texPad = new THREE.CanvasTexture(cvP); _texPad.colorSpace = THREE.SRGBColorSpace;
+    _texPad.wrapS = _texPad.wrapT = THREE.RepeatWrapping;
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(T.x1 - T.x0, T.z1 - T.z0), new THREE.MeshBasicMaterial({ map: _texPad, transparent: true, opacity: 0.95, depthWrite: false }));
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set((T.x0 + T.x1) / 2, CFG.interior.suelo + 0.014, (T.z0 + T.z1) / 2);
+    pad.name = 'pad_turbo'; pad.renderOrder = 2;
+    grupoCircuito.add(pad);
+  }
 }
 
 // Jarras de cerveza a recoger: repartidas por el recorrido (terraza, interior del bar y pórtico)
@@ -6397,11 +6521,14 @@ const MUROS = [
   { x0: -6.03, x1: -5.80, z0: -0.96, z1: 0.04 },   // hoja abierta puerta muro negro
   { x0: 5.45, x1: 6.50, z0: -0.94, z1: -0.68 },    // hoja abierta puerta cristalera
   ...MUROS_MESAS,                                  // 3 mesas largas con bancos junto a la fachada norte
+  { x0: -0.35, x1: 4.0, z0: 0.26, z1: 1.98, puente: true }, // huecos bajo el puente de madera (entre las mesas 3-2 y 2-1): bloqueados a ras de suelo
 ];
-function colisionarCoche(px, pz) {
+function colisionarCoche(px, pz, y = 0) {
+  const porEncima = y > 0.72; // el coche va por el puente de madera: las mesas y el hueco bajo él no chocan
   for (let it = 0; it < 3; it++) {
     for (let k = 0; k < MUROS.length; k++) {
       const b = MUROS[k];
+      if (porEncima && b.puente) continue;
       const qx = Math.max(b.x0, Math.min(px, b.x1)), qz = Math.max(b.z0, Math.min(pz, b.z1));
       const dx = px - qx, dz = pz - qz, d2 = dx * dx + dz * dz;
       if (d2 < CAR_R * CAR_R) {
@@ -6424,6 +6551,8 @@ function colisionarCoche(px, pz) {
   return [px, pz];
 }
 function alturaSueloCoche(x, z) {
+  const hPuente = alturaPuenteMadera(x, z);
+  if (hPuente !== null) return hPuente;                                     // rampas y puente de madera (atajo)
   const I = CFG.interior;
   if (x > I.x0 && x < I.x1 && z > I.z0 && z < I.z1) return I.suelo;        // interior del bar
   if (x > I.x1 && x < 9.6 && z > I.z0 && z < 0.25) return CFG.terraza.alto; // pórtico
@@ -6621,16 +6750,40 @@ function animarSusto(dt) {
 const _finalCarrera = document.getElementById('finalCarrera');
 const _finalTitulo = document.getElementById('finalTitulo');
 const _finalResumen = document.getElementById('finalResumen');
+const _finalRanking = document.getElementById('finalRanking');
 const _btnFinal = document.getElementById('btnFinal');
 const VUELTAS_CARRERA = 2;
+// Ranking final: xaarmon es el nº 1 indiscutible (siempre primero, pase lo que pase)
+const RANKING_RIVALES = [
+  { nombre: 'xaarmon', tiempo: 3.9, nota: '⚡ hipersónico' },
+  { nombre: 'El Gordo', tiempo: 13.6 },
+  { nombre: 'La Boina', tiempo: 14.3 },
+  { nombre: 'El Alien', tiempo: 15.1 },
+  { nombre: 'Turbo Abuela', tiempo: 16.0 },
+  { nombre: 'El Camarero', tiempo: 16.9 },
+  { nombre: 'Patxi', tiempo: 18.2 },
+];
+function construirRanking(totalJugador, exito) {
+  const filas = RANKING_RIVALES.map(r => ({ nombre: r.nombre, tiempo: r.tiempo, nota: r.nota || '', tu: false }));
+  if (Number.isFinite(totalJugador) && totalJugador > 0) filas.push({ nombre: 'Tú', tiempo: totalJugador, nota: exito ? '🏆' : '', tu: true });
+  filas.sort((a, b) => a.tiempo - b.tiempo);
+  filas.sort((a, b) => (a.nombre === 'xaarmon' ? -1 : b.nombre === 'xaarmon' ? 1 : 0));
+  return '<div class="tituloRanking">🏁 CLASIFICACIÓN</div>' + filas.map((f, i) =>
+    '<div class="fila' + (f.tu ? ' tu' : '') + (f.nombre === 'xaarmon' ? ' xaarmon' : '') + '"><span><span class="puesto">' + (i + 1) +
+    '.</span>' + f.nombre + (f.nota ? ' <small>' + f.nota + '</small>' : '') + '</span><span class="tiempo">' + formatearTiempo(f.tiempo) + '</span></div>').join('');
+}
 function terminarCarrera(exito) {
   juego.terminado = true; juego.victoria = exito;
-  juego.vel = 0; juego.giro = 0; juego.teclas = {};
+  juego.vel = 0; juego.giro = 0; juego.teclas = {}; juego.boost = 0;
+  coche.userData.llamas.forEach(l => { l.visible = false; });
+  pararSombraXaarmon();
   musicaParar(); actualizarInterferencia(false); actualizarSusto(false);
   const nCaj = _nCajetillas(), nJar = juego.jarras - nCaj;
   _finalTitulo.textContent = exito ? '¡Has conseguido sacar una Ronda!' : 'No has bebido lo suficiente para Bordatxo';
   _finalResumen.textContent = '🍺 ' + nJar + '/' + (JARRAS.length - 1) + ' · 🚬 ' + nCaj + '/1 · Mejor vuelta: ' +
-    (juego.mejor === null ? '—' : formatearTiempo(juego.mejor));
+    (juego.mejor === null ? '—' : formatearTiempo(juego.mejor)) + ' · Total: ' +
+    (juego.victoria || juego.tTotal > 0 ? formatearTiempo(juego.tTotal) : '—');
+  _finalRanking.innerHTML = construirRanking(juego.tTotal, exito);
   _btnFinal.textContent = exito ? 'WIN' : 'Salir';
   _btnFinal.dataset.accion = exito ? 'win' : 'salir';
   _btnFinal.classList.toggle('fracaso', !exito);
@@ -6752,19 +6905,25 @@ function entrarJugar() {
   juego.vy = 0; juego.enAire = false; juego.rampaPrev = null;
   juego.teclas = {}; juego.tocarIzq = juego.tocarDer = false; juego.camLista = false;
   juego.vuelta = 1; juego.check = 1; juego.tVuelta = 0; juego.mejor = null; juego.jarras = 0;
+  juego.boost = 0; juego.tTotal = 0; juego.tiempos = [];
   JARRAS.forEach(e => { e.recogida = false; e.mesh.visible = true; e.mesh.scale.setScalar(1.15); });
   grupoCircuito.visible = true; grupoJarras.visible = true;
   coche.visible = true; coche.position.set(juego.x, juego.y, juego.z); coche.rotation.y = juego.ang;
+  coche.userData.llamas.forEach(l => { l.visible = false; });
+  // xaarmon sale disparado: su sombra recorre el circuito a velocidad hipersónica
+  _sombraX.activa = true; _sombraX.t = 0; _fantasmasX.forEach(f => { f.visible = false; });
   controls.enabled = false;
   document.body.classList.add('jugando');
   btnJugar.textContent = 'Salir'; btnJugar.classList.add('activo');
   document.querySelectorAll('#paseo button').forEach(b => b.classList.remove('activo'));
   actualizarHudJuego();
   musicaEmpezar();
+  mensajeJuego('💨 ¡xaarmon sale disparado!');
 }
 function salirJugar() {
   if (!juego.activo) return;
   juego.activo = false; juego.terminado = false; coche.visible = false; grupoCircuito.visible = false; grupoJarras.visible = false;
+  pararSombraXaarmon();
   musicaParar(); actualizarInterferencia(false); actualizarSusto(false);
   document.body.classList.remove('jugando', 'final');
   if (_finalCarrera) _finalCarrera.classList.remove('ver');
@@ -6814,7 +6973,8 @@ function actualizarJuego(dt) {
   const der = t.ArrowRight || t.d || t.D || juego.tocarDer;
   const acel = t.ArrowUp || t.w || t.W, frena = t.ArrowDown || t.s || t.S;
   // Velocidad: crucero automático (en móvil basta con ◀ ▶); ↑ acelera, ↓ frena
-  const velObj = frena ? 1.4 : (acel ? 8.0 : 4.4);
+  juego.boost = Math.max(0, juego.boost - dt); // turbo de la superficie aceleradora
+  const velObj = juego.boost > 0 ? PAD_TURBO.velocidad : (frena ? 1.4 : (acel ? 8.0 : 4.4));
   juego.vel += (velObj - juego.vel) * Math.min(1, dt * 3.5);
   const giroObj = (izq ? 1 : 0) - (der ? 1 : 0);
   juego.giro += (giroObj - juego.giro) * Math.min(1, dt * 9);
@@ -6827,7 +6987,7 @@ function actualizarJuego(dt) {
   nx = Math.max(-20.5, Math.min(20.5, nx));
   nz = Math.max(-5.5, Math.min(26.6, nz));
   // colisiones con muros, puertas y mobiliario fijo
-  const rcol = colisionarCoche(nx, nz);
+  const rcol = colisionarCoche(nx, nz, juego.y);
   if (Math.abs(rcol[0] - nx) + Math.abs(rcol[1] - nz) > 0.002) juego.vel *= Math.max(0.35, 1 - dt * 4.5);
   juego.x = rcol[0]; juego.z = rcol[1];
   // Interferencia (pitido agudo, todas las vueltas) y susto del alien (solo en la última vuelta) cerca del pórtico
@@ -6869,6 +7029,11 @@ function actualizarJuego(dt) {
   coche.userData.delanteras.forEach(r => { r.rotation.y = juego.giro * 0.45; });
   coche.userData.ruedas.forEach(r => { r.rotation.x += v * dt / 0.048; });
 
+  // Superficie aceleradora (turbo): al pisarla el coche se lanza a tope ~1,3 s con llamas en la trasera
+  const enPad = juego.x > PAD_TURBO.x0 && juego.x < PAD_TURBO.x1 && juego.z > PAD_TURBO.z0 && juego.z < PAD_TURBO.z1 && juego.y < 0.6;
+  if (enPad && juego.boost < 0.25) { juego.boost = PAD_TURBO.ganancia; mensajeJuego('⚡ ¡Superficie aceleradora!'); }
+  coche.userData.llamas.forEach((l, i) => { l.visible = juego.boost > 0; if (l.visible) l.scale.set(1, 0.85 + 0.45 * Math.abs(Math.sin(_tJuego * 28 + i * 1.7)), 1); });
+
   // --- Jarras de cerveza: giro, flotación y recogida (radio generoso de 0,95 m) ---
   _tJuego += dt;
   JARRAS.forEach(e => {
@@ -6889,15 +7054,19 @@ function actualizarJuego(dt) {
   juego.tVuelta += dt;
   const cp = CHECKPOINTS[juego.check];
   const dcp = Math.hypot(juego.x - cp.x, juego.z - cp.z);
-  // La meta solo cuenta al cruzar de verdad la línea bajo el arco (x = META.x, hacia -X, en un solo paso);
-  // el resto de checkpoints, al pasar a menos de 1,25 m. Así cada vuelta se cuenta exactamente una vez.
-  const cruzaMeta = xAntes >= META.x && juego.x < META.x && (xAntes - juego.x) < 1.5 && Math.abs(juego.z - META.z) < 1.0;
-  const toca = juego.check === 0 ? cruzaMeta : dcp < 1.25;
+  // La meta cuenta al cruzar de verdad la línea (x = META.x, hacia -X, en un solo paso): bajo el arco
+  // o por el puente de madera que pasa justo por delante (z 0.60..1.65). Los checkpoints de la recta de
+  // la terraza también se dan por pasados si el coche va por lo alto del puente (atajo mágico).
+  const enPuente = juego.z > PUENTE_MADERA.z0 - 0.05 && juego.z < PUENTE_MADERA.z1 + 0.05 &&
+                   juego.x > PUENTE_MADERA.xDeck0 - 0.1 && juego.x < PUENTE_MADERA.xSube0;
+  const cruzaMeta = xAntes >= META.x && juego.x < META.x && (xAntes - juego.x) < 1.5 && (Math.abs(juego.z - META.z) < 1.0 || enPuente);
+  const toca = juego.check === 0 ? cruzaMeta : (dcp < 1.25 || (enPuente && Math.abs(cp.z - META.z) < 0.25 && Math.abs(juego.x - cp.x) < 1.3 && juego.y > 1.0));
   if (toca) {
     if (juego.check === 0) { // meta: vuelta completada
       const tiempoV = juego.tVuelta;
       const record = juego.mejor === null || tiempoV < juego.mejor;
       if (record) juego.mejor = tiempoV;
+      juego.tTotal += tiempoV; juego.tiempos.push(tiempoV);
       if (juego.vuelta >= VUELTAS_CARRERA) { // última vuelta: se acaba la carrera
         const nCaj = _nCajetillas(), nJar = juego.jarras - nCaj;
         terminarCarrera(nJar >= JARRAS.length - 1 && nCaj >= 1);
@@ -6957,6 +7126,8 @@ renderer.setAnimationLoop(() => {
     controls.update();
   }
   animarSusto(_dt);
+  animarSombraXaarmon(_dt);
+  if (_texPad && grupoCircuito.visible) _texPad.offset.x = (_texPad.offset.x + _dt * 1.8) % 1;
   actualizarTraga();
   renderer.render(scene, camera);
   if (_sustoFase !== 0) { // el susto del pórtico se dibuja encima de la escena
@@ -6972,7 +7143,9 @@ window.__bordatxo = { scene, camera, renderer, controls, grupos, CFG, VISTAS, ir
   interferencia: () => (_interf ? { activa: _interf.activa, ganancia: +_interf.master.gain.value.toFixed(3), frec: INTERF_FREC, estado: _interf.ctx.state } : null), musica: () => (musicaJuego ? { t: +musicaJuego.currentTime.toFixed(2), volumen: +musicaJuego.volume.toFixed(2), pausada: musicaJuego.paused } : null),
   susto: () => ({ fase: _sustoFase, x: +grupoSusto.position.x.toFixed(2), y: +grupoSusto.position.y.toFixed(2), escala: +grupoSusto.scale.x.toFixed(2), visible: grupoSusto.visible }),
   traga: () => ({ activo: _traga.activo, girando: _traga.girando, tiradaHecha: _traga.tiradaHecha, finales: _traga.finales, creditos: _traga.creditos, mensaje: _tragaMensaje.textContent, boton: _btnTirar.textContent, reelsDom: _reelsTragaDom.map(e => e.textContent), reels3D: _reelsTraga3D.map(m => m ? m.material.map && m.material.map.name : null), bodyClases: document.body.className }),
-  terminarCarrera, entrarTragaperras, salirTragaperras, tirarTraga, grupoSusto, escenaSusto };
+  terminarCarrera, entrarTragaperras, salirTragaperras, tirarTraga, grupoSusto, escenaSusto,
+  PUENTE_MADERA, alturaPuenteMadera, PAD_TURBO, construirRanking, RANKING_RIVALES, estadoSombraX: _sombraX,
+  sombraXaarmon: () => ({ activa: _sombraX.activa, t: +_sombraX.t.toFixed(2), fantasmas: _fantasmasX.map(f => ({ v: f.visible, x: +f.position.x.toFixed(2), z: +f.position.z.toFixed(2) })) }) };
 </script>
 </body>
 </html>
