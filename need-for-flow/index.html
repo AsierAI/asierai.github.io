@@ -8,14 +8,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Need for Flow</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<!-- El ?v= cambia con cada subida para que GitHub Pages / el navegador no sirvan versiones viejas en caché -->
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 
 <!-- Pantalla inicial: título del juego y un botón para cada pantalla -->
 <div id="menu">
   <div class="menu-card">
-    <div class="menu-kicker">MINI SIMULADOR DE FLOW</div>
+    <div class="menu-kicker">MINI SIMULADOR</div>
     <h1 class="logo">NEED FOR <span>FLOW</span></h1>
     <p class="menu-lead">¡Coge las 8 estrellas en tiempo récord!</p>
 
@@ -23,14 +24,20 @@
       <button id="playIce" class="screen-btn ice" type="button">
         <span class="screen-tag">PANTALLA 1 · HIELO</span>
         <strong>POOLS DE HIELO</strong>
-        <small>Cinco bowls de hielo pequeños y muy empinados: para salir hay que orbitar pegado a la pared.</small>
+        <small>Bowls de hielo: orbita pegado a la pared para salir.</small>
         <em>JUGAR <span aria-hidden="true">→</span></em>
       </button>
       <button id="playFlow" class="screen-btn flow" type="button">
         <span class="screen-tag">PANTALLA 2 · HIELO</span>
         <strong>EVERGREEN FLOW</strong>
-        <small>Skatepark congelado inspirado en Evergreen Skateparks: bowls orgánicos encadenados y chaflanes amplios, todo resbaladizo.</small>
+        <small>Skatepark congelado: bowls encadenados y chaflanes amplios.</small>
         <em>JUGAR <span aria-hidden="true">→</span></em>
+      </button>
+      <button id="playExp" class="screen-btn wave" type="button">
+        <span class="screen-tag">PANTALLA 3 · SALTO</span>
+        <strong>SALTOS</strong>
+        <small>Espiral de hielo: acelera, salta y vuela con wingsuit lo más lejos posible.</small>
+        <em>SALTAR <span aria-hidden="true">→</span></em>
       </button>
     </div>
 
@@ -45,7 +52,7 @@
   </div>
 </div>
 
-<!-- Ranking oficial desde la pantalla inicial: top 10 de las dos pantallas -->
+<!-- Ranking oficial desde la pantalla inicial: top 10 de las tres pantallas -->
 <div id="rankBoard" hidden>
   <div class="board-card" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
     <div class="board-head">
@@ -61,8 +68,12 @@
         <h3>EVERGREEN FLOW</h3>
         <div class="board-body" id="boardEvergreen"></div>
       </section>
+      <section class="board-col">
+        <h3>SALTOS</h3>
+        <div class="board-body" id="boardSaltos"></div>
+      </section>
     </div>
-    <p class="board-note">Top 10 · mejores tiempos de cada pantalla, de menor a mayor</p>
+    <p class="board-note">Top 10 · tiempos (de menor a mayor) en las pantallas de hielo y distancia (de mayor a menor) en SALTOS</p>
   </div>
 </div>
 
@@ -77,11 +88,14 @@
     <div class="stat">
       <b id="speed">0</b><i>km/h</i>
     </div>
-    <div class="stat">
-      <b id="stars">0/8</b><i>★</i>
+    <div class="stat" id="statFly" hidden>
+      <b id="flyspeed">0</b><i id="flyLabel">km/h aire</i>
     </div>
     <div class="stat">
-      <b id="time">0.00</b><i>s</i>
+      <b id="stars">0/8</b><i id="stat2Label">★</i>
+    </div>
+    <div class="stat">
+      <b id="time">0.00</b><i id="stat3Label">s</i>
     </div>
   </div>
 
@@ -90,6 +104,11 @@
   </div>
 
   <div id="toast"></div>
+
+  <!-- Contadores verdes del salto (semitransparentes), junto al coche al volar:
+       distancia encima (triangulito hacia abajo) y altura a la derecha (hacia la izquierda) -->
+  <div id="jumpDistTag" class="jump-tag" hidden><span class="jt-cap">DISTANCIA</span><span class="jt-val" id="jumpDistVal">0.0 m</span></div>
+  <div id="jumpHeightTag" class="jump-tag" hidden><span class="jt-arrow"></span><span class="jt-body"><span class="jt-cap">ALTURA</span><span class="jt-val" id="jumpHeightVal">0.0 m</span></span></div>
 
   <div id="touch" hidden>
     <div class="touch-pad touch-steer">
@@ -107,8 +126,8 @@
   <div class="win-card">
     <div class="win-result">
       <div class="win-level" id="winLevel">POOLS DE HIELO</div>
-      <h2>¡8 ESTRELLAS!</h2>
-      <p>TIEMPO</p>
+      <h2 id="winTitle">¡8 ESTRELLAS!</h2>
+      <p id="winLabel">TIEMPO</p>
       <div id="winTime">0.00</div>
 
       <form id="rankForm" class="rank-form" autocomplete="off" novalidate>
@@ -133,12 +152,12 @@
       </div>
       <table id="rankTable" class="rank-table" hidden>
         <thead>
-          <tr><th scope="col">#</th><th scope="col">JUGADOR</th><th scope="col">TIEMPO</th></tr>
+          <tr><th scope="col">#</th><th scope="col">JUGADOR</th><th scope="col" id="rankColValue">TIEMPO</th></tr>
         </thead>
         <tbody id="rankBody"></tbody>
       </table>
       <div id="rankEmpty" class="rank-empty">Cargando ranking…</div>
-      <p class="rank-note">Top 10 · mejores tiempos de esta pantalla, de menor a mayor</p>
+      <p class="rank-note" id="rankNote">Top 10 · mejores tiempos de esta pantalla, de menor a mayor</p>
     </div>
   </div>
 </div>
@@ -152,7 +171,7 @@
 <audio id="music" src="assets/usurbilgo-txoriak.mp3" loop preload="auto"></audio>
 
 <script src="lib/three.min.js"></script>
-<script src="js/ranking-config.js"></script>
-<script src="js/sim.js"></script>
+<script src="js/ranking-config.js?v=18"></script>
+<script src="js/sim.js?v=18"></script>
 </body>
 </html>
