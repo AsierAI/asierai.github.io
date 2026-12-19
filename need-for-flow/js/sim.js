@@ -19,6 +19,26 @@
  *     enlazando transiciones con la inercia, pero con un ambiente cálido de
  *     atardecer y pinos alrededor.
  *
+ *  3) PANTALLA DE SALTOS — LA ESPIRAL (SALTO DESDE LA MONTAÑA): un
+ *     half-pipe / canal de hielo tipo bobsleigh enrollado en una espiral
+ *     descendente (ver spiralDepth) sobre la cumbre plana de una montaña
+ *     procedural (ver mountainY / mountainColor). Se baja girando 1,27 vueltas
+ *     surfeando las paredes, se pisan los aceleradores (boosts), incluido el
+ *     último en la propia rampa, y se sale por UNA sola rampa recta de salida
+ *     (kicker, ver spiralLift) que sube con perfil convexo hasta un labio a
+ *     ~63° para caer lo más lejos posible por la ladera (sin niebla). Sin
+ *     estrellas: modo salto; el récord es la DISTANCIA HORIZONTAL desde el
+ *     despegue hasta tocar la ladera (mínimo jumpMin = 15 m; la altura se
+ *     muestra como dato). En el aire, dos contadores verdes semitransparentes
+ *     junto al coche (#jumpDistTag encima, #jumpHeightTag a la derecha) y
+ *     ranking de saltos pendiente. No tiene ranking en Supabase.
+ *     La montaña (ver MOUNTAIN): cumbre plana, circo de vuelo en el sector de
+ *     salida, aristas y surcos radiales que bajan en todas direcciones, laderas
+ *     largas con pendiente base ~0,30, cordilleras lejanas en el horizonte y
+ *     colores por pendiente (nieve/roca/valle/haze). Al volar el coche
+ *     despliega alitas de wingsuit (def.wingsuit), ver el bloque "Wingsuit" en
+ *     stepPhysics.
+ *
  * El coche va más rápido en general: motor, velocidad punta y frenos se
  * multiplican por CFG.SPEED_MUL / CFG.BRAKE_MUL en todas las superficies.
  *
@@ -91,11 +111,13 @@
     G: 9.81,         // gravedad (m/s²)
     START_X: 0,
     START_Z: 85.0,   // fuera del bowl de salida, en lo alto y apuntando hacia él
+    START_YAW: Math.PI, // rumbo inicial (π = mirando al sur); cada nivel puede cambiarlo
     BLEND: 11.0,     // ancho del chaflán que empalma dos bowls solapados (m)
     SPEED_MUL: 1.5,  // multiplicador global de motor y velocidad punta (ambas pantallas)
     BRAKE_MUL: 1.25, // multiplicador global de frenos
     AIR_ALIGN: 2.2,  // en el aire (1/s): rapidez con la que el coche se alinea con la superficie de abajo
     AIR_STEER: 2.6,  // en el aire (rad/s): giro del volante sobre el eje vertical del propio coche (~150º/s)
+    AIR_STEER_WING: 3.3, // con wingsuit (rad/s): giro más vivo, ayuda a girar en el aire (~190º/s)
   };
 
   // Superficie exterior firme (fuera de todos los bowls)
@@ -105,6 +127,39 @@
 
   const GROUND_COLOR = new THREE.Color('#6f695d');
   const SLUSH_COLOR = new THREE.Color('#b4d9ef');
+
+  // Montaña procedural de la pantalla del salto (ver mountainY): un pico
+  // alpino con la cumbre plana (radio topR, altura CFG.H) donde se asienta la
+  // espiral, un gran CIRCO de cara a la salida del kicker (sector de vuelo),
+  // aristas y contrafuertes que bajan en todas direcciones, laderas largas con
+  // una pendiente base de ~0.30 y, al fondo, cordilleras lejanas que cierran
+  // el horizonte. La malla exterior llega hasta `extent` con paso creciente.
+  const MOUNTAIN = {
+    topR: 50,                 // radio de la cumbre plana (m)
+    // Ladera más tendida que antes (0.30 → 0.22): el terreno cae menos bajo el
+    // planeador y los saltos aterrizan antes (ni vuelos eternos ni récords de
+    // cientos de metros; el salto sigue siendo largo pero se acaba).
+    slope: 0.22, slopeScale: 55,   // pendiente base de la ladera y arranque suave
+    // circo de vuelo: sector centrado en la dirección de salida del kicker
+    // (θ = atan2(z, x) ≈ −1.425 rad, casi sur). face = 1 en |da| ≤ faceHalf−faceEdge,
+    // 0 en |da| ≥ faceHalf. Dentro del circo la caída extra es algo mayor (pero
+    // mucho más suave que antes: 34 m en vez de 72) y las aristas se apagan
+    // (faceMute) para dejar una cara de nieve limpia.
+    flightTh: -1.425, faceHalf: 0.98, faceEdge: 0.80,
+    faceDrop: 34, faceDropSide: 16, faceLen: 190, faceLenSide: 300, faceMute: 0.72,
+    // relieve radial (aristas y surcos): amplitud de las crestas (m)
+    relief: 70,
+    // rugosidad de la ladera (ondulación suave)
+    rugAmp1: 3.5,
+    // cordilleras lejanas (solo paisaje): empiezan a farStart y suben hasta farBase
+    farStart: 1750, farRise: 950, farBase: 1150,
+    extent: 4200, firstStep: 2.5, grow: 1.12,
+    // colores (se usan como colores lineales: el render los pasa a sRGB)
+    snow: new THREE.Color('#8493a6'), snowShade: new THREE.Color('#3c506b'),
+    rock: new THREE.Color('#070b11'), rockDark: new THREE.Color('#030508'),
+    valley: new THREE.Color('#040910'), haze: new THREE.Color('#162a42'),
+    valleyDrop: 640,
+  };
 
   // ---------------------------------------------------------------------------
   // Pantallas / niveles. Cada una tiene sus bowls, sus 8 estrellas, su salida,
@@ -213,14 +268,166 @@
         { x: 30.0, z: -45.0 },      // 8: fuera de los bowls, en el llano (sur de "cola")
       ],
     },
+    {
+      // PANTALLA 3: SALTOS — LA ESPIRAL (MODO SALTO). Un half-pipe / canal de hielo tipo
+      // bobsleigh enrollado en una espiral descendente (ver spiralDepth). Se
+      // entra por el norte, se baja girando 1,27 vueltas hacia dentro surfeando
+      // las paredes, se pasa por encima de los aceleradores (boosts) y al final
+      // una rampa de lanzamiento muy pronunciada dispara el coche hacia arriba
+      // y hacia el sur. El objetivo es CAER LO MÁS LEJOS POSIBLE por la ladera:
+      // el récord es la distancia horizontal desde el despegue hasta tocar la
+      // ladera; un salto cuenta a partir de jumpMin metros (15 m) y su ranking
+      // propio llegará más adelante (aquí no se guarda).
+      id: 'saltos',
+      title: 'PANTALLA DE SALTOS',
+      icy: true,
+      jumpMin: 15.0,   // distancia horizontal mínima (m) para que el salto cuente
+      H: 12, blend: 11.0, startX: 9.0, startZ: 36.0, startYaw: -1.657,
+      // Toda la pista está en la cumbre plana de una montaña procedural larga
+      // (ver mountainY): al saltar por el kicker se sale de la cumbre, se vuela
+      // y se cae por la ladera; al tocar la ladera se mide la distancia.
+      // margin 16: la malla fina (paso 0,5 m) rodea toda la cumbre y el borde
+      // del recuadro cae ya en la ladera, donde el empalme con la malla exterior
+      // (más gruesa) no deja un cuadrado visible alrededor de la espiral.
+      mountain: true, margin: 16,
+      // Al volar: alas de wingsuit (muy poco lift, giro y planeo tipo planeador)
+      wingsuit: true,
+      outside: { grip: 9.0, engine: 8.5, brake: 12, roll: 0.06, drag: 0.0010, vmax: 14 },
+      ground: '#9dbbd8', slabColor: '#101e2f', slushColor: '#9fe4ff',
+      terrainRough: 0.55, terrainMetal: 0.04,
+      // Sin niebla en esta pantalla (near/far enormes): se ve toda la ladera
+      sky: 0x16273f, fogNear: 9000, fogFar: 15000,
+      hemiSky: 0xc4e0ff, hemiGround: 0x1c2a3c, hemiIntensity: 0.72,
+      // sol bajo del sur: ilumina de lleno el circo de vuelo y deja el resto
+      // de la montaña con luces y sombras largas
+      sunColor: 0xe6f0ff, sunIntensity: 1.0, sunPos: [-35, 85, -70],
+      flags: [0x38bdf8, 0x818cf8, 0xa3e635],
+      flagCount: 40, pines: 0,
+      radarFill: 'rgba(110, 220, 255, 0.16)',
+      radarStroke: 'rgba(160, 235, 255, 0.8)',
+      radarSlush: 'rgba(160, 235, 255, 0.1)',
+      bowls: [],
+      // Espiral: centro (cx, cz); empieza en el norte a radio R0 (φ = 0) y gira
+      // en sentido antihorario acercándose al centro: rc(φ) = R0 − pitch·φ.
+      // halfW = semiancho radial del canal; sweep = giro total (rad);
+      // dStart/dMax = profundidad del fondo al entrar / al salir de la espiral;
+      // rampIn = rad de rampa de bajada.
+      // SUBIDA FINAL: desde φ ≈ 6,0 (unos 28,5 m antes del labio) el fondo del
+      // canal empieza a subir con un perfil convexo (la pendiente crece desde 0
+      // hasta lipSlope = 1,95 ≈ 63° en el labio, sin crestas intermedias), y en
+      // φ = sweep (rayo radial de unión) el canal sigue EN LÍNEA RECTA: UNA
+      // sola rampa de salida (kicker recto) de rampLen = 11,5 m, a todo el ancho
+      // del canal (sin recortes: su lado exterior pasa a ~0,2 m del coping de la
+      // vuelta exterior, sin pisarlo). En la rampa el canal se acaba de aplanar
+      // y la plataforma sube E(s) = eLip·(s/rampLen)^ePow (eLip 8 → labio a
+      // H + 8 = 20 m) hasta un labio recto (cresta plana topLen 0,5 y caída
+      // corta dropLen 0,5 por detrás). El fondo del canal vale dEnd ≈ 8,6 en la
+      // unión. Lanza el coche hacia el sur (tangente en P0 ≈ (0,145; −0,989))
+      // por encima de la vuelta exterior y fuera de la montaña. La plataforma
+      // (kickerEdge) es ancha (|u| ≤ 0,90): quien llegue surfando la pared
+      // exterior sube con la rampa (una vez arriba, el borde exterior de la
+      // plataforma forma una pared que lo devuelve al centro).
+      spirals: [
+        {
+          name: 'espiral', cx: 0, cz: 0,
+          R0: 36, halfW: 7, sweep: 8.0, pitch: 3.125,
+          dStart: 6, dMax: 18, rampIn: 0.5,
+          rampLen: 11.5, topLen: 0.5, dropLen: 0.5, eLip: 8.0, ePow: 3.0, lipSlope: 1.95,
+          grip: 0.55, engine: 4.0, brake: 6, roll: 0.07, drag: 0.0009, vmax: 31, slushK: 0,
+          tintA: '#e9f6ff', tintB: '#6aa9d2',
+        },
+      ],
+      // Aceleradores: bandas luminosas que cruzan el canal (en φ) y dan un
+      // empujón hacia delante al pasar por encima. power en m/s. El último
+      // (s = metros de la rampa recta, 0..rampLen) está EN LA PROPIA RAMPA:
+      // banda dorada y más fuerte (14 m/s) que impulsa la subida al labio.
+      boosts: [
+        { phi: 2.15, power: 11 },
+        { phi: 4.1, power: 12 },
+        { phi: 5.9, power: 13 },
+        { s: 3.0, half: 3.0, power: 14, msg: '¡ÚLTIMO ACELERÓN!' },
+      ],
+      stars: [],   // esta pantalla no tiene estrellas: su objetivo es el salto
+    },
   ];
 
   const RIM_START = 0.86;   // a partir de aquí el borde del bowl se redondea
   const RIM_SPAN = 1 - RIM_START;
+  const SP_RIM_START = 0.76; // en las espirales el coping es más ancho (malla más suave)
+  const SP_RIM_SPAN = 1 - SP_RIM_START;
 
   let activeLevel = null;
   let BOWLS = [];
+  let SPIRALS = [];    // espirales / half-pipes enrollados (solo pantalla de saltos)
+  let BOOSTS = [];     // aceleradores (pantalla de saltos): { phi, half, power, cool }
   const RADAR = { cx: 0, cz: 0, viewR: 40 };
+
+  // Suavizado 0→1 con derivada nula en los extremos.
+  function smooth01(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    return t * t * (3 - 2 * t);
+  }
+
+  function compileSpirals(defs) {
+    return (defs || []).map(function (s) {
+      const A = new THREE.Color(s.tintA);
+      const B = new THREE.Color(s.tintB);
+      const cx = s.cx || 0, cz = s.cz || 0;
+      const sweep = s.sweep, pitch = s.pitch, R0 = s.R0;
+      // Marco ORTOGONAL del final de la espiral (φ = sweep): punto P0, radio rc0,
+      // E0 radial hacia fuera y T0 tangente verdadera en P0 (⟂ E0, hacia delante).
+      // La rampa de salto (kicker) es RECTA y arranca en P0 siguiendo T0: el
+      // plano de unión (s = 0) es el rayo radial del final de la espiral, así el
+      // arco y la rampa empalman de sección a sección sin cuñas ni sesgos.
+      const rc0 = R0 - pitch * sweep;
+      const sn = Math.sin(sweep), cs = Math.cos(sweep);
+      const p0x = cx - rc0 * sn, p0z = cz + rc0 * cs;
+      const e0x = -sn, e0z = cs;
+      const t0x = -cs, t0z = -sn;
+      // SUBIDA DEL LABIO: el perfil del centro, en función de la distancia σ al
+      // inicio de la subida, es y_c(σ) = (H − dMax) + C·(σ/Σ)^ePow, con
+      // C = dMax + eLip y Σ = C·ePow / lipSlope. Es convexo (la pendiente crece
+      // desde 0 hasta lipSlope en el labio: el coche siempre queda apretado
+      // contra la rampa, sin crestas intermedias en las que pueda saltar).
+      // Los A = Σ − rampLen primeros metros de la subida van en el ARCO (el
+      // fondo del canal sube de dMax a dEnd) y los rampLen últimos en la RAMPA
+      // RECTA (el canal acaba de aplanarse y sube la plataforma E(s)).
+      const eLip = s.eLip || 0, ePow = s.ePow || 3;
+      const rampLen = s.rampLen || 12, topLen = s.topLen || 1.2, dropLen = s.dropLen || 6;
+      const climbC = s.dMax + eLip;
+      const lipSlope = s.lipSlope || 1.95;
+      const climbLen = eLip > 0 ? (climbC * ePow / lipSlope) : 0;
+      const arcClimb = Math.max(0, climbLen - rampLen);
+      let phiClimb = sweep;   // φ donde empieza a subir el fondo del arco
+      let dEnd = s.dMax;
+      if (eLip > 0) {
+        let dPhi = (-rc0 + Math.sqrt(rc0 * rc0 + 2 * pitch * arcClimb)) / pitch;
+        if (dPhi > sweep) dPhi = sweep;
+        phiClimb = sweep - dPhi;
+        dEnd = s.dMax - climbC * Math.pow((rc0 * dPhi + 0.5 * pitch * dPhi * dPhi) / climbLen, ePow);
+      }
+      return {
+        name: s.name || 'espiral', cx: cx, cz: cz,
+        R0: R0, halfW: s.halfW, sweep: sweep, pitch: pitch,
+        dStart: s.dStart, dMax: s.dMax, rampIn: s.rampIn || 0.4,
+        // subida: ver arriba. phiClimb = inicio de la subida en el arco, dEnd =
+        // fondo del canal en φ = sweep (arranque de la rampa recta).
+        phiClimb: phiClimb, climbC: climbC, climbLen: climbLen, arcClimb: arcClimb, dEnd: dEnd,
+        // rampa recta: rampLen = largo de la subida (m), topLen = cresta plana
+        // tras el labio, dropLen = caída suave por detrás hasta la cumbre.
+        rampLen: rampLen, topLen: topLen, dropLen: dropLen,
+        eLip: eLip, ePow: ePow,
+        // recorte del lado exterior de la rampa (ver kickerOuterU): desde
+        // taperFrom (m) el borde exterior pasa de u = 1 a u = taperTo.
+        taperFrom: s.taperFrom || 0, taperTo: (s.taperTo != null) ? s.taperTo : 1,
+        rc0: rc0, p0x: p0x, p0z: p0z, e0x: e0x, e0z: e0z, t0x: t0x, t0z: t0z,
+        grip: s.grip, engine: s.engine, brake: s.brake, roll: s.roll,
+        drag: s.drag, vmax: s.vmax,
+        colA: [A.r, A.g, A.b], colB: [B.r, B.g, B.b],
+      };
+    });
+  }
 
   function compileBowls(defs) {
     return defs.map(function (b) {
@@ -256,7 +463,212 @@
     return d;
   }
 
-  // Máximo suave (chaflán) de dos profundidades positivas: redondea la cresta
+  // ---------------------------------------------------------------------------
+  // Espiral descendente + kicker recto (pantalla de saltos).
+  //
+  // ESPIRAL (arco): parámetro φ (rad), empieza en el norte (φ = 0) y gira en
+  // sentido antihorario acercándose al centro:
+  //   radio del eje:  rc(φ) = R0 − pitch·φ        (φ de 0 a sweep)
+  //   posición:       (cx, cz) + (−rc·sin φ, rc·cos φ)
+  //   sección:        perfil parabólico en U en la dirección radial
+  //                   u = (r − rc)/halfW ∈ (−1, 1), p(u) = 1 − u² con coping
+  //                   redondeado en |u| > 0.76 (spiralCross)
+  //   fondo:          Dc(φ): rampa de bajada (rampIn) de 0 a dStart, bajada
+  //                   lineal de dStart a dMax y, desde φClimb (≈ 6,0) hasta
+  //                   sweep, la SUBIDA del labio: Dc = dMax − C·(σ/Σ)^ePow con
+  //                   σ = distancia recorrida desde φClimb (ver compileSpirals).
+  //
+  // KICKER RECTO (UNA sola rampa de salida): en φ = sweep (rayo radial de
+  // unión) el canal continúa EN LÍNEA RECTA a lo largo de la tangente T0
+  // (marco ORTOGONAL P0, T0, E0 calculado en compileSpirals), así la salida no
+  // tiene curva ni gancho. Coordenadas locales: s = metros a lo largo de T0
+  // desde P0, u = offset radial / halfW.
+  //   s ∈ [0, rampLen]:  continúa la subida: el fondo Dc se acaba de aplanar
+  //                      (Dc = dMax − C·((A+s)/Σ)^ePow + E(s)) y la plataforma
+  //                      sube E(s) = eLip·(s/rampLen)^ePow, de modo que el centro
+  //                      de la superficie sigue y_c(σ) = H − dMax + C·(σ/Σ)^ePow.
+  //                      El perfil es convexo: la pendiente crece desde 0 hasta
+  //                      lipSlope ≈ 1,95 (63°) en el labio, sin crestas
+  //                      intermedias en las que el coche pueda saltar.
+  //   s = rampLen:       LABIO recto en ángulo: la superficie pasa de subir
+  //                      empinada a una cresta plana (el coche despega limpio).
+  //   s ∈ (rampLen, rampLen+topLen]: cresta plana a eLip.
+  //   después:           caída corta (dropLen) por detrás hasta la cumbre.
+  //   El borde lateral de la elevación (kickerEdge) vale 1 en |u| ≤ 0,90 y baja
+  //   a 0 en |u| = 1 (solo el último medio metro de cada borde).
+  // ---------------------------------------------------------------------------
+  const _sp = { phi: 0, u: 0, r: 0 };   // datos del último punto dentro de la espiral/kicker
+
+  // Perfil transversal de la espiral: p(u) = 1 − u², con coping redondeado.
+  function spiralCross(u) {
+    const au = Math.abs(u);
+    let p = 1 - u * u;
+    if (au > SP_RIM_START) {
+      const t = (au - SP_RIM_START) / SP_RIM_SPAN;
+      const sm = t >= 1 ? 1 : t * t * (3 - 2 * t);
+      p *= 1 - sm;
+    }
+    return p;
+  }
+
+  // Borde de la elevación del kicker: 1 en casi toda la anchura (|u| ≤ 0,90) →
+  // 0 en |u| = 1. La plataforma de la rampa es ancha (12,6 m de los 14 m) para
+  // que el coche suba entero aunque llegue pegado a la pared exterior; solo el
+  // último medio metro de cada borde baja hasta la cumbre.
+  function kickerEdge(u) {
+    const au = Math.abs(u);
+    if (au <= 0.90) return 1;
+    return 1 - smooth01((au - 0.90) / 0.10);
+  }
+
+  // Coordenadas locales (s, u) en la franja recta del kicker.
+  const _ck = { s: 0, u: 0 };
+  function kickerLocal(sp, x, z) {
+    const dx = x - sp.p0x, dz = z - sp.p0z;
+    _ck.s = dx * sp.t0x + dz * sp.t0z;
+    _ck.u = (dx * sp.e0x + dz * sp.e0z) / sp.halfW;
+    return _ck;
+  }
+
+  // Punto (x, z) de la rampa con coordenadas (s, u) de kickerLocal: s metros a
+  // lo largo de la rampa desde P0 y u desvío lateral / halfW (E0 radial).
+  const _kp = { x: 0, z: 0 };
+  function kickerPoint(sp, sl, u) {
+    _kp.x = sp.p0x + sl * sp.t0x + u * sp.halfW * sp.e0x;
+    _kp.z = sp.p0z + sl * sp.t0z + u * sp.halfW * sp.e0z;
+    return _kp;
+  }
+
+  // Borde exterior (u máximo) de la rampa en s = sl. Por defecto es 1 (rampa a
+  // todo el ancho del canal); solo si se define taperFrom > 0 en la espiral, el
+  // lado exterior se recorta a partir de esa distancia hasta taperTo. La espiral
+  // actual no lo usa (la rampa cabe entera sin pisar la vuelta exterior).
+  function kickerOuterU(sp, sl) {
+    if (!(sp.taperFrom > 0) || sl <= sp.taperFrom) return 1;
+    const q = (sl - sp.taperFrom) / Math.max(0.01, sp.rampLen + sp.topLen - sp.taperFrom);
+    return 1 + (sp.taperTo - 1) * smooth01(q);
+  }
+
+  // Profundidad del canal del ARCO de la espiral en (dx, dz) relativo al centro;
+  // -1 si el punto no cae dentro. Si cae, deja _sp.phi/_sp.u/_sp.r con sus datos.
+  function arcChannelDepth(s, dx, dz, r) {
+    const TWO = Math.PI * 2;
+    let phi0 = Math.atan2(dz, dx) - Math.PI * 0.5;
+    phi0 -= Math.floor(phi0 / TWO) * TWO;
+    for (let k = 0; k < 2; k++) {
+      const phi = phi0 + k * TWO;
+      if (phi > s.sweep) break;
+      const rc = s.R0 - s.pitch * phi;
+      const u = (r - rc) / s.halfW;
+      if (u <= -1 || u >= 1) continue;
+      let Dc;
+      if (phi < s.rampIn) Dc = s.dStart * smooth01(phi / s.rampIn);
+      else if (s.eLip && phi > s.phiClimb) {
+        // tramo final del arco: subida del labio (ver compileSpirals). σ es la
+        // distancia recorrida desde el inicio de la subida (φClimb).
+        const dp = s.sweep - phi;
+        const sig = s.arcClimb - (s.rc0 * dp + 0.5 * s.pitch * dp * dp);
+        const uu = sig / s.climbLen;
+        Dc = s.dMax - s.climbC * Math.pow(uu, s.ePow);
+      } else {
+        const den = s.phiClimb - s.rampIn;
+        Dc = den > 1e-6 ? s.dStart + (s.dMax - s.dStart) * ((phi - s.rampIn) / den) : s.dMax;
+      }
+      _sp.phi = phi; _sp.u = u; _sp.r = r;
+      return Dc * spiralCross(u);
+    }
+    return -1;
+  }
+
+  // Profundidad de la superficie de la espiral en (x, z): el ARCO para φ ≤ sweep
+  // (todo él queda detrás del rayo radial de unión) y la RAMPA RECTA para s ≥ 0
+  // (delante de ese rayo), donde continúa la subida del labio y el canal se
+  // acaba de aplanar:
+  //   Dc(s) = dMax − C·((A + s)/Σ)^ePow + eLip·(s / rampLen)^ePow
+  // El lado exterior se limita con kickerOuterU. No hay solapes ni cuñas.
+  function spiralDepth(s, x, z) {
+    const dx = x - s.cx, dz = z - s.cz;
+    const r = Math.hypot(dx, dz);
+    // (1) rampa recta del kicker
+    const ck = kickerLocal(s, x, z);
+    if (ck.s >= 0 && ck.s <= s.rampLen && ck.u > -1 && ck.u < kickerOuterU(s, ck.s)) {
+      _sp.phi = s.sweep + ck.s / Math.max(1, s.rc0);   // fase equivalente para las bandas de color
+      _sp.u = ck.u; _sp.r = r;
+      // La subida continúa la del arco: el fondo del canal se acaba de aplanar
+      // (Dc = dMax − C·((A+s)/Σ)^ePow + E(s), con E(s) = eLip·(s/rampLen)^ePow),
+      // de modo que el centro de la superficie sigue y_c(σ) = H − dMax + C·(σ/Σ)^ePow.
+      let Dc = s.dMax;
+      if (s.eLip) {
+        const sl = ck.s;
+        const uu = (s.arcClimb + sl) / s.climbLen;
+        Dc = s.dMax - s.climbC * Math.pow(uu, s.ePow) + s.eLip * Math.pow(sl / s.rampLen, s.ePow);
+      }
+      return Dc * spiralCross(ck.u);
+    }
+    // (2) arco de la espiral
+    if (r > 0) {
+      const d = arcChannelDepth(s, dx, dz, r);
+      if (d >= 0) return d;
+    }
+    return 0;
+  }
+
+  // Elevación de la rampa (m sobre la cumbre) en (x, z): sube E(t) = eLip·t^ePow
+  // a lo largo de la rampa recta (t = s / rampLen), con una cresta plana
+  // (topLen) tras el labio y una caída corta (dropLen) por detrás.
+  const _sl = { lift: 0, u: 0, s: 0 };
+  function spiralLift(s, x, z) {
+    _sl.lift = 0;
+    if (!s.eLip) return 0;
+    const ck = kickerLocal(s, x, z);
+    const sl = ck.s, L = s.rampLen, top = s.topLen, drop = s.dropLen;
+    if (sl < 0 || sl > L + top + drop) return 0;
+    if (ck.u <= -1 || ck.u >= kickerOuterU(s, sl)) return 0;
+    let lift;
+    if (sl <= L) lift = s.eLip * Math.pow(sl / L, s.ePow);
+    else if (sl <= L + top) lift = s.eLip;
+    else { const q = (sl - L - top) / drop; lift = s.eLip * (1 - smooth01(q)); }
+    lift *= kickerEdge(ck.u);
+    _sl.lift = lift; _sl.u = ck.u; _sl.s = sl;
+    return lift;
+  }
+
+  // Elevación del kicker en (x, z) para cualquiera de las espirales activas.
+  function spiralLiftAt(x, z) {
+    let lift = 0;
+    for (let i = 0; i < SPIRALS.length; i++) {
+      const l = spiralLift(SPIRALS[i], x, z);
+      if (l > lift) lift = l;
+    }
+    return lift;
+  }
+
+  // φ de la espiral (arco) en (x, z) si el punto cae dentro del canal; si no, -1.
+  function spiralPhiAt(s, x, z) {
+    const dx = x - s.cx, dz = z - s.cz;
+    const r = Math.hypot(dx, dz);
+    if (r <= 0) return -1;
+    const TWO = Math.PI * 2;
+    let phi0 = Math.atan2(dz, dx) - Math.PI * 0.5;
+    phi0 -= Math.floor(phi0 / TWO) * TWO;
+    for (let k = 0; k < 2; k++) {
+      const phi = phi0 + k * TWO;
+      if (phi > s.sweep) break;
+      const rc = s.R0 - s.pitch * phi;
+      if (Math.abs(r - rc) <= s.halfW) return phi;
+    }
+    return -1;
+  }
+
+  // Posición local (s, u) en la rampa recta si el coche está sobre ella; null
+  // si no. (Para el último acelerador, colocado en la propia rampa.)
+  function kickerPosAt(s, x, z) {
+    const ck = kickerLocal(s, x, z);
+    if (ck.s < 0 || ck.s > s.rampLen + s.topLen + s.dropLen) return null;
+    if (ck.u <= -1 || ck.u >= kickerOuterU(s, ck.s)) return null;
+    return ck;
+  }
+
   // donde se cruzan dos bowls. Con b=0 se reduce a a (no deforma el terreno).
   function smaxDepth(a, b, k) {
     if (b <= 0) return a;
@@ -311,6 +723,22 @@
       }
       tr += cr * w; tg += cg * w; tb += cb * w;
     }
+    // espirales / half-pipes (pantalla de saltos)
+    for (let i = 0; i < SPIRALS.length; i++) {
+      const c = SPIRALS[i];
+      const d = spiralDepth(c, x, z);
+      if (d <= 1e-5) continue;
+      D = smaxDepth(D, d, CFG.BLEND);
+      const w = d;
+      sumW += w;
+      grip += c.grip * w; engine += c.engine * w; brake += c.brake * w;
+      roll += c.roll * w; drag += c.drag * w; vmax += c.vmax * w;
+
+      // bandas de color a lo largo de la espiral (según φ)
+      const band = Math.floor(_sp.phi * 2.2) % 2;
+      const col = band ? c.colB : c.colA;
+      tr += col[0] * w; tg += col[1] * w; tb += col[2] * w;
+    }
     if (sumW > 0) {
       const inv = 1 / sumW;
       _surf.grip = grip * inv; _surf.engine = engine * inv; _surf.brake = brake * inv;
@@ -334,11 +762,120 @@
       const d = bowlDepth(b, dx, dz, dx * dx + dz * dz);
       if (d > 0) D = smaxDepth(D, d, CFG.BLEND);
     }
+    for (let i = 0; i < SPIRALS.length; i++) {
+      const d = spiralDepth(SPIRALS[i], x, z);
+      if (d > 0) D = smaxDepth(D, d, CFG.BLEND);
+    }
     return D;
   }
 
+  // ---------------------------------------------------------------------------
+  // Montaña procedural (pantalla del salto). Altura absoluta del terreno base
+  // (sin bowls ni espiral) en (x, z). Ver MOUNTAIN.
+  // ---------------------------------------------------------------------------
+  function mountainY(x, z) {
+    const M = MOUNTAIN;
+    const r = Math.hypot(x, z);
+    if (r <= M.topR) return CFG.H;
+    const th = Math.atan2(z, x);
+    const d0 = r - M.topR;
+
+    // (1) perfil radial base: pendiente ~0.30 con arranque suave en la cumbre.
+    const ls = M.slopeScale;
+    let y = CFG.H - M.slope * (d0 - ls * (1 - Math.exp(-d0 / ls)));
+
+    // (2) caída extra de la ladera superior: 34 m en todo el borde de la cumbre
+    //     (hombro) y hasta 72 m dentro del circo de vuelo, el sector de salida
+    //     del kicker. La caída se aplica SIEMPRE (con face = 0 fuera del sector)
+    //     para que no haya escalón en el borde del circo.
+    let da = th - M.flightTh;
+    da -= Math.round(da / (2 * Math.PI)) * 2 * Math.PI;
+    const face = smooth01((M.faceHalf - Math.abs(da)) / M.faceEdge);
+    const A = M.faceDropSide + (M.faceDrop - M.faceDropSide) * face;
+    const L = M.faceLenSide + (M.faceLen - M.faceLenSide) * face;
+    y -= A * smooth01(d0 / L);
+
+    // (3) aristas y surcos: relieve radial con crestas vivas (dos familias de
+    //     crestas que se retuercen un poco con la distancia). Nace en el borde
+    //     de la cumbre, crece y se apaga ladera abajo; dentro del circo de
+    //     vuelo queda muy atenuado.
+    const env = smooth01(d0 / 45);
+    if (env > 0) {
+      const amp = M.relief * env * (0.62 + 0.38 * smooth01(d0 / 300))
+                * Math.exp(-d0 / 1800) * (1 - M.faceMute * face);
+      const a1 = 2.5 * th + 0.36 * Math.sin(2 * th + 0.7) + 0.0009 * r + 0.35;
+      const a2 = 4.5 * th - 0.26 * Math.sin(3 * th + 1.9) - 0.0012 * r + 1.2;
+      // crestas redondeadas (|cos|^p) en vez de aristas en pico: con la malla
+      // exterior, más gruesa lejos de la cumbre, las crestas vivas harían dientes
+      // de sierra; así las aristas salen limpias a cualquier distancia.
+      let c1 = Math.cos(a1 * 0.5); if (c1 < 0) c1 = -c1;
+      let c2 = Math.cos(a2 * 0.5); if (c2 < 0) c2 = -c2;
+      const rho = 0.78 * (Math.pow(c1, 1.55) * 2 - 1) + 0.22 * (Math.pow(c2, 1.35) * 2 - 1);
+      y += rho * amp;
+
+      // (4) rugosidad: ondulación suave que rompe la ladera
+      y += env * (M.rugAmp1 + 0.003 * d0) * Math.sin(x * 0.047 + z * 0.036 + 1.1) * Math.sin(z * 0.041 - x * 0.031 + 0.6);
+    }
+
+    // (5) cordilleras lejanas: la ladera vuelve a subir muy lejos formando
+    //     sierras que cierran el horizonte (solo paisaje).
+    const fr = smooth01((r - M.farStart) / M.farRise);
+    if (fr > 0) {
+      const fade = 1 - 0.45 * smooth01((r - 3500) / 700);
+      const pk = 0.60 + 0.22 * Math.sin(3 * th + 0.7) + 0.14 * Math.sin(5 * th + 2.1)
+               + 0.09 * Math.sin(8 * th + 0.4 + 0.0013 * r) + 0.05 * Math.sin(13 * th + 1.3);
+      y += M.farBase * fr * fade * pk;
+    }
+    return y;
+  }
+
+  // Altura del terreno base (antes de restar la profundidad de bowls/espiral).
+  function baseHeight(x, z) {
+    return (activeLevel && activeLevel.mountain) ? mountainY(x, z) : CFG.H;
+  }
+
+  // Color procedural de la montaña en (x, z) a una altura base `y`: nieve en lo
+  // llano y en las crestas, roca en las paredes (según la pendiente) con
+  // estratos, azul oscuro en el fondo del valle y perspectiva aérea al fondo.
+  const _mtnC = new THREE.Color(), _mtnR = new THREE.Color(), _mtnS = new THREE.Color();
+  function mountainSlope(x, z) {
+    const e = 6.0;
+    const gx = (mountainY(x + e, z) - mountainY(x - e, z)) / (2 * e);
+    const gz = (mountainY(x, z + e) - mountainY(x, z - e)) / (2 * e);
+    return Math.hypot(gx, gz);
+  }
+  function mountainColor(x, y, z) {
+    const M = MOUNTAIN;
+    const H = CFG.H;
+    const r = Math.hypot(x, z);
+    const slope = mountainSlope(x, z);
+    // manchas coherentes de nieve/roca a gran escala (nada de ruido fino, que
+    // con los vértices separados de la malla exterior haría dientes de sierra)
+    const n1 = Math.sin(x * 0.031 + z * 0.027 + 0.7) * Math.sin(z * 0.029 - x * 0.021 + 2.1);
+    const n2 = Math.sin(x * 0.083 - z * 0.069 + 1.3) * Math.sin(z * 0.071 + x * 0.057 + 0.4);
+    const noise = 0.5 + 0.34 * n1 + 0.16 * n2;                    // ~0..1
+    const strata = 0.5 + 0.5 * Math.sin(y * 0.06 + x * 0.005 + z * 0.004 + 1.1 * n1);
+    // roca: en las paredes (pendiente alta) y en franjas desnudas de la ladera
+    const th = 0.62 + 0.45 * noise;
+    let rockAmt = smooth01((slope - th) / 0.42);
+    const streak = smooth01((noise - 0.60) / 0.22) * smooth01((slope - 0.45) / 0.35) * 0.8;
+    if (streak > rockAmt) rockAmt = streak * (0.55 + 0.45 * strata);
+    // nieve: clara en las crestas, azulada en los huecos; roca con estratos
+    _mtnS.copy(M.snow).lerp(M.snowShade, 0.10 + 0.36 * (0.5 - 0.5 * n1) + 0.12 * (0.5 - 0.5 * n2));
+    _mtnR.copy(M.rock).lerp(M.rockDark, 0.25 + 0.35 * strata + 0.20 * n2);
+    _mtnC.copy(_mtnS).lerp(_mtnR, rockAmt);
+    // valle profundo: se enfría y oscurece hacia abajo
+    const rel = Math.max(0, Math.min(1, (y - (H - M.valleyDrop)) / M.valleyDrop));
+    const valAmt = (1 - smooth01(rel / 0.42)) * 0.85;
+    if (valAmt > 0) _mtnC.lerp(M.valley, valAmt);
+    // perspectiva aérea: lo lejano se funde con el azul del horizonte
+    const haze = smooth01((r - 1100) / 2500) * 0.70;
+    if (haze > 0) _mtnC.lerp(M.haze, haze);
+    return _mtnC;
+  }
+
   function surfaceY(x, z) {
-    return CFG.H - sampleSurface(x, z);
+    return baseHeight(x, z) - sampleSurface(x, z) + spiralLiftAt(x, z);
   }
 
   // Normal por gradiente numérico del heightfield (sirve para cualquier empalme)
@@ -364,6 +901,9 @@
     powerSlide: 0,      // 0..1 gas sobre hielo (sobreviraje)
     airFwd: new THREE.Vector3(0, 0, -1), // adelante real del coche en el aire (⊥ car.normal)
     airFwdValid: false, // true mientras se está en el aire con airFwd en uso
+    bank: 0,            // wingsuit: balanceo al girar (rad, + derecha)
+    pitch: -0.5,        // wingsuit: cabeceo de la senda de planeo (rad, + morro arriba)
+    stalled: false,     // wingsuit: alas en pérdida (flyspeed < WING_STALL_V)
     inIce: false,
     grounded: true,
     inside: false,      // ya ha estado dentro del cráter
@@ -377,7 +917,7 @@
     car.pos.set(CFG.START_X, surfaceY(CFG.START_X, CFG.START_Z), CFG.START_Z);
     car.vel.set(0, 0, 0);
     surfaceNormal(CFG.START_X, CFG.START_Z, car.normal);
-    car.yaw = Math.PI;
+    car.yaw = CFG.START_YAW;
     car.steer = 0;
     car.vLong = 0;
     car.vLat = 0;
@@ -385,6 +925,9 @@
     car.powerSlide = 0;
     car.inIce = false;
     car.airFwdValid = false;
+    car.bank = 0;
+    car.pitch = -WING_GLIDE_ANG;
+    car.stalled = false;
     car.airFwd.set(Math.sin(car.yaw), 0, Math.cos(car.yaw));
     car.grounded = true;
     car.inside = false;
@@ -401,6 +944,33 @@
   const _right = new THREE.Vector3();
   const _airN = new THREE.Vector3();   // normal de la superficie bajo el coche en el aire
   const _turnQ = new THREE.Quaternion(); // giro del coche en el aire sobre su eje vertical
+  // temporales del modo wingsuit / planeador
+  const _airF = new THREE.Vector3(), _airR = new THREE.Vector3(), _airU = new THREE.Vector3(), _airU2 = new THREE.Vector3();
+  const _wingAxis = new THREE.Vector3(), _wingDir = new THREE.Vector3();
+  const _UPV = new THREE.Vector3(0, 1, 0);
+  // Wingsuit (solo tras el salto del kicker), modelo de planeador:
+  //  - resistencia: V baja con kD·V² (velocidad de equilibrio en planeo ~29 m/s)
+  //  - senda de planeo: tras el ápice la trayectoria gira hacia "rumbo del coche
+  //    con WING_GLIDE_ANG (~35°) hacia abajo" a WING_GLIDE_ROT rad/s: el coche
+  //    planea (relación ~1,4:1; con flare dosificado algo mejor) pero SIN ganar
+  //    altura ni volar eternamente: las alas son de papel, no un parapente.
+  //  - la gravedad sigue actuando (acelera al bajar, frena al subir).
+  // Ajuste de "menos lift": planeo más tendido (0,62 rad), más resistencia base
+  // (0,0086) y flare más corto (0,16 rad) y con más resistencia inducida (3,0).
+  const WING_GLIDE_ANG = 0.62;  // rad (~35,5°) de planeo neutro bajo la horizontal (relación ~1,4:1)
+  const WING_GLIDE_ROT = 1.9;   // rad/s: giro máximo de la trayectoria hacia la senda (a velocidad plena)
+  const WING_DRAG = 0.0086;     // 1/m: resistencia base (V de equilibrio en planeo neutro ≈ 29 m/s)
+  const WING_FLARE_DRAG = 3.0;  // resistencia inducida extra al levantar el morro (flare)
+  const WING_STALL_V = 13.0;    // m/s (~47 km/h): por debajo de esta flyspeed las alas entran en pérdida
+  const WING_RECOVER = 1.3;     // hay que superar stall·1,3 para recuperar el planeo (salida de pérdida costosa)
+  const WING_V_REF = 22.0;      // m/s: velocidad de referencia para la autoridad de giro (cerca del stall gira poco)
+  const WING_MIN_PUSH = 6;      // m/s² de empujón a lo largo de la senda si V es casi 0
+  const WING_BANK = 0.55;       // rad: balanceo máximo al girar
+  // Cabeceo (pitch) controlado: acelerar = morro abajo (picado); frenar o derrapar
+  // (freno de mano / botón DERRAPE en móvil) = morro arriba (flare).
+  const WING_PITCH_UP = 0.16;   // rad (+9,2°): morro arriba máximo al frenar/derrapar
+  const WING_PITCH_DIVE = 1.0;  // rad (-57°): morro abajo máximo al acelerar
+  const WING_PITCH_RATE = 4.0;  // 1/s: suavizado del cabeceo
 
   function stepPhysics(dt, input) {
     // Superficie bajo el coche: mezcla de los bowls helados que lo cubren o el
@@ -410,6 +980,11 @@
     const surf = inCrater ? _surf : SURFACES.asfalto;
     const slushDrag = inCrater ? _surf.slush : 0;
     const icy = !!(activeLevel && activeLevel.icy);
+    const wingsuit = !!(activeLevel && activeLevel.wingsuit);
+    // Las alas solo se activan al empezar a volar: en el aire Y habiendo
+    // alcanzado la altura del labio de la rampa + 0,2 m (game.airFromKicker,
+    // ver updateJumpState).
+    const wingsOn = wingsuit && !car.grounded && !!game.airFromKicker;
 
     // dirección de giro suavizada
     car.steer += (input.steer - car.steer) * Math.min(1, dt * 10);
@@ -520,7 +1095,9 @@
 
       if (car.steer !== 0) {
         // Mismo sentido que en suelo: a la derecha (steer > 0) el rumbo baja.
-        _turnQ.setFromAxisAngle(car.normal, -car.steer * CFG.AIR_STEER * dt);
+        // Con alas (tras el salto) el volante en el aire es más vivo.
+        const airRate = wingsOn ? CFG.AIR_STEER_WING : CFG.AIR_STEER;
+        _turnQ.setFromAxisAngle(car.normal, -car.steer * airRate * dt);
         car.airFwd.applyQuaternion(_turnQ);
         car.airFwd.normalize();
       }
@@ -533,6 +1110,93 @@
       const wx = ny * car.airFwd.x - car.airFwd.y * car.normal.x;
       const wz = ny * car.airFwd.z - car.airFwd.y * car.normal.z;
       if (wx * wx + wz * wz > 1e-8) car.yaw = Math.atan2(wx, wz);
+
+      // --- Wingsuit: solo tras el salto del kicker (wingsOn) -------------------
+      // Modelo de planeador: (1) resistencia kD·V²; (2) tras el ápice la
+      // trayectoria gira hacia la senda de planeo (rumbo horizontal del coche
+      // bajando WING_GLIDE_ANG ≈ 18°) a WING_GLIDE_ROT rad/s, así el coche
+      // "flarea" y planea en vez de caer en picado; la gravedad sigue sumando
+      // energía al descender. (3) Orientación: morro en la dirección del vuelo
+      // (pitch según la trayectoria) + balanceo (bank) al girar.
+      if (wingsOn) {
+        let vx = car.vel.x, vy = car.vel.y, vz = car.vel.z;
+        let V = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        // (0) PÉRDIDA (stall): si la flyspeed (V) cae por debajo de
+        //     WING_STALL_V las alas dejan de sustentar: no se puede girar la
+        //     trayectoria ni encabritar (solo gravedad y algo de resistencia) y
+        //     el coche cae en picado hasta que recupera V > stall·WING_RECOVER.
+        if (!car.stalled) {
+          if (V < WING_STALL_V) car.stalled = true;
+        } else if (V > WING_STALL_V * WING_RECOVER) {
+          car.stalled = false;
+        }
+        // (1) cabeceo comandado: acelerar = morro abajo; frenar/derrapar = morro
+        //     arriba; sin tocar nada = planeo neutro. En pérdida no manda.
+        const pIn = ((input.brake > 0 || input.handbrake) ? 1 : 0) - (input.throttle > 0 ? 1 : 0);
+        let tgtPitch = -WING_GLIDE_ANG;
+        if (pIn > 0) tgtPitch = -WING_GLIDE_ANG + (WING_PITCH_UP + WING_GLIDE_ANG) * pIn;
+        else if (pIn < 0) tgtPitch = -WING_GLIDE_ANG - (WING_PITCH_DIVE - WING_GLIDE_ANG) * (-pIn);
+        const ctrlPitch = car.stalled ? -1.2 : tgtPitch;
+        car.pitch += (ctrlPitch - car.pitch) * (1 - Math.exp(-WING_PITCH_RATE * dt));
+        // (2) resistencia: base kD·V² más inducida extra al levantar el morro
+        //     (flare): mantenerse con el morro arriba frena y lleva al stall.
+        if (V > 0.01) {
+          let flare = (car.pitch + WING_GLIDE_ANG) / (WING_PITCH_UP + WING_GLIDE_ANG);
+          if (flare < 0) flare = 0; else if (flare > 1) flare = 1;
+          // en pérdida el flujo es turbulento: más resistencia todavía
+          const kD = WING_DRAG * (car.stalled ? 1.6 : (1 + WING_FLARE_DRAG * flare));
+          const nV = Math.max(0, V - kD * V * V * dt);
+          const sc = nV / V;
+          vx *= sc; vy *= sc; vz *= sc; V = nV;
+        }
+        // (3) sustentación / senda de planeo (solo si NO hay pérdida)
+        const fh = Math.hypot(car.airFwd.x, car.airFwd.z);
+        if (!car.stalled && fh > 1e-4) {
+          const hx = car.airFwd.x / fh, hz = car.airFwd.z / fh;
+          const cp = Math.cos(car.pitch), sp = Math.sin(car.pitch);
+          const tx = hx * cp, ty = sp, tz = hz * cp;
+          if (vy <= 1.0 && V > 3) {
+            // girar la dirección de vuelo hacia la senda: la autoridad de giro
+            // depende de la velocidad (cerca del stall las alas responden poco)
+            const q = Math.max(0.1, Math.min(1.05, (V - WING_STALL_V) / (WING_V_REF - WING_STALL_V)));
+            const ux = vx / V, uy = vy / V, uz = vz / V;
+            const ax = uy * tz - uz * ty, ay = uz * tx - ux * tz, az = ux * ty - uy * tx;
+            const sinA = Math.sqrt(ax * ax + ay * ay + az * az);
+            if (sinA > 1e-5) {
+              const ang = Math.atan2(sinA, ux * tx + uy * ty + uz * tz);
+              const rot = Math.min(ang, WING_GLIDE_ROT * q * dt);
+              _turnQ.setFromAxisAngle(_wingAxis.set(ax / sinA, ay / sinA, az / sinA), rot);
+              _wingDir.set(ux, uy, uz).applyQuaternion(_turnQ);
+              vx = _wingDir.x * V; vy = _wingDir.y * V; vz = _wingDir.z * V;
+            }
+          } else if (vy <= 1.0) {
+            // casi parado en el ápice: empujoncito a lo largo de la senda
+            vx += tx * WING_MIN_PUSH * dt; vy += ty * WING_MIN_PUSH * dt; vz += tz * WING_MIN_PUSH * dt;
+          }
+        }
+        car.vel.set(vx, vy, vz);
+        // (4) orientación de planeador: morro hacia la velocidad + balanceo
+        const vlen = car.vel.length();
+        if (vlen > 1) {
+          _airF.copy(car.vel).multiplyScalar(1 / vlen);            // morro (F) = dirección de vuelo
+          _airR.crossVectors(_airF, _UPV);                          // derecha base
+          if (_airR.lengthSq() < 1e-6) _airR.set(1, 0, 0);
+          _airR.normalize();
+          _airU.crossVectors(_airR, _airF).normalize();             // arriba base (⊥ F)
+          const bankTarget = car.steer * WING_BANK;
+          car.bank += (bankTarget - car.bank) * (1 - Math.exp(-6 * dt));
+          const cb = Math.cos(car.bank), sb = Math.sin(car.bank);
+          // al balancearse a la derecha (bank > 0), el "arriba" se inclina hacia la derecha
+          _airU2.copy(_airU).multiplyScalar(cb).addScaledVector(_airR, sb).normalize();
+          car.normal.copy(_airU2);
+          // car.yaw: rumbo horizontal cuya proyección sobre el plano del coche da F
+          const nx = _airU2.x, ny2 = _airU2.y, nz = _airU2.z;
+          const wx2 = ny2 * _airF.x - _airF.y * nx;
+          const wz2 = ny2 * _airF.z - _airF.y * nz;
+          if (wx2 * wx2 + wz2 * wz2 > 1e-8) car.yaw = Math.atan2(wx2, wz2);
+          car.airFwd.copy(_airF);   // el rumbo de vuelo es el morro
+        }
+      }
     }
 
     // integrar posición
@@ -544,6 +1208,9 @@
       car.pos.y = sy;
       surfaceNormal(car.pos.x, car.pos.z, car.normal);
       car.airFwdValid = false;   // en suelo manda car.yaw; al volver a saltar se re-toma de ahí
+      car.bank = 0;
+      car.pitch = -WING_GLIDE_ANG;
+      car.stalled = false;
       const vn = car.vel.dot(car.normal);
       if (vn < 0) car.vel.addScaledVector(car.normal, -vn); // quita la componente que entra
       car.grounded = true;
@@ -554,9 +1221,13 @@
       // pasará o al que va a caer). Al saltar de un bowl a otro se adapta y
       // llega paralelo a la pared/rampa de destino. Interpolación exponencial:
       // mismo resultado a cualquier dt (paso fijo 1/240).
-      surfaceNormal(car.pos.x, car.pos.z, _airN);
-      const kAir = 1 - Math.exp(-CFG.AIR_ALIGN * dt);
-      car.normal.lerp(_airN, kAir).normalize();
+      // Con alas (tras el salto) no: la orientación es de planeador (morro hacia
+      // la velocidad, con pitch y bank) y ya se ha calculado arriba.
+      if (!wingsOn) {
+        surfaceNormal(car.pos.x, car.pos.z, _airN);
+        const kAir = 1 - Math.exp(-CFG.AIR_ALIGN * dt);
+        car.normal.lerp(_airN, kAir).normalize();
+      }
     }
 
     if (car.pos.y > car.best) car.best = car.pos.y;
@@ -580,7 +1251,7 @@
   scene.background = SKY;
   scene.fog = new THREE.Fog(SKY, 95, 270);
 
-  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 500);
+  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 3800);
 
   // En vertical (móvil) se abre el campo de visión para no perder los lados.
   const BASE_FOV = 62;
@@ -617,8 +1288,12 @@
   // ---------------------------------------------------------------------------
   let worldGroup = null;
   let starObjs = [];
+  let boostMat = null;      // material (compartido) de los aceleradores del arco; se pulsa cada frame
+  let boostGoldMat = null;  // material de la banda dorada de la rampa (último acelerón)
 
   function disposeWorld() {
+    boostMat = null;
+    boostGoldMat = null;
     if (!worldGroup) return;
     scene.remove(worldGroup);
     const geos = new Set(), mats = new Set();
@@ -655,6 +1330,7 @@
     SLUSH_COLOR.set(def.slushColor || '#b4d9ef');
 
     // --- encuadre: radar, banderines y rectángulo del heightfield ---
+    // Bowls (y espirales / half-pipes de la pantalla de saltos) definen el área.
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     for (let i = 0; i < BOWLS.length; i++) {
       const b = BOWLS[i];
@@ -663,10 +1339,50 @@
       if (b.z - b.R < minZ) minZ = b.z - b.R;
       if (b.z + b.R > maxZ) maxZ = b.z + b.R;
     }
+    // Espirales: recorrer su eje muestreando φ y quedarse con los bordes exterior
+    // e interior (rc ± halfW) para sacar la caja y el radio de banderines.
+    const spiralPts = [];   // puntos de las dos orillas para el radar
+    for (let i = 0; i < SPIRALS.length; i++) {
+      const s = SPIRALS[i];
+      const n = Math.max(8, Math.ceil(s.sweep / 0.12));
+      const inner = [], outer = [];
+      for (let k = 0; k <= n; k++) {
+        const phi = (k / n) * s.sweep;
+        const rc = s.R0 - s.pitch * phi;
+        for (let e = 0; e < 2; e++) {
+          const rr = rc + (e === 0 ? -s.halfW : s.halfW);
+          const x = s.cx - rr * Math.sin(phi), z = s.cz + rr * Math.cos(phi);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+          (e === 0 ? inner : outer).push([x, z]);
+        }
+      }
+      spiralPts.push({ inner: inner, outer: outer });
+      // Kicker recto: sus dos orillas (u = ±1) a lo largo de T0. Para el recuadro
+      // del heightfield se recorre hasta el final de la caída trasera; para el
+      // radar solo la rampa y la cresta.
+      if (s.eLip) {
+        const kRadarIn = [], kRadarOut = [];
+        const lenFull = s.rampLen + s.topLen + s.dropLen;
+        const nK = Math.max(6, Math.ceil(lenFull / 1.5));
+        for (let k = 0; k <= nK; k++) {
+          const sl = (k / nK) * lenFull;
+          for (let e = 0; e < 2; e++) {
+            const kp = kickerPoint(s, sl, e === 0 ? -1 : kickerOuterU(s, sl));
+            const x = kp.x, z = kp.z;
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+            if (sl <= s.rampLen + s.topLen) (e === 0 ? kRadarIn : kRadarOut).push([x, z]);
+          }
+        }
+        spiralPts.push({ inner: kRadarIn, outer: kRadarOut });
+      }
+    }
+    RADAR.spirals = spiralPts;
     RADAR.cx = (minX + maxX) / 2;
     RADAR.cz = (minZ + maxZ) / 2;
     RADAR.viewR = Math.max(maxX - minX, maxZ - minZ) / 2 + 4;
-    // incluir también la salida (fuera del bowl norte) en el encuadre del radar
+    // incluir también la salida (fuera del bowl / espiral) en el radar
     const startDist = Math.hypot(def.startX - RADAR.cx, def.startZ - RADAR.cz);
     if (startDist + 4 > RADAR.viewR) RADAR.viewR = startDist + 4;
     let flagR = 0;
@@ -675,15 +1391,25 @@
       const d = Math.hypot(b.x - RADAR.cx, b.z - RADAR.cz) + b.R;
       if (d > flagR) flagR = d;
     }
+    for (let i = 0; i < spiralPts.length; i++) {
+      const rings = [spiralPts[i].inner, spiralPts[i].outer];
+      for (let r = 0; r < 2; r++) {
+        for (let k = 0; k < rings[r].length; k++) {
+          const d = Math.hypot(rings[r][k][0] - RADAR.cx, rings[r][k][1] - RADAR.cz);
+          if (d > flagR) flagR = d;
+        }
+      }
+    }
     flagR += 5.5;
 
-    const STEP = 0.5, MARGIN = 10;
+    const STEP = 0.5, MARGIN = (def.margin != null) ? def.margin : 10;
     const X0 = Math.floor((minX - MARGIN) / STEP) * STEP;
     const X1 = Math.ceil((maxX + MARGIN) / STEP) * STEP;
     const Z0 = Math.floor((minZ - MARGIN) / STEP) * STEP;
     const Z1 = Math.ceil((maxZ + MARGIN) / STEP) * STEP;
 
-    // --- Terreno: heightfield con todos los bowls y sus chaflanes de empalme ---
+    // --- Terreno: heightfield con todos los bowls, sus chaflanes de empalme
+    //     y las espirales de la pantalla de saltos ---
     (function buildTerrain() {
       const W = X1 - X0, Dp = Z1 - Z0;
       const nx = Math.round(W / STEP), nz = Math.round(Dp / STEP);
@@ -695,16 +1421,27 @@
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), z = p.getZ(i);
         const depth = sampleSurface(x, z);
-        p.setY(i, CFG.H - depth);
-        // color: terreno exterior -> color del bowl (bandas, poza de hielo)
+        const by = baseHeight(x, z);
+        const lift = spiralLiftAt(x, z);
+        p.setY(i, by - depth + lift);
+        // color: terreno exterior (montaña o llano) -> color del bowl/espiral
         let k = depth / 0.45;
         if (k > 1) k = 1;
         k = k * k * (3 - 2 * k);
         const j = 0.985 + 0.015 * Math.sin(x * 0.9 + z * 1.7);
         const tr = _surf.tr, tg = _surf.tg, tb = _surf.tb;
-        colors[i * 3] = (GROUND_COLOR.r + (tr - GROUND_COLOR.r) * k) * j;
-        colors[i * 3 + 1] = (GROUND_COLOR.g + (tg - GROUND_COLOR.g) * k) * j;
-        colors[i * 3 + 2] = (GROUND_COLOR.b + (tb - GROUND_COLOR.b) * k) * j;
+        let br = GROUND_COLOR.r, bg2 = GROUND_COLOR.g, bb = GROUND_COLOR.b;
+        if (def.mountain) {
+          const mc = mountainColor(x, by, z);
+          br = mc.r; bg2 = mc.g; bb = mc.b;
+        }
+        if (lift > 0) {
+          // el kicker elevado se tiñe de hielo claro para que se vea
+          br = 0.72; bg2 = 0.9; bb = 1.0;
+        }
+        colors[i * 3] = (br + (tr - br) * k) * j;
+        colors[i * 3 + 1] = (bg2 + (tg - bg2) * k) * j;
+        colors[i * 3 + 2] = (bb + (tb - bb) * k) * j;
       }
       p.needsUpdate = true;
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -721,25 +1458,167 @@
       group.add(terrain);
     })();
 
-    // --- Planicie exterior: 4 losas alrededor del heightfield (dejan ver los bowls) ---
-    (function buildSlabs() {
-      const E = 600;
-      const groundMat = new THREE.MeshStandardMaterial({
-        color: GROUND_COLOR.clone(), roughness: def.terrainRough, metalness: def.terrainMetal,
+    // --- Montaña procedural (pantalla del salto) ---------------------------
+    // Malla exterior que rodea la malla fina de la cumbre. El eje de cada lado
+    // crece geométricamente (paso firstStep que se multiplica por `grow`), así
+    // cubre hasta `extent` (±4200 m, más allá del far de la cámara) con pocos
+    // vértices: fino cerca de la cumbre y grueso a lo lejos. En el borde del
+    // hueco (X0..X1, Z0..Z1) se muestrea a 0,5 m, igual que la malla interior,
+    // para que el empalme sea exacto.
+    if (def.mountain) {
+      (function buildMountainMesh() {
+        const M = MOUNTAIN, L = M.extent;
+        function axis(a0, in0, in1, a1) {
+          const nMid = Math.max(1, Math.round((in1 - in0) / STEP));
+          const mid = [];
+          for (let i = 0; i <= nMid; i++) mid.push(in0 + (in1 - in0) * (i / nMid));
+          const left = [];
+          let x = in0, st = M.firstStep;
+          while (x - st > a0 + st * 0.5) { x -= st; left.push(x); st *= M.grow; }
+          left.push(a0);
+          left.reverse();
+          const right = [];
+          x = in1; st = M.firstStep;
+          while (x + st < a1 - st * 0.5) { x += st; right.push(x); st *= M.grow; }
+          right.push(a1);
+          return { arr: left.concat(mid, right), i0: left.length, nMid: nMid };
+        }
+        const ax = axis(-L, X0, X1, L), az = axis(-L, Z0, Z1, L);
+        const xs = ax.arr, zs = az.arr;
+        const NX = xs.length, NZ = zs.length;
+        const pos = new Float32Array(NX * NZ * 3);
+        const col = new Float32Array(NX * NZ * 3);
+        const iX0 = ax.i0, iX1 = ax.i0 + ax.nMid, iZ0 = az.i0, iZ1 = az.i0 + az.nMid;
+        // Solo se calculan los vértices que tocan alguna celda exterior al hueco
+        for (let iz = 0; iz < NZ; iz++) {
+          for (let ix = 0; ix < NX; ix++) {
+            const o = (iz * NX + ix) * 3;
+            const x = xs[ix], z = zs[iz];
+            // vértice interior al hueco (no lo usa ninguna celda exterior): y = 0
+            const inHoleX = ix > iX0 && ix < iX1, inHoleZ = iz > iZ0 && iz < iZ1;
+            if (inHoleX && inHoleZ) { pos[o] = x; pos[o + 1] = 0; pos[o + 2] = z; continue; }
+            const y = mountainY(x, z);
+            pos[o] = x; pos[o + 1] = y; pos[o + 2] = z;
+            const mc = mountainColor(x, y, z);
+            col[o] = mc.r; col[o + 1] = mc.g; col[o + 2] = mc.b;
+          }
+        }
+        // índices: todas las celdas menos las que caen dentro del hueco interior
+        const idx = [];
+        for (let iz = 0; iz < NZ - 1; iz++) {
+          for (let ix = 0; ix < NX - 1; ix++) {
+            if (ix >= iX0 && ix < iX1 && iz >= iZ0 && iz < iZ1) continue;
+            const a = iz * NX + ix, b = a + 1, c = a + NX, d = c + 1;
+            idx.push(a, c, b, b, c, d);
+          }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        g.setIndex(idx);
+        g.computeVertexNormals();
+        // mismos parámetros que la malla fina de la cumbre para que el empalme
+        // entre ambas no se note como un recuadro
+        const mMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff, vertexColors: true,
+          roughness: def.terrainRough, metalness: def.terrainMetal,
+        });
+        const mesh = new THREE.Mesh(g, mMat);
+        mesh.receiveShadow = true;
+        mesh.castShadow = false;
+        group.add(mesh);
+      })();
+    }
+
+    // --- Planicie exterior: 4 losas alrededor del heightfield (dejan ver los
+    //     bowls). En la montaña no hacen falta: la malla de la montaña llega
+    //     más allá del alcance de la cámara en todas las direcciones. ---
+    if (!def.mountain) {
+      (function buildSlabs() {
+        const E = 900;
+        const groundMat = new THREE.MeshStandardMaterial({
+          color: GROUND_COLOR.clone(), roughness: def.terrainRough, metalness: def.terrainMetal,
+        });
+        function slab(x0, x1, z0, z1) {
+          const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
+          g.rotateX(-Math.PI / 2);
+          g.translate((x0 + x1) / 2, CFG.H, (z0 + z1) / 2);
+          const m = new THREE.Mesh(g, groundMat);
+          m.receiveShadow = true;
+          group.add(m);
+        }
+        slab(-E, X0, -E, E);
+        slab(X1, E, -E, E);
+        slab(X0, X1, -E, Z0);
+        slab(X0, X1, Z1, E);
+      })();
+    }
+
+    // --- Aceleradores (pantalla de saltos): bandas luminosas que cruzan el
+    //     canal en perpendicular al avance y dan un empujón al pasar. Las del
+    //     arco son turquesa; la de la rampa recta (bp.s) es dorada y más ancha. ---
+    if (def.boosts && def.boosts.length && SPIRALS.length) {
+      boostMat = new THREE.MeshBasicMaterial({
+        color: 0x4dffd2, transparent: true, opacity: 0.75, depthWrite: false,
+        side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending,
       });
-      function slab(x0, x1, z0, z1) {
-        const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0);
-        g.rotateX(-Math.PI / 2);
-        g.translate((x0 + x1) / 2, CFG.H, (z0 + z1) / 2);
-        const m = new THREE.Mesh(g, groundMat);
-        m.receiveShadow = true;
-        group.add(m);
+      boostGoldMat = new THREE.MeshBasicMaterial({
+        color: 0xffc23d, transparent: true, opacity: 0.85, depthWrite: false,
+        side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending,
+      });
+      const sp = SPIRALS[0];
+      const NU = 24;
+      for (let bi = 0; bi < def.boosts.length; bi++) {
+        const bp = def.boosts[bi];
+        const vpos = [], vidx = [];
+        if (bp.s != null) {
+          // banda dorada sobre la rampa recta: dos bordes en s = bp.s ± 0,8 m
+          const HALF_S = 0.8;
+          for (let e = 0; e < 2; e++) {
+            const sl = bp.s + (e === 0 ? -HALF_S : HALF_S);
+            for (let k = 0; k <= NU; k++) {
+              const u = -0.97 + (1.94 * k) / NU;
+              const kp = kickerPoint(sp, sl, u);
+              const x = kp.x, z = kp.z;
+              vpos.push(x, surfaceY(x, z) + 0.07, z);
+            }
+          }
+          for (let k = 0; k < NU; k++) {
+            const a = k, b2 = k + 1, c = NU + 1 + k, d2 = NU + 2 + k;
+            vidx.push(a, c, b2, b2, c, d2);
+          }
+          const bg = new THREE.BufferGeometry();
+          bg.setAttribute('position', new THREE.Float32BufferAttribute(vpos, 3));
+          bg.setIndex(vidx);
+          const bm = new THREE.Mesh(bg, boostGoldMat);
+          bm.renderOrder = 1;
+          group.add(bm);
+          continue;
+        }
+        const HALF = 0.03;
+        for (let e = 0; e < 2; e++) {
+          const phi = bp.phi + (e === 0 ? -HALF : HALF);
+          const rc = sp.R0 - sp.pitch * phi;
+          for (let k = 0; k <= NU; k++) {
+            const u = -0.94 + (1.88 * k) / NU;
+            const rr = rc + u * sp.halfW;
+            const x = sp.cx - rr * Math.sin(phi), z = sp.cz + rr * Math.cos(phi);
+            const y = CFG.H - spiralDepth(sp, x, z) + 0.07;
+            vpos.push(x, y, z);
+          }
+        }
+        for (let k = 0; k < NU; k++) {
+          const a = k, b2 = k + 1, c = NU + 1 + k, d2 = NU + 2 + k;
+          vidx.push(a, c, b2, b2, c, d2);
+        }
+        const bg = new THREE.BufferGeometry();
+        bg.setAttribute('position', new THREE.Float32BufferAttribute(vpos, 3));
+        bg.setIndex(vidx);
+        const bm = new THREE.Mesh(bg, boostMat);
+        bm.renderOrder = 1;
+        group.add(bm);
       }
-      slab(-E, X0, -E, E);
-      slab(X1, E, -E, E);
-      slab(X0, X1, -E, Z0);
-      slab(X0, X1, Z1, E);
-    })();
+    }
 
     // --- Banderines alrededor (dan sensación de velocidad) ---
     (function buildFlags() {
@@ -913,8 +1792,20 @@
     CFG.BLEND = def.blend;
     CFG.START_X = def.startX;
     CFG.START_Z = def.startZ;
+    CFG.START_YAW = (typeof def.startYaw === 'number') ? def.startYaw : Math.PI;
     SURFACES.asfalto = Object.assign({}, def.outside);
     BOWLS = compileBowls(def.bowls);
+    SPIRALS = compileSpirals(def.spirals);
+    BOOSTS = (def.boosts || []).map(function (b) {
+      const kicker = (b.s != null);
+      // half: media anchura de disparo (rad en el arco, metros en la rampa).
+      // Es más ancha que la banda visible para que no se escape a alta velocidad.
+      return {
+        kicker: kicker, phi: kicker ? 0 : b.phi, s: kicker ? b.s : 0,
+        half: b.half || (kicker ? 3.0 : 0.06), power: b.power || 8,
+        msg: b.msg || '¡ACELERÓN!', cool: 0,
+      };
+    });
     buildWorld(def);
   }
 
@@ -928,6 +1819,7 @@
 
   const wheels = [];
   const frontPivots = [];
+  const wings = [];   // alitas triangulares de wingsuit (pantalla del salto, en el aire)
 
   (function buildCar() {
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xd94836, roughness: 0.38, metalness: 0.35 });
@@ -998,6 +1890,28 @@
       wheels.push(tire);
       if (isFront) frontPivots.push(pivot);
     }
+
+    // Alitas de wingsuit: dos triángulos finos a los lados del coche, como una
+    // membrana entre la parte delantera y la trasera con la punta hacia fuera y
+    // retrasada. Están ocultas salvo al volar en la pantalla del salto.
+    const wingMat = new THREE.MeshStandardMaterial({
+      color: 0xff6a4a, roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide,
+      emissive: 0x5a120a, emissiveIntensity: 0.6,
+    });
+    [1, -1].forEach(function (sgn) {
+      // anclaje delantero (junto a la puerta), anclaje trasero y punta exterior
+      const a = [sgn * 0.98, 0.76, 1.45];
+      const b = [sgn * 0.98, 0.76, -1.45];
+      const c = [sgn * 2.6, 0.74, -0.85];
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]], 3));
+      g.computeVertexNormals();
+      const wing = new THREE.Mesh(g, wingMat);
+      wing.castShadow = true;
+      wing.visible = false;
+      carGroup.add(wing);
+      wings.push(wing);
+    });
   })();
 
   // ---------------------------------------------------------------------------
@@ -1304,6 +2218,21 @@
         if (c > rim) rim = c;
       }
     }
+    // Espirales / half-pipes (pantalla de saltos): su "coping" son las dos
+    // bandas redondeadas de los bordes del canal (|u| en el último 14 %).
+    for (let i = 0; i < SPIRALS.length; i++) {
+      const c = SPIRALS[i];
+      const d = spiralDepth(c, x, z);
+      if (d <= 1e-5) continue;
+      if (d > rawMax) rawMax = d;
+      D = smaxDepth(D, d, k);
+      const au = Math.abs(_sp.u);
+      if (au > SP_RIM_START) {
+        const t = (au - SP_RIM_START) / SP_RIM_SPAN;
+        const g = Math.sin(Math.PI * t);
+        if (g > rim) rim = g;
+      }
+    }
     if (D <= 1e-5) return 0;
     const seam = (D - rawMax) / (k * 0.25);   // 0 fuera del empalme, 1 en la cresta
     const s = seam > 1 ? 1 : seam;
@@ -1533,6 +2462,11 @@
     speed: document.getElementById('speed'),
     stars: document.getElementById('stars'),
     time: document.getElementById('time'),
+    stat2Label: document.getElementById('stat2Label'),
+    stat3Label: document.getElementById('stat3Label'),
+    statFly: document.getElementById('statFly'),
+    fly: document.getElementById('flyspeed'),
+    flyLabel: document.getElementById('flyLabel'),
     toast: document.getElementById('toast'),
     radar: document.getElementById('radarCanvas'),
   };
@@ -1551,12 +2485,19 @@
   // ---------------------------------------------------------------------------
   const winEl = document.getElementById('win');
   const winTimeEl = document.getElementById('winTime');
+  const winTitleEl = document.getElementById('winTitle');
+  const winLabelEl = document.getElementById('winLabel');
+  const jumpDistTagEl = document.getElementById('jumpDistTag');
+  const jumpDistValEl = document.getElementById('jumpDistVal');
+  const jumpHeightTagEl = document.getElementById('jumpHeightTag');
+  const jumpHeightValEl = document.getElementById('jumpHeightVal');
   const restartBtn = document.getElementById('restartBtn');
   const winMenuBtn = document.getElementById('winMenuBtn');
   const menuEl = document.getElementById('menu');
   const hudEl = document.getElementById('hud');
   const playIceBtn = document.getElementById('playIce');
   const playFlowBtn = document.getElementById('playFlow');
+  const playExpBtn = document.getElementById('playExp');
   const menuBtn = document.getElementById('menuBtn');
   const restartHudBtn = document.getElementById('restartHudBtn');
   const winLevelEl = document.getElementById('winLevel');
@@ -1565,7 +2506,9 @@
   const rankSubmitBtn = document.getElementById('rankSubmit');
   const rankStatusEl = document.getElementById('rankStatus');
   const rankLevelTag = document.getElementById('rankLevelTag');
+  const rankNoteEl = document.getElementById('rankNote');
   const rankTable = document.getElementById('rankTable');
+  const rankColValueEl = document.getElementById('rankColValue');
   const rankBody = document.getElementById('rankBody');
   const rankEmpty = document.getElementById('rankEmpty');
   const menuRankBtn = document.getElementById('menuRankBtn');
@@ -1574,6 +2517,7 @@
   const boardBodies = {
     ice: document.getElementById('boardIce'),
     evergreen: document.getElementById('boardEvergreen'),
+    saltos: document.getElementById('boardSaltos'),
   };
   const musicEl = document.getElementById('music');
 
@@ -1584,6 +2528,16 @@
     started: false,    // el coche se suelta con la primera orden de conducción
     timing: false,     // el cronómetro corre desde que se coge la 1.ª estrella
     startTime: 0, elapsed: 0, finished: false, finalTime: 0,
+    // Modo salto (pantalla de saltos): altura sobre el borde de la rampa (y = CFG.H)
+    air: false,        // true mientras el coche está en el aire
+    airPeak: 0,        // altura máxima (y absoluta) del salto en curso
+    airX: 0, airZ: 0,  // punto (x, z) donde empezó el vuelo actual
+    airFromKicker: false, // vuelo actual ya empezado a la altura del labio + 0,2 m (con alas)
+    currentJump: 0,    // altura en curso sobre el labio (m), en vivo
+    currentDist: 0,    // distancia horizontal en curso desde el despegue (m)
+    lastJump: 0,       // distancia horizontal del último salto válido (m)
+    lastHeight: 0,     // altura máxima del último salto válido (m)
+    bestJump: 0,       // récord de la sesión: distancia horizontal (m)
   };
 
   function fmtTime(t) {
@@ -1635,10 +2589,126 @@
   }
 
   function showWin() {
+    winTitleEl.textContent = '¡8 ESTRELLAS!';
+    winLabelEl.textContent = 'TIEMPO';
     winTimeEl.textContent = fmtTime(game.finalTime);
     clearInput();
     winEl.hidden = false;
     openRanking();
+  }
+
+  // --- Modo salto (pantalla de saltos) ---------------------------------------
+  // El récord es la DISTANCIA HORIZONTAL recorrida en el aire desde que el
+  // coche despega del kicker hasta que vuelve a tocar la ladera. Un salto
+  // cuenta si despegó del kicker y la distancia es >= jumpMin (15 m).
+  // La altura (máxima sobre el labio) se sigue mostrando en el contador verde.
+  function showJumpWin(dist, height, isRecord) {
+    winTitleEl.textContent = isRecord ? '¡NUEVO RÉCORD!' : '¡SALTO VÁLIDO!';
+    winLabelEl.textContent = 'DISTANCIA DEL SALTO';
+    winTimeEl.textContent = dist.toFixed(2) + ' m';
+    clearInput();
+    winEl.hidden = false;
+    openRanking();
+  }
+
+  function registerJump(dist, height) {
+    game.lastJump = dist;
+    game.lastHeight = height;
+    const isRecord = dist > game.bestJump + 1e-6;
+    if (isRecord) game.bestJump = dist;
+    game.finished = true;   // se congela la partida y se muestra el panel
+    showJumpWin(dist, height, isRecord);
+  }
+
+  // Altura del labio del kicker: las marcas de altura se miden desde aquí.
+  function jumpBaseY() {
+    return CFG.H + ((SPIRALS.length && SPIRALS[0].eLip) ? SPIRALS[0].eLip : 0);
+  }
+
+  // Margen (m) por encima de la altura del labio a partir del cual el coche
+  // "empieza a volar" (se activan las alas y cuenta el salto).
+  const JUMP_START_MARGIN = 0.2;
+
+  // Se llama cada frame durante el juego: detecta el despegue (guarda el punto
+  // de salida), sigue la distancia horizontal y la altura en el aire, y al
+  // aterrizar (tocar la ladera) valida el salto.
+  function updateJumpState() {
+    if (!activeLevel || !activeLevel.jumpMin) return;
+    if (screen !== 'play' || !game.started || game.finished) return;
+    const base = jumpBaseY();
+    if (!car.grounded) {
+      if (!game.air) {
+        game.air = true;
+        game.airPeak = car.pos.y;
+        game.airX = car.pos.x;
+        game.airZ = car.pos.z;
+        game.airFromKicker = false;
+      } else if (car.pos.y > game.airPeak) {
+        game.airPeak = car.pos.y;
+      }
+      // EMPEZAR A VOLAR: en cuanto el coche está en el aire a la altura del
+      // final de la rampa (labio = CFG.H + eLip = 20 m) + un poco (0,2 m) →
+      // game.airFromKicker = true: se despliegan las alas, el coche empieza a
+      // planear y el salto cuenta. Es una condición de ALTURA ABSOLUTA (no
+      // depende de dónde despegó exactamente, así no falla si se sale un poco
+      // antes o después del labio); los saltitos dentro del canal, mucho más
+      // bajos que el labio, no la cumplen y no activan las alas.
+      if (!game.airFromKicker && car.pos.y >= base + JUMP_START_MARGIN) {
+        game.airFromKicker = true;
+        // el vuelo arranca con las alas limpias: planeo neutro y sin pérdida
+        car.stalled = false;
+        car.pitch = -WING_GLIDE_ANG;
+      }
+      game.currentJump = Math.max(0, game.airPeak - base);
+      game.currentDist = Math.hypot(car.pos.x - game.airX, car.pos.z - game.airZ);
+    } else if (game.air) {
+      game.air = false;
+      const dist = Math.hypot(car.pos.x - game.airX, car.pos.z - game.airZ);
+      const h = Math.max(0, game.airPeak - base);
+      const fromKicker = game.airFromKicker;
+      game.currentJump = 0;
+      game.currentDist = 0;
+      game.airFromKicker = false;
+      if (fromKicker && dist >= activeLevel.jumpMin) registerJump(dist, h);
+    }
+  }
+
+  // Aceleradores: bandas que cruzan el canal (en el arco, según φ) o la rampa
+  // recta (según s, el último acelerón); al pisarlas dan un empujón hacia
+  // delante (en la dirección del coche) y un aviso. Cooldown de 2 s por banda.
+  function updateBoosts(dt) {
+    if (!BOOSTS.length || !SPIRALS.length) return;
+    for (let i = 0; i < BOOSTS.length; i++) {
+      if (BOOSTS[i].cool > 0) BOOSTS[i].cool -= dt;
+    }
+    if (screen !== 'play' || !game.started || game.finished) return;
+    const sp = SPIRALS[0];
+    const phi = spiralPhiAt(sp, car.pos.x, car.pos.z);
+    const ck = kickerPosAt(sp, car.pos.x, car.pos.z);
+    const ckS = ck ? ck.s : -1;           // copiar: surfaceY() reutiliza _ck
+    const fwdSpeed = car.vel.x * sp.t0x + car.vel.z * sp.t0z;
+    for (let i = 0; i < BOOSTS.length; i++) {
+      const b = BOOSTS[i];
+      if (b.cool > 0) continue;
+      let hit = false;
+      if (b.kicker) {
+        // Último acelerón, en la propia rampa: dispara al pasar por su zona hacia
+        // delante aunque el coche vaya dando un saltito sobre la superficie.
+        if (ckS >= 0 && Math.abs(ckS - b.s) <= b.half && fwdSpeed > 1 &&
+            (car.grounded || (car.pos.y - surfaceY(car.pos.x, car.pos.z)) < 2.5)) {
+          hit = true;
+        }
+      } else if (car.grounded && phi >= 0 && Math.abs(phi - b.phi) <= b.half) {
+        hit = true;
+      }
+      if (hit) {
+        const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
+        car.vel.x += fx * b.power;
+        car.vel.z += fz * b.power;
+        b.cool = 2.0;
+        toast(b.msg || '¡ACELERÓN!');
+      }
+    }
   }
 
   function collectStar() {
@@ -1671,6 +2741,15 @@
   function applyLevelLabels() {
     if (!activeLevel) return;
     document.title = 'Need for Flow — ' + activeLevel.title;
+    // En la pantalla del salto los marcadores de estrellas/tiempo pasan a ser
+    // salto actual y récord de la sesión (en metros).
+    const jump = !!activeLevel.jumpMin;
+    ui.stat2Label.textContent = jump ? 'dist. (m)' : '★';
+    ui.stat3Label.textContent = jump ? 'récord (m)' : 's';
+    // Indicador de flyspeed (velocidad de vuelo) solo en la pantalla del salto
+    ui.statFly.hidden = !activeLevel.wingsuit;
+    ui.statFly.classList.remove('stall');
+    ui.flyLabel.textContent = 'km/h aire';
   }
 
   // Empieza una pantalla: construye su mundo, muestra el HUD y reinicia el juego.
@@ -1697,6 +2776,8 @@
     screen = 'menu';
     stopMusic();
     winEl.hidden = true;
+    jumpDistTagEl.hidden = true;
+    jumpHeightTagEl.hidden = true;
     hudEl.hidden = true;
     menuEl.hidden = false;
     carGroup.visible = false;
@@ -1715,7 +2796,17 @@
     game.elapsed = 0;
     game.finished = false;
     game.finalTime = 0;
+    game.air = false;
+    game.airPeak = 0;
+    game.airFromKicker = false;
+    game.currentJump = 0;
+    game.currentDist = 0;
+    game.lastJump = 0;
+    game.lastHeight = 0;
+    for (let i = 0; i < BOOSTS.length; i++) BOOSTS[i].cool = 0;
     winEl.hidden = true;
+    jumpDistTagEl.hidden = true;
+    jumpHeightTagEl.hidden = true;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     for (let i = 0; i < starObjs.length; i++) starObjs[i].group.visible = false;
     if (starObjs.length) starObjs[0].group.visible = true;
@@ -1764,13 +2855,19 @@
   menuBtn.addEventListener('click', showMenu);
   playIceBtn.addEventListener('click', function () { startLevel('ice'); });
   playFlowBtn.addEventListener('click', function () { startLevel('evergreen'); });
+  playExpBtn.addEventListener('click', function () { startLevel('saltos'); });
 
   // ---------------------------------------------------------------------------
   // Ranking oficial (Supabase, API REST con fetch; sin librerías externas)
   //
   // Configuración en js/ranking-config.js (URL del proyecto + clave pública).
-  // Tabla `scores` creada con supabase/schema.sql: (id, created_at, name,
-  // level, time_ms, stars). RLS deja leer e insertar al rol anon, nada más.
+  // Tablas creadas con supabase/schema.sql (sin borrar nunca datos anteriores):
+  //   - `scores`:       (id, created_at, name, level, time_ms, stars) para las
+  //                     pantallas de hielo (level = 'ice' | 'evergreen'); top 10
+  //                     por MENOR tiempo.
+  //   - `jump_scores`:  (id, created_at, name, distance_m, height_m) para
+  //                     SALTOS; top 10 por MAYOR distancia.
+  // RLS deja leer e insertar al rol anon, nada más (no se puede editar ni borrar).
   // ---------------------------------------------------------------------------
   const RANK_LIMIT = 10;
   const RANK_LEVELS = { ice: 'POOLS DE HIELO', evergreen: 'EVERGREEN FLOW' };
@@ -1780,6 +2877,7 @@
     submitting: false,
     submitted: false,
     rows: [],
+    jump: false,        // el ranking mostrado es el de saltos (distancia)
     token: 0,           // descarta respuestas de peticiones antiguas
   };
 
@@ -1788,7 +2886,18 @@
     const url = String(c.url || '').trim().replace(/\/+$/, '');
     const key = String(c.anonKey || c.key || '').trim();
     const table = String(c.table || 'scores').trim() || 'scores';
-    return { url: url, key: key, table: table, ready: /^https?:\/\//i.test(url) && key.length > 10 };
+    const jumpTable = String(c.jumpTable || 'jump_scores').trim() || 'jump_scores';
+    return { url: url, key: key, table: table, jumpTable: jumpTable, ready: /^https?:\/\//i.test(url) && key.length > 10 };
+  }
+
+  // ¿Esta pantalla usa el ranking de saltos (distancia) en vez del de tiempos?
+  function isJumpLevel(def) {
+    return !!(def && def.jumpMin);
+  }
+
+  // Distancia en metros con un decimal: "123.4 m".
+  function fmtMeters(v) {
+    return (Math.round((Number(v) || 0) * 10) / 10).toFixed(1) + ' m';
   }
 
   function rankingFetch(path, options) {
@@ -1858,12 +2967,16 @@
   }
 
   // Pintado con DOM + textContent: los nombres de otros jugadores nunca se
-  // interpretan como HTML.
+  // interpretan como HTML. En SALTOS la tercera columna es la distancia.
   function renderRanking() {
     const rows = ranking.rows || [];
+    const jump = ranking.jump;
     rankBody.textContent = '';
+    if (rankColValueEl) rankColValueEl.textContent = jump ? 'DISTANCIA' : 'TIEMPO';
     if (!rows.length) {
-      setRankEmpty('Aún no hay tiempos en esta pantalla. ¡Sé el primero en guardar el tuyo!');
+      setRankEmpty(jump
+        ? 'Aún no hay saltos guardados en esta pantalla. ¡Sé el primero en guardar el tuyo!'
+        : 'Aún no hay tiempos en esta pantalla. ¡Sé el primero en guardar el tuyo!');
       return;
     }
     rankEmpty.hidden = true;
@@ -1880,7 +2993,7 @@
       tdName.textContent = String(row.name == null ? '' : row.name);
       const tdTime = document.createElement('td');
       tdTime.className = 'rank-time';
-      tdTime.textContent = fmtTime((Number(row.time_ms) || 0) / 1000);
+      tdTime.textContent = jump ? fmtMeters(row.distance_m) : fmtTime((Number(row.time_ms) || 0) / 1000);
       tr.appendChild(tdPos);
       tr.appendChild(tdName);
       tr.appendChild(tdTime);
@@ -1888,22 +3001,30 @@
     }
   }
 
-  // Top 10 de la pantalla: menor tiempo primero (empate: el más antiguo antes).
+  // Top 10 de la pantalla: en hielo, menor tiempo primero; en SALTOS, mayor
+  // distancia primero (en empates, el más antiguo antes).
   function loadRanking(levelId) {
     const cfg = rankingConfig();
     if (!cfg.ready) return Promise.resolve();
+    const jump = isJumpLevel(activeLevel);
     const token = ++ranking.token;
-    const path = encodeURIComponent(cfg.table) +
-      '?select=id,name,time_ms,created_at' +
-      '&level=eq.' + encodeURIComponent(levelId) +
-      '&order=time_ms.asc,created_at.asc' +
-      '&limit=' + RANK_LIMIT;
+    const path = jump
+      ? encodeURIComponent(cfg.jumpTable) +
+        '?select=id,name,distance_m,height_m,created_at' +
+        '&order=distance_m.desc,created_at.asc' +
+        '&limit=' + RANK_LIMIT
+      : encodeURIComponent(cfg.table) +
+        '?select=id,name,time_ms,created_at' +
+        '&level=eq.' + encodeURIComponent(levelId) +
+        '&order=time_ms.asc,created_at.asc' +
+        '&limit=' + RANK_LIMIT;
     return rankingFetch(path).then(function (res) {
       if (!res.ok) throw new Error('http-' + res.status);
       return res.json();
     }).then(function (rows) {
       if (token !== ranking.token) return;
       if (!activeLevel || activeLevel.id !== levelId) return;
+      ranking.jump = jump;
       ranking.rows = Array.isArray(rows) ? rows : [];
       renderRanking();
     }).catch(function (err) {
@@ -1912,8 +3033,8 @@
     });
   }
 
-  // Puesto oficial recién guardado: filas con tiempo <= al mío (acabo de
-  // insertarme, así que en empates soy el más moderno y voy detrás).
+  // Puesto oficial recién guardado (hielo): filas con tiempo <= al mío (acabo
+  // de insertarme, así que en empates soy el más moderno y voy detrás).
   function fetchRankPosition(cfg, levelId, timeMs) {
     const path = encodeURIComponent(cfg.table) +
       '?select=id&level=eq.' + encodeURIComponent(levelId) +
@@ -1926,14 +3047,28 @@
     });
   }
 
+  // Puesto oficial recién guardado (SALTOS): filas con distancia >= a la mía.
+  function fetchJumpRankPosition(cfg, dist) {
+    const path = encodeURIComponent(cfg.jumpTable) +
+      '?select=id&distance_m=gte.' + encodeURIComponent(String(dist)) + '&limit=1000';
+    return rankingFetch(path).then(function (res) {
+      if (!res.ok) throw new Error('http-' + res.status);
+      return res.json();
+    }).then(function (rows) {
+      return Array.isArray(rows) && rows.length ? rows.length : null;
+    });
+  }
+
   // Se llama al aparecer el panel de victoria: prepara el formulario y carga el ranking.
   function openRanking() {
     const cfg = rankingConfig();
     const levelId = activeLevel ? activeLevel.id : 'ice';
+    const jump = isJumpLevel(activeLevel);
     ranking.ownId = null;
     ranking.submitting = false;
     ranking.submitted = false;
     ranking.rows = [];
+    ranking.jump = jump;
     ranking.token++;
     rankBody.textContent = '';
     rankNameInput.disabled = false;
@@ -1941,9 +3076,22 @@
     rankSubmitBtn.textContent = 'GUARDAR';
     setRankStatus('', '');
     winLevelEl.textContent = activeLevel ? activeLevel.title : '';
-    rankLevelTag.textContent = RANK_LEVELS[levelId] || (activeLevel ? activeLevel.title : '');
+    rankLevelTag.textContent = jump ? (activeLevel ? activeLevel.title : 'SALTOS') : (RANK_LEVELS[levelId] || (activeLevel ? activeLevel.title : ''));
+    if (rankColValueEl) rankColValueEl.textContent = jump ? 'DISTANCIA' : 'TIEMPO';
+    if (rankNoteEl) {
+      rankNoteEl.textContent = jump
+        ? 'Top 10 · mayores distancias de esta pantalla, de mayor a menor'
+        : 'Top 10 · mejores tiempos de esta pantalla, de menor a mayor';
+    }
     const saved = loadRankName();
     if (saved) rankNameInput.value = saved;
+    if (!jump && !RANK_LEVELS[levelId]) {
+      // Otras pantallas sin ranking oficial.
+      setRankEmpty('Esta pantalla no guarda marcas en el ranking.');
+      rankSubmitBtn.disabled = true;
+      rankNameInput.disabled = true;
+      return;
+    }
     if (!cfg.ready) {
       setRankEmpty('Ranking no configurado: añade la URL y la clave pública de Supabase en js/ranking-config.js.');
       rankSubmitBtn.disabled = true;
@@ -1963,9 +3111,15 @@
     if (ranking.submitting || ranking.submitted) return;
     if (screen !== 'play' || !activeLevel || !game.finished) return;
     const cfg = rankingConfig();
+    const jump = isJumpLevel(activeLevel);
+    const levelId = activeLevel.id;
+    if (!jump && !RANK_LEVELS[levelId]) {
+      setRankStatus('Esta pantalla no guarda marcas en el ranking.', 'err');
+      return;
+    }
     const name = cleanRankName(rankNameInput.value);
     if (!name) {
-      setRankStatus('Escribe un nombre (1–16 caracteres) para guardar tu tiempo.', 'err');
+      setRankStatus('Escribe un nombre (1–16 caracteres) para guardar ' + (jump ? 'tu salto.' : 'tu tiempo.'), 'err');
       try { rankNameInput.focus(); } catch (e) {}
       return;
     }
@@ -1974,16 +3128,23 @@
       setRankStatus('Ranking no configurado: añade la URL y la clave pública en js/ranking-config.js.', 'err');
       return;
     }
-    const levelId = activeLevel.id;
+    // En SALTOS se guarda la distancia (m, 1 decimal) y la altura máxima; en las
+    // pantallas de hielo, el tiempo en milisegundos.
+    const dist = Math.min(9999.9, Math.max(0, Math.round(game.lastJump * 10) / 10));
+    const height = Math.min(999.9, Math.max(0, Math.round(game.lastHeight * 10) / 10));
     const timeMs = Math.max(1, Math.round(game.finalTime * 1000));
+    const url = encodeURIComponent(jump ? cfg.jumpTable : cfg.table);
+    const body = jump
+      ? { name: name, distance_m: dist, height_m: height }
+      : { name: name, level: levelId, time_ms: timeMs, stars: 8 };
     ranking.submitting = true;
     rankSubmitBtn.disabled = true;
     rankSubmitBtn.textContent = 'GUARDANDO…';
-    setRankStatus('Guardando tu tiempo en el ranking oficial…', '');
-    rankingFetch(encodeURIComponent(cfg.table), {
+    setRankStatus(jump ? 'Guardando tu salto en el ranking oficial…' : 'Guardando tu tiempo en el ranking oficial…', '');
+    rankingFetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
-      body: JSON.stringify({ name: name, level: levelId, time_ms: timeMs, stars: 8 }),
+      body: JSON.stringify(body),
     }).then(function (res) {
       if (!res.ok) throw new Error('http-' + res.status);
       return res.json().catch(function () { return null; });
@@ -1996,12 +3157,15 @@
       rankNameInput.disabled = true;
       rankSubmitBtn.textContent = 'GUARDADO ✓';
       saveRankName(name);
-      return fetchRankPosition(cfg, levelId, timeMs).catch(function () { return null; }).then(function (pos) {
+      const posP = jump ? fetchJumpRankPosition(cfg, dist) : fetchRankPosition(cfg, levelId, timeMs);
+      return posP.catch(function () { return null; }).then(function (pos) {
         if (screen !== 'play' || winEl.hidden) return;
+        const label = jump ? (activeLevel.title || 'SALTOS') : (RANK_LEVELS[levelId] || activeLevel.title);
+        const mark = jump ? fmtMeters(dist) : fmtTime(timeMs / 1000);
         if (pos != null) {
-          setRankStatus('¡Guardado! Tu tiempo (' + fmtTime(timeMs / 1000) + ') entra en el ranking oficial en el puesto #' + pos + ' de ' + (RANK_LEVELS[levelId] || activeLevel.title) + '.', 'ok');
+          setRankStatus('¡Guardado! ' + (jump ? 'Tu salto (' : 'Tu tiempo (') + mark + ') entra en el ranking oficial en el puesto #' + pos + ' de ' + label + '.', 'ok');
         } else {
-          setRankStatus('¡Guardado en el ranking oficial! ' + fmtTime(timeMs / 1000) + '.', 'ok');
+          setRankStatus('¡Guardado en el ranking oficial! ' + mark + '.', 'ok');
         }
         return loadRanking(levelId);
       });
@@ -2020,7 +3184,8 @@
   });
 
   // ---------------------------------------------------------------------------
-  // Ranking desde la pantalla inicial: modal con el top 10 de las dos pantallas
+  // Ranking desde la pantalla inicial: modal con el top 10 de las tres pantallas
+  // (Pools de hielo y Evergreen Flow por tiempo; SALTOS por distancia)
   // ---------------------------------------------------------------------------
   let boardToken = 0;
 
@@ -2032,13 +3197,13 @@
     el.appendChild(p);
   }
 
-  function boardTable(el, rows) {
+  function boardTable(el, rows, jump) {
     el.textContent = '';
     const table = document.createElement('table');
     table.className = 'rank-table';
     const thead = document.createElement('thead');
     const htr = document.createElement('tr');
-    const heads = ['#', 'JUGADOR', 'TIEMPO'];
+    const heads = ['#', 'JUGADOR', jump ? 'DISTANCIA' : 'TIEMPO'];
     for (let h = 0; h < heads.length; h++) {
       const th = document.createElement('th');
       th.scope = 'col';
@@ -2059,7 +3224,7 @@
       tdName.textContent = String(row.name == null ? '' : row.name);
       const tdTime = document.createElement('td');
       tdTime.className = 'rank-time';
-      tdTime.textContent = fmtTime((Number(row.time_ms) || 0) / 1000);
+      tdTime.textContent = jump ? fmtMeters(row.distance_m) : fmtTime((Number(row.time_ms) || 0) / 1000);
       tr.appendChild(tdPos);
       tr.appendChild(tdName);
       tr.appendChild(tdTime);
@@ -2078,21 +3243,27 @@
       return;
     }
     boardMessage(el, 'Cargando ranking…');
-    const path = encodeURIComponent(cfg.table) +
-      '?select=id,name,time_ms,created_at' +
-      '&level=eq.' + encodeURIComponent(levelId) +
-      '&order=time_ms.asc,created_at.asc' +
-      '&limit=' + RANK_LIMIT;
+    const jump = (levelId === 'saltos');
+    const path = jump
+      ? encodeURIComponent(cfg.jumpTable) +
+        '?select=id,name,distance_m,created_at' +
+        '&order=distance_m.desc,created_at.asc' +
+        '&limit=' + RANK_LIMIT
+      : encodeURIComponent(cfg.table) +
+        '?select=id,name,time_ms,created_at' +
+        '&level=eq.' + encodeURIComponent(levelId) +
+        '&order=time_ms.asc,created_at.asc' +
+        '&limit=' + RANK_LIMIT;
     rankingFetch(path).then(function (res) {
       if (!res.ok) throw new Error('http-' + res.status);
       return res.json();
     }).then(function (rows) {
       if (token !== boardToken) return;
       if (!Array.isArray(rows) || !rows.length) {
-        boardMessage(el, 'Aún no hay tiempos en esta pantalla. ¡Sé el primero!');
+        boardMessage(el, jump ? 'Aún no hay saltos guardados. ¡Sé el primero!' : 'Aún no hay tiempos en esta pantalla. ¡Sé el primero!');
         return;
       }
-      boardTable(el, rows);
+      boardTable(el, rows, jump);
     }).catch(function (err) {
       if (token !== boardToken) return;
       boardMessage(el, 'No se pudo cargar: ' + describeRankError(err) + '.');
@@ -2104,6 +3275,7 @@
     rankBoardEl.hidden = false;
     loadBoardLevel('ice', token);
     loadBoardLevel('evergreen', token);
+    loadBoardLevel('saltos', token);
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
 
@@ -2129,6 +3301,23 @@
     const lvlSlush = lvl ? lvl.radarSlush : 'rgba(205, 232, 252, 0.22)';
 
     ctx.clearRect(0, 0, W, W);
+
+    // espirales / half-pipes (pantalla de saltos): sus dos orillas
+    const sp = RADAR.spirals || [];
+    for (let i = 0; i < sp.length; i++) {
+      const rings = [sp[i].inner, sp[i].outer];
+      for (let r = 0; r < 2; r++) {
+        const pts = rings[r];
+        ctx.beginPath();
+        for (let k = 0; k < pts.length; k++) {
+          const px = cx + (pts[k][0] - ox) * s, py = cy + (pts[k][1] - oz) * s;
+          if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = lvlStroke;
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+      }
+    }
 
     // bowls (cada uno con su tamaño y, si es de hielo, su poza del fondo)
     for (let i = 0; i < BOWLS.length; i++) {
@@ -2213,14 +3402,15 @@
     // --- fondo del menú: órbita lenta alrededor del complejo del nivel activo ---
     if (screen === 'menu') {
       menuAngle += dt * 0.055;
-      const D = RADAR.viewR * 1.7;
+      const mtn = !!(activeLevel && activeLevel.mountain);
+      const D = RADAR.viewR * (mtn ? 4.0 : 1.7);
       const cx = RADAR.cx, cz = RADAR.cz;
       camera.position.set(
         cx + Math.sin(menuAngle) * D,
-        CFG.H + 32 + Math.sin(menuAngle * 0.7) * 4,
+        CFG.H + (mtn ? 92 : 32) + Math.sin(menuAngle * 0.7) * (mtn ? 14 : 4),
         cz - Math.cos(menuAngle) * D
       );
-      camera.lookAt(cx, CFG.H - 3, cz);
+      camera.lookAt(cx, CFG.H - (mtn ? 12 : 3), cz);
       return;
     }
 
@@ -2249,6 +3439,17 @@
     }
     for (let i = 0; i < frontPivots.length; i++) frontPivots[i].rotation.y = -car.steer * 0.42;
 
+    // Alas de wingsuit: aparecen solo en la pantalla del salto mientras el coche
+    // está en el aire (se pliegan ligeramente con el balanceo).
+    const wingsOn = !!(activeLevel && activeLevel.wingsuit) && !car.grounded && !!game.airFromKicker;
+    for (let i = 0; i < wings.length; i++) {
+      wings[i].visible = wingsOn;
+      if (wingsOn) {
+        // la punta sube/baja un poco al girar (bank): efecto de membrana
+        wings[i].rotation.z = (i === 0 ? 1 : -1) * car.bank * 0.25;
+      }
+    }
+
     // --- cámara persecución ---
     const fwd = _v1.set(Math.sin(car.yaw), 0, Math.cos(car.yaw));
     const camUp = _v2.copy(n).multiplyScalar(0.45).addScaledVector(WORLD_UP, 0.55).normalize();
@@ -2273,8 +3474,53 @@
     // --- HUD ---
     const kmh = car.vel.length() * 3.6;
     ui.speed.textContent = kmh.toFixed(0);
-    ui.stars.textContent = Math.min(game.starIndex, starObjs.length) + '/' + starObjs.length;
-    ui.time.textContent = fmtTime(game.finished ? game.finalTime : game.elapsed);
+    if (activeLevel && activeLevel.jumpMin) {
+      // Pantalla del salto: distancia en curso y récord de la sesión (m)
+      ui.stars.textContent = game.currentDist.toFixed(1);
+      ui.time.textContent = game.bestJump.toFixed(1);
+      // Flyspeed (velocidad de vuelo) e indicador de pérdida (stall)
+      ui.fly.textContent = (car.vel.length() * 3.6).toFixed(0);
+      const stalling = !!(car.stalled && !car.grounded && game.started && !game.finished);
+      ui.statFly.classList.toggle('stall', stalling);
+      ui.flyLabel.textContent = stalling ? '¡STALL!' : 'km/h aire';
+    } else {
+      ui.stars.textContent = Math.min(game.starIndex, starObjs.length) + '/' + starObjs.length;
+      ui.time.textContent = fmtTime(game.finished ? game.finalTime : game.elapsed);
+    }
+
+    // Contadores verdes del salto (semitransparentes), junto al coche mientras
+    // vuela tras despegar del kicker:
+    //   - DISTANCIA encima del coche, con un triangulito hacia abajo (al coche)
+    //   - ALTURA a la derecha del coche, con un triangulito hacia la izquierda
+    if (activeLevel && activeLevel.jumpMin && !game.finished && !car.grounded && game.airFromKicker) {
+      camera.updateMatrixWorld();
+      _v1.copy(car.pos);
+      _v1.y += 1.7;
+      _v1.project(camera);
+      if (_v1.z < 1) {
+        const w = window.innerWidth, h = window.innerHeight;
+        const sx = (_v1.x * 0.5 + 0.5) * w, sy = (-_v1.y * 0.5 + 0.5) * h;
+        jumpDistTagEl.hidden = false;
+        jumpHeightTagEl.hidden = false;
+        jumpDistValEl.textContent = game.currentDist.toFixed(1) + ' m';
+        jumpHeightValEl.textContent = game.currentJump.toFixed(1) + ' m';
+        jumpDistTagEl.style.left = Math.max(48, Math.min(w - 48, sx)).toFixed(0) + 'px';
+        jumpDistTagEl.style.top = (sy - 34).toFixed(0) + 'px';
+        jumpHeightTagEl.style.left = Math.min(w - 120, sx + 34).toFixed(0) + 'px';
+        jumpHeightTagEl.style.top = sy.toFixed(0) + 'px';
+      } else {
+        jumpDistTagEl.hidden = true;
+        jumpHeightTagEl.hidden = true;
+      }
+    } else {
+      jumpDistTagEl.hidden = true;
+      jumpHeightTagEl.hidden = true;
+    }
+
+    // Los aceleradores laten mientras están visibles (la banda dorada de la
+    // rampa late más rápido para que se vea venir).
+    if (boostMat) boostMat.opacity = 0.55 + 0.32 * Math.sin(performance.now() * 0.006);
+    if (boostGoldMat) boostGoldMat.opacity = 0.62 + 0.34 * Math.sin(performance.now() * 0.011);
   }
 
   function postPhysics() {
@@ -2292,7 +3538,11 @@
       car.inside = false;
       car.exits++;
       trail.length = 0;
-      toast('¡FUERA! ' + (car.vel.length() * 3.6).toFixed(0) + ' km/h');
+      // En la pantalla del salto salir de la espiral es el objetivo: no se
+      // anuncia "¡FUERA!" (además taparía la etiqueta verde del salto).
+      if (!(activeLevel && activeLevel.jumpMin)) {
+        toast('¡FUERA! ' + (car.vel.length() * 3.6).toFixed(0) + ' km/h');
+      }
     }
   }
 
@@ -2332,6 +3582,8 @@
     }
 
     if (screen === 'play') {
+      updateJumpState();
+      updateBoosts(dt);
       postPhysics();
       drawRadar();
       updateGrindStars(dt);
@@ -2361,6 +3613,7 @@
     surfaceY: surfaceY, depthAt: depthAt,
     skidCount: function () { let n = 0; for (let i = 0; i < SKID_MAX; i++) if (skidActive[i]) n++; return n; },
     get BOWLS() { return BOWLS; },
+    get SPIRALS() { return SPIRALS; },
     get stars() { return starObjs; },
     get level() { return activeLevel; },
     get screen() { return screen; },
