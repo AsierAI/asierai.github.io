@@ -867,12 +867,16 @@
         metalness: 0.55, roughness: 0.25,
       });
       const beamMat = new THREE.MeshBasicMaterial({
-        color: 0xffd76a, transparent: true, opacity: 0.2, depthWrite: false,
+        color: 0xffd76a, transparent: true, opacity: 0.28, depthWrite: false,
       });
       const ringMat = new THREE.MeshBasicMaterial({
         color: 0xffd76a, transparent: true, opacity: 0.55, depthWrite: false,
       });
-      const beamGeo = new THREE.CylinderGeometry(0.08, 0.08, 6, 8, 1, true);
+      // Columna vertical que marca dónde está la estrella: más alta y más gorda
+      // (18 m de alto y 0,44 m de diámetro; antes 6 m y 0,16 m) para verla desde
+      // lejos y desde el fondo de los bowls.
+      const BEAM_H = 18, BEAM_R = 0.22;
+      const beamGeo = new THREE.CylinderGeometry(BEAM_R, BEAM_R, BEAM_H, 12, 1, true);
       const ringGeo = new THREE.TorusGeometry(1.1, 0.045, 8, 32);
       for (let i = 0; i < def.stars.length; i++) {
         const sd = def.stars[i];
@@ -882,9 +886,9 @@
         mesh.castShadow = true;
         mesh.scale.setScalar(0.85);
         sg.add(mesh);
-        // haz vertical para localizarla desde lejos
+        // haz vertical para localizarla desde lejos (arranca en la estrella y sube 18 m)
         const beam = new THREE.Mesh(beamGeo, beamMat);
-        beam.position.y = 2.4;
+        beam.position.y = BEAM_H / 2;
         sg.add(beam);
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.rotation.x = Math.PI / 2;
@@ -1486,6 +1490,12 @@
       if (e.code === 'Escape' && t.blur) t.blur();
       return;
     }
+    // Ranking abierto desde la pantalla inicial: Esc lo cierra y las teclas no
+    // se acumulan para el coche.
+    if (!rankBoardEl.hidden) {
+      if (e.code === 'Escape') { e.preventDefault(); closeRankBoard(); }
+      return;
+    }
     const onButton = t && t.tagName === 'BUTTON';
     if (!onButton && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) !== -1) {
       e.preventDefault();
@@ -1558,6 +1568,13 @@
   const rankTable = document.getElementById('rankTable');
   const rankBody = document.getElementById('rankBody');
   const rankEmpty = document.getElementById('rankEmpty');
+  const menuRankBtn = document.getElementById('menuRankBtn');
+  const rankBoardEl = document.getElementById('rankBoard');
+  const rankBoardClose = document.getElementById('rankBoardClose');
+  const boardBodies = {
+    ice: document.getElementById('boardIce'),
+    evergreen: document.getElementById('boardEvergreen'),
+  };
   const musicEl = document.getElementById('music');
 
   let screen = 'menu';        // 'menu' (pantalla inicial) | 'play'
@@ -1659,6 +1676,7 @@
   // Empieza una pantalla: construye su mundo, muestra el HUD y reinicia el juego.
   function startLevel(id) {
     clearInput();
+    closeRankBoard();
     setLevel(id);
     applyLevelLabels();
     screen = 'play';
@@ -1999,6 +2017,105 @@
   rankForm.addEventListener('submit', function (e) {
     e.preventDefault();
     submitScore();
+  });
+
+  // ---------------------------------------------------------------------------
+  // Ranking desde la pantalla inicial: modal con el top 10 de las dos pantallas
+  // ---------------------------------------------------------------------------
+  let boardToken = 0;
+
+  function boardMessage(el, text) {
+    el.textContent = '';
+    const p = document.createElement('p');
+    p.className = 'board-msg';
+    p.textContent = text;
+    el.appendChild(p);
+  }
+
+  function boardTable(el, rows) {
+    el.textContent = '';
+    const table = document.createElement('table');
+    table.className = 'rank-table';
+    const thead = document.createElement('thead');
+    const htr = document.createElement('tr');
+    const heads = ['#', 'JUGADOR', 'TIEMPO'];
+    for (let h = 0; h < heads.length; h++) {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = heads[h];
+      htr.appendChild(th);
+    }
+    thead.appendChild(htr);
+    table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const tr = document.createElement('tr');
+      const tdPos = document.createElement('td');
+      tdPos.className = 'rank-pos';
+      tdPos.textContent = '#' + (i + 1);
+      const tdName = document.createElement('td');
+      tdName.className = 'rank-name';
+      tdName.textContent = String(row.name == null ? '' : row.name);
+      const tdTime = document.createElement('td');
+      tdTime.className = 'rank-time';
+      tdTime.textContent = fmtTime((Number(row.time_ms) || 0) / 1000);
+      tr.appendChild(tdPos);
+      tr.appendChild(tdName);
+      tr.appendChild(tdTime);
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    el.appendChild(table);
+  }
+
+  function loadBoardLevel(levelId, token) {
+    const el = boardBodies[levelId];
+    if (!el) return;
+    const cfg = rankingConfig();
+    if (!cfg.ready) {
+      boardMessage(el, 'Ranking no configurado: añade la URL y la clave pública de Supabase en js/ranking-config.js.');
+      return;
+    }
+    boardMessage(el, 'Cargando ranking…');
+    const path = encodeURIComponent(cfg.table) +
+      '?select=id,name,time_ms,created_at' +
+      '&level=eq.' + encodeURIComponent(levelId) +
+      '&order=time_ms.asc,created_at.asc' +
+      '&limit=' + RANK_LIMIT;
+    rankingFetch(path).then(function (res) {
+      if (!res.ok) throw new Error('http-' + res.status);
+      return res.json();
+    }).then(function (rows) {
+      if (token !== boardToken) return;
+      if (!Array.isArray(rows) || !rows.length) {
+        boardMessage(el, 'Aún no hay tiempos en esta pantalla. ¡Sé el primero!');
+        return;
+      }
+      boardTable(el, rows);
+    }).catch(function (err) {
+      if (token !== boardToken) return;
+      boardMessage(el, 'No se pudo cargar: ' + describeRankError(err) + '.');
+    });
+  }
+
+  function openRankBoard() {
+    const token = ++boardToken;
+    rankBoardEl.hidden = false;
+    loadBoardLevel('ice', token);
+    loadBoardLevel('evergreen', token);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+
+  function closeRankBoard() {
+    boardToken++;
+    if (rankBoardEl) rankBoardEl.hidden = true;
+  }
+
+  menuRankBtn.addEventListener('click', openRankBoard);
+  rankBoardClose.addEventListener('click', closeRankBoard);
+  rankBoardEl.addEventListener('click', function (e) {
+    if (e.target === rankBoardEl) closeRankBoard();
   });
 
   function drawRadar() {

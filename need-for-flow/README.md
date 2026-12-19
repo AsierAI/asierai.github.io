@@ -31,11 +31,19 @@ internet; solo el ranking necesita conexión y que Supabase esté configurado
 
 ## Pantalla inicial y controles
 
-La pantalla inicial muestra el título **NEED FOR FLOW**, una breve explicación
-de cada pantalla y dos botones:
+La pantalla inicial muestra el título **NEED FOR FLOW**, la frase
+**«¡Coge las 8 estrellas en tiempo récord!»**, una breve explicación de cada
+pantalla y dos botones:
 
 - **PANTALLA 1 · HIELO → POOLS DE HIELO** → `startLevel('ice')`
 - **PANTALLA 2 · HIELO → EVERGREEN FLOW** → `startLevel('evergreen')`
+
+Debajo hay un botón **★ VER RANKING** que abre un modal con el **top 10 de las
+dos pantallas a la vez** (tabla `#`, jugador y tiempo de Pools de hielo y de
+Evergreen Flow, cargadas en paralelo desde Supabase). Se cierra con la **✕**,
+pulsando fuera de la tarjeta o con `Esc`; en móvil las dos columnas se apilan y
+la tarjeta hace scroll. Mientras está abierto no se acumulan teclas para el
+coche.
 
 Detrás del menú se ve el nivel activo en una órbita de cámara lenta.
 
@@ -113,7 +121,9 @@ momento el tiempo que se tarde en llegar a la primera estrella no cuenta.
 ## Juego: 8 estrellas en orden
 
 En cada pantalla hay **8 estrellas**. Solo se ve la siguiente: aparece flotando
-con un haz dorado, gira y se marca con un punto pulsante en el radar. Al pasar
+con un haz dorado (una columna vertical de **18 m de alto y 0,22 m de radio**,
+antes 6 m y 0,08 m, para verla desde lejos y desde el fondo de los bowls), gira
+y se marca con un punto pulsante en el radar. Al pasar
 cerca (2.8 m en horizontal y a ras de suelo) se recoge y aparece la siguiente; el
 HUD muestra `n/8` y el tiempo. **El cronómetro arranca al coger la 1.ª** y al
 coger la 8.ª se para y aparece el
@@ -238,6 +248,11 @@ pantalla, aunque quede fuera del top 10.
 
 El juego habla con Supabase por su **API REST** (`/rest/v1/...`) usando `fetch`
 directamente, sin SDK ni dependencias: no hay que instalar nada.
+
+El ranking también se puede consultar **sin jugar** desde el botón
+**★ VER RANKING** de la pantalla inicial (ver más arriba): modal `#rankBoard`
+con las dos tablas, alimentadas por `loadBoardLevel('ice')` y
+`loadBoardLevel('evergreen')`.
 
 ### Pasos en Supabase (una sola vez)
 

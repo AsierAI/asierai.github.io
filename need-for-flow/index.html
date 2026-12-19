@@ -17,7 +17,7 @@
   <div class="menu-card">
     <div class="menu-kicker">MINI SIMULADOR DE FLOW</div>
     <h1 class="logo">NEED FOR <span>FLOW</span></h1>
-    <p class="menu-lead">Elige pantalla y empieza a rodar</p>
+    <p class="menu-lead">¡Coge las 8 estrellas en tiempo récord!</p>
 
     <div class="menu-buttons">
       <button id="playIce" class="screen-btn ice" type="button">
@@ -34,10 +34,35 @@
       </button>
     </div>
 
+    <div class="menu-extra">
+      <button id="menuRankBtn" class="rank-open-btn" type="button"><span aria-hidden="true">★</span> VER RANKING</button>
+    </div>
+
     <p class="menu-help">
       <span class="keys-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> conducir · <kbd>ESPACIO</kbd> derrape · <kbd>R</kbd> reiniciar · <kbd>ESC</kbd> menú</span>
       <span class="touch-only">Conduce con los botones en pantalla</span>
     </p>
+  </div>
+</div>
+
+<!-- Ranking oficial desde la pantalla inicial: top 10 de las dos pantallas -->
+<div id="rankBoard" hidden>
+  <div class="board-card" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+    <div class="board-head">
+      <h2 id="boardTitle">RANKING <span>OFICIAL</span></h2>
+      <button id="rankBoardClose" class="board-close" type="button" aria-label="Cerrar ranking" title="Cerrar">✕</button>
+    </div>
+    <div class="board-cols">
+      <section class="board-col">
+        <h3>POOLS DE HIELO</h3>
+        <div class="board-body" id="boardIce"></div>
+      </section>
+      <section class="board-col">
+        <h3>EVERGREEN FLOW</h3>
+        <div class="board-body" id="boardEvergreen"></div>
+      </section>
+    </div>
+    <p class="board-note">Top 10 · mejores tiempos de cada pantalla, de menor a mayor</p>
   </div>
 </div>
 
@@ -106,7 +131,7 @@
         <h3>RANKING OFICIAL</h3>
         <span id="rankLevelTag">POOLS DE HIELO</span>
       </div>
-      <table id="rankTable" hidden>
+      <table id="rankTable" class="rank-table" hidden>
         <thead>
           <tr><th scope="col">#</th><th scope="col">JUGADOR</th><th scope="col">TIEMPO</th></tr>
         </thead>
