@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1017">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Need for Flow</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Pantalla inicial: título del juego y un botón para cada pantalla -->
+<div id="menu">
+  <div class="menu-card">
+    <div class="menu-kicker">MINI SIMULADOR DE FLOW</div>
+    <h1 class="logo">NEED FOR <span>FLOW</span></h1>
+    <p class="menu-lead">Elige pantalla y empieza a rodar</p>
+
+    <div class="menu-buttons">
+      <button id="playIce" class="screen-btn ice" type="button">
+        <span class="screen-tag">PANTALLA 1 · HIELO</span>
+        <strong>POOLS DE HIELO</strong>
+        <small>Cinco bowls de hielo pequeños y muy empinados: para salir hay que orbitar pegado a la pared.</small>
+        <em>JUGAR <span aria-hidden="true">→</span></em>
+      </button>
+      <button id="playFlow" class="screen-btn flow" type="button">
+        <span class="screen-tag">PANTALLA 2 · HIELO</span>
+        <strong>EVERGREEN FLOW</strong>
+        <small>Skatepark congelado inspirado en Evergreen Skateparks: bowls orgánicos encadenados y chaflanes amplios, todo resbaladizo.</small>
+        <em>JUGAR <span aria-hidden="true">→</span></em>
+      </button>
+    </div>
+
+    <p class="menu-help">
+      <span class="keys-only"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> conducir · <kbd>ESPACIO</kbd> derrape · <kbd>R</kbd> reiniciar · <kbd>ESC</kbd> menú</span>
+      <span class="touch-only">Conduce con los botones en pantalla</span>
+    </p>
+  </div>
+</div>
+
+<!-- HUD mínimo durante el juego: iconos, marcadores, radar y controles táctiles -->
+<div id="hud" hidden>
+  <div id="hudTop">
+    <button id="menuBtn" class="hud-btn" type="button" aria-label="Volver al menú" title="Menú">☰</button>
+    <button id="restartHudBtn" class="hud-btn" type="button" aria-label="Reiniciar" title="Reiniciar">↻</button>
+  </div>
+
+  <div id="stats">
+    <div class="stat">
+      <b id="speed">0</b><i>km/h</i>
+    </div>
+    <div class="stat">
+      <b id="stars">0/8</b><i>★</i>
+    </div>
+    <div class="stat">
+      <b id="time">0.00</b><i>s</i>
+    </div>
+  </div>
+
+  <div id="radar">
+    <canvas id="radarCanvas" width="150" height="150"></canvas>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="touch" hidden>
+    <div class="touch-pad touch-steer">
+      <button class="touch-btn steer" data-touch="KeyA" type="button" aria-label="Girar a la izquierda">◀</button>
+      <button class="touch-btn steer" data-touch="KeyD" type="button" aria-label="Girar a la derecha">▶</button>
+    </div>
+    <div class="touch-pad touch-pedals">
+      <button class="touch-btn small" data-touch="Space" type="button" aria-label="Derrapar (freno de mano)">DERRAPE</button>
+      <button class="touch-btn gas" data-touch="KeyW" type="button" aria-label="Acelerar">GAS</button>
+    </div>
+  </div>
+</div>
+
+<div id="win" hidden>
+  <div class="win-card">
+    <div class="win-result">
+      <div class="win-level" id="winLevel">POOLS DE HIELO</div>
+      <h2>¡8 ESTRELLAS!</h2>
+      <p>TIEMPO</p>
+      <div id="winTime">0.00</div>
+
+      <form id="rankForm" class="rank-form" autocomplete="off" novalidate>
+        <label for="rankName">TU NOMBRE PARA EL RANKING</label>
+        <div class="rank-form-row">
+          <input id="rankName" name="rankName" type="text" maxlength="16" placeholder="Escribe tu nombre" spellcheck="false" autocomplete="off" autocapitalize="words">
+          <button id="rankSubmit" type="submit">GUARDAR</button>
+        </div>
+        <div id="rankStatus" class="rank-status" role="status" aria-live="polite"></div>
+      </form>
+
+      <div class="win-actions">
+        <button id="restartBtn" type="button" class="ghost">REINICIAR</button>
+        <button id="winMenuBtn" type="button" class="ghost">MENÚ</button>
+      </div>
+    </div>
+
+    <div class="win-ranking">
+      <div class="ranking-head">
+        <h3>RANKING OFICIAL</h3>
+        <span id="rankLevelTag">POOLS DE HIELO</span>
+      </div>
+      <table id="rankTable" hidden>
+        <thead>
+          <tr><th scope="col">#</th><th scope="col">JUGADOR</th><th scope="col">TIEMPO</th></tr>
+        </thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+      <div id="rankEmpty" class="rank-empty">Cargando ranking…</div>
+      <p class="rank-note">Top 10 · mejores tiempos de esta pantalla, de menor a mayor</p>
+    </div>
+  </div>
+</div>
+
+<div id="error" hidden>
+  No se ha podido cargar el motor 3D.<br>
+  Abre <code>index.html</code> desde esta carpeta (no muevas <code>lib/three.min.js</code>).
+</div>
+
+<!-- Música: suena en bucle mientras se juega (se arranca al pulsar JUGAR) -->
+<audio id="music" src="assets/usurbilgo-txoriak.mp3" loop preload="auto"></audio>
+
+<script src="lib/three.min.js"></script>
+<script src="js/ranking-config.js"></script>
+<script src="js/sim.js"></script>
+</body>
+</html>
