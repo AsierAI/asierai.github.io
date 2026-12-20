@@ -48,6 +48,16 @@ tarjeta o con `Esc`; en pantallas estrechas (≤ 900 px) las tres columnas se
 apilan y la tarjeta hace scroll. Mientras está abierto no se acumulan teclas
 para el coche.
 
+Debajo de **★ VER RANKING** hay otro botón, **«¿A QUÉ QUIERES JUGAR MAÑANA?»**
+(`#menuSuggestBtn`), que abre el **buzón de sugerencias** (`#suggestBox`, modal
+con la frase «Envía tus sugerencias de mejora, ideas de nuevos juegos y quéjate
+de los bugs.»): un campo de nombre opcional (máx. 24; se rellena con el último
+nombre usado en el ranking), un mensaje (obligatorio, máx. 1000 caracteres, con
+contador `n/1000`) y el botón **ENVIAR**. Al enviar se guarda en Supabase (tabla
+`suggestions`) y se muestra «¡Enviado! Muchas gracias: lo leeré en Supabase.».
+Se cierra con la **✕**, pulsando fuera o con `Esc`. Ver
+[Buzón de sugerencias](#buzón-de-sugerencias).
+
 Detrás del menú se ve el nivel activo en una órbita de cámara lenta.
 
 ### HUD durante el juego (mínimo)
@@ -55,8 +65,12 @@ Detrás del menú se ve el nivel activo en una órbita de cámara lenta.
 No hay títulos, descripciones, leyenda de controles ni panel negro de ayuda.
 Solo se muestra:
 
-- arriba a la izquierda: dos iconos, **☰** (volver al menú) y **↻** (reiniciar);
-- arriba a la derecha: **velocidad** (km/h), **estrellas** (`n/8`) y **tiempo**;
+- arriba a la izquierda: tres iconos, **☰** (volver al menú), **↻** (reiniciar)
+  y **♫** (silenciar / activar la música; apagado y tachado en rojo cuando está
+  silenciada);
+- arriba a la derecha: **velocidad** (km/h), **estrellas** (`n/8`) y **tiempo**
+  (en la pantalla de saltos: **velocidad** km/h, **dist. (m)** y **récord (m)**;
+  no hay contador aparte de velocidad en el aire);
 - abajo a la izquierda: el **radar** (en táctil, arriba a la izquierda);
 - avisos puntuales en el centro (`ESTRELLA 3/8`, `¡FUERA!`).
 
@@ -109,7 +123,15 @@ Suena **«Usurbilgo Txorien Libertadea»** en bucle mientras juegas:
   para (volviendo a 0) al volver al menú (`Esc`, **☰** o **MENÚ**);
 - si el navegador bloquea el primer `play()` o el móvil pausa el audio al
   cambiar de app, se reintenta con la siguiente pulsación de tecla o botón
-  táctil y al volver a la pestaña.
+  táctil y al volver a la pestaña;
+- **botón ♫** (`#muteBtn`, en `#hudTop` junto a ☰ y ↻): silencia o reactiva la
+  música durante el juego (`musicEl.muted`); cuando está silenciada la nota se
+  ve apagada y tachada con una raya roja (`class="music-off"`,
+  `aria-pressed="true"`, título «Activar música»). El estado se guarda en
+  `localStorage` (`nff_music_muted` = `'1'`/`'0'`) y se recuerda entre partidas y
+  recargas; al reactivarla se reanuda la reproducción si estaba en pausa. El
+  botón se suelta del foco tras pulsarlo para que Espacio/Enter no lo activen
+  sin querer.
 
 ### Salida
 
@@ -433,11 +455,12 @@ balanceo al girar) mientras cae por la ladera.
   (**DISTANCIA**) encima del coche con un triangulito hacia abajo, y
   `#jumpHeightTag` (**ALTURA**) a la derecha con un triangulito hacia la
   izquierda.
-- **HUD**: velocidad (km/h), **flyspeed** (`km/h aire`, velocidad de vuelo; la
-  caja se pone en rojo parpadeante con `¡STALL!` en pérdida), **dist. (m)** en
-  curso y **récord (m)** de la sesión (récord de distancia; no se borra al
-  reiniciar, sí al recargar). La caja de flyspeed solo existe en esta pantalla
-  (`applyLevelLabels` la oculta en las demás).
+- **HUD**: velocidad (km/h, la caja normal de siempre: también marca la
+  velocidad real del coche durante el vuelo; **no** hay contador aparte de
+  «km/h aire»), **dist. (m)** en curso y **récord (m)** de la sesión (récord de
+  distancia; no se borra al reiniciar, sí al recargar). La **pérdida (stall)**
+  se avisa con el aviso central **`¡STALL!`** una vez por pérdida (al entrar en
+  pérdida con las alas desplegadas; `game.stallToasted`), sin caja en el HUD.
 - **Ranking de saltos** (tabla `jump_scores` de Supabase, ver
   [Ranking oficial](#ranking-oficial-supabase)): al aterrizar un salto válido el
   panel muestra `DISTANCIA DEL SALTO`, pide el nombre y lo guarda con la
@@ -501,9 +524,14 @@ Comprobado con Chromium headless:
   velocidad inicial alta (25 m/s) dosificar el flare por encima de la velocidad
   de pérdida alarga algo el planeo; en el salto real desde la rampa (que sale
   muy empinado y con menos velocidad horizontal) el flare siempre acorta.
-- Indicador de flyspeed: en vuelo la caja `km/h aire` marca la velocidad de
-  vuelo y al entrar en pérdida se pone en rojo parpadeante con `¡STALL!`. En
-  Pools de hielo y Evergreen Flow la caja queda oculta.
+- HUD en vuelo: solo tres cajas (`km/h` normal, `dist. (m)` y `récord (m)`); la
+  antigua caja `km/h aire` ya no existe. En pérdida (probado con V = 12 m/s en
+  el aire) sale el aviso central `¡STALL!` una vez (`stallToasted = true`) y la
+  caja normal de velocidad marca 52 km/h.
+- Botón de música: `#muteBtn` (♫) junto a ☰ y ↻; al pulsarlo `music.muted` pasa
+  a `true`, la clase `music-off` y `aria-pressed="true"` se aplican y
+  `localStorage.nff_music_muted = '1'`; al recargar la página sigue silenciada;
+  al pulsar otra vez vuelve `muted = false` y `'0'`.
 - Las tres pantallas cargan sin errores (Pools de hielo y Evergreen Flow siguen
   intactos; la pantalla de saltos tarda ~0,6 s en construir la montaña).
 - **Ranking de saltos** (probado con la API simulada en el navegador): el panel
@@ -655,6 +683,26 @@ create policy "jump_scores_public_insert"
 
 grant select, insert on table public.jump_scores to anon, authenticated;
 grant usage, select on sequence public.jump_scores_id_seq to anon, authenticated;
+
+-- 3) BUZÓN: suggestions — enviar sugerencias sí, leerlas no (solo panel Supabase)
+create table if not exists public.suggestions (
+  id         bigint generated by default as identity primary key,
+  created_at timestamptz not null default now(),
+  name       text        not null default '' check (char_length(name) <= 24),
+  message    text        not null check (char_length(message) between 1 and 1000)
+);
+
+create index if not exists suggestions_created_idx
+  on public.suggestions (created_at desc);
+
+alter table public.suggestions enable row level security;
+
+drop policy if exists "suggestions_public_insert" on public.suggestions;
+create policy "suggestions_public_insert"
+  on public.suggestions for insert to anon, authenticated with check (true);
+
+grant insert on table public.suggestions to anon, authenticated;
+grant usage, select on sequence public.suggestions_id_seq to anon, authenticated;
 ```
 
 Notas:
@@ -665,17 +713,50 @@ Notas:
   solo sustituyen la política por una idéntica. Ejecútalo sin miedo sobre tu base
   de datos actual: los tiempos de `scores` siguen ahí.
 - La clave pública (publishable/anon) está hecha para ir en el navegador; con RLS
-  activado solo permite leer e insertar en `scores` y `jump_scores`. No hay
-  políticas de `update` ni `delete`: desde el juego nadie puede modificar ni
-  borrar marcas.
+  activado solo permite **leer e insertar** en `scores` y `jump_scores`, e
+  **insertar (no leer)** en `suggestions`. No hay políticas de `update` ni
+  `delete`: desde el juego nadie puede modificar ni borrar marcas ni mensajes.
 - Los nombres se pintan con `textContent`, así que no pueden inyectar HTML.
 - Al ser tablas públicas y sin login, alguien con la clave podría insertar marcas
   "a mano" desde fuera del juego. Para amigos vale; si algún día quieres anticheat
   de verdad habría que validar la carrera en una Edge Function.
 - Errores habituales que muestra el panel: `permisos denegados` (faltan políticas
   RLS o se pegó mal la clave), `la tabla no existe` (no se ejecutó el SQL; en
-  SALTOS suele ser que falta la parte nueva de `jump_scores`) y `sin conexión con
-  Supabase` (internet o proyecto pausado).
+  SALTOS suele ser que falta la parte nueva de `jump_scores` y en el buzón la de
+  `suggestions`) y `sin conexión con Supabase` (internet o proyecto pausado).
+
+## Buzón de sugerencias
+
+En la pantalla inicial, debajo de **★ VER RANKING**, el botón **«¿A QUÉ QUIERES
+JUGAR MAÑANA?»** abre un buzón para que cualquiera mande ideas sin salir del
+juego:
+
+- **Textos**: título «¿A QUÉ QUIERES JUGAR MAÑANA?» y la frase «Envía tus
+  sugerencias de mejora, ideas de nuevos juegos y quéjate de los bugs.».
+- **Formulario**: nombre opcional (máx. 24 caracteres; se rellena solo con el
+  último nombre usado en el ranking), mensaje obligatorio (máx. 1000 caracteres,
+  contador `n/1000`) y botón **ENVIAR**.
+- **Envío**: `POST` a Supabase `/rest/v1/suggestions` con `{ name, message }` y
+  `Prefer: return=minimal` (no devuelve la fila). Al terminar muestra «¡Enviado!
+  Muchas gracias: lo leeré en Supabase.» y el botón pasa a `ENVIADO ✓`; al
+  escribir otro mensaje se reactiva.
+- **Tabla `suggestions`**: `(id, created_at, name, message)` con
+  `char_length(name) <= 24` y `char_length(message) between 1 and 1000`.
+- **Privacidad**: la tabla tiene RLS activado y **solo** una política de
+  `INSERT` para `anon` (`suggestions_public_insert`); no hay política ni
+  `grant` de `SELECT`/`UPDATE`/`DELETE`. Es decir, desde el juego (o con la
+  clave pública) **se puede enviar pero no leer** lo que han mandado los demás.
+- **Cómo leerlas**: entra en tu proyecto de Supabase → **Table Editor →
+  `suggestions`** (o SQL Editor: `select created_at, name, message from
+  public.suggestions order by created_at desc;`). El panel de Supabase usa la
+  clave de servicio del propietario, así que tú sí las ves todas. Para borrar
+  spam, selecciona la fila y pulsa la papelera (o `delete from
+  public.suggestions where id = ...;` desde el SQL Editor).
+- **Activarlo**: el mismo `supabase/schema.sql` actualizado crea la tabla
+  `suggestions` (sección 3) sin tocar `scores` ni `jump_scores`. Mientras no se
+  ejecute, el buzón avisa «No se pudo enviar: la tabla no existe: ejecuta
+  supabase/schema.sql en Supabase.». En `js/ranking-config.js` ya está
+  `suggestTable: 'suggestions'`.
 
 ## Cómo está hecho
 
