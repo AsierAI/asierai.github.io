@@ -16,12 +16,15 @@
  * La clave pública está pensada para ir en el navegador: solo permite lo que
  * dejen las políticas RLS de las tablas (leer e insertar, nunca editar/borrar).
  *
- *   table:     'scores'       → POOLS DE HIELO y EVERGREEN FLOW (tiempo)
- *   jumpTable: 'jump_scores'  → SALTOS (distancia)
+ *   table:        'scores'       → POOLS DE HIELO y EVERGREEN FLOW (tiempo)
+ *   jumpTable:    'jump_scores'  → SALTOS (distancia)
+ *   suggestTable: 'suggestions'  → buzón de sugerencias (solo inserción: se lee
+ *                                   únicamente desde el panel de Supabase)
  */
 window.RANKING_CONFIG = {
   url: 'https://dskpvfylummvbipfyvid.supabase.co',
   anonKey: 'sb_publishable_ayfih-utYheuHC361nbzxw_GBitnA9g',
   table: 'scores',
   jumpTable: 'jump_scores',
+  suggestTable: 'suggestions',
 };

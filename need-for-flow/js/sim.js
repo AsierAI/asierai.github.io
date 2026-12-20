@@ -42,7 +42,7 @@
  * El coche va más rápido en general: motor, velocidad punta y frenos se
  * multiplican por CFG.SPEED_MUL / CFG.BRAKE_MUL en todas las superficies.
  *
- * Durante el juego el HUD es mínimo (iconos de menú/reiniciar, velocidad,
+ * Durante el juego el HUD es mínimo (iconos de menú/reiniciar/música ♫, velocidad,
  * estrellas, tiempo y radar; sin títulos, descripciones ni leyenda). En móvil
  * y tablet (puntero táctil) aparecen mandos en pantalla: izquierda/derecha
  * para girar y GAS / DERRAPE a la derecha (sin botón de freno).
@@ -2425,6 +2425,12 @@
       if (e.code === 'Escape') { e.preventDefault(); closeRankBoard(); }
       return;
     }
+    // Buzón de sugerencias abierto: Esc lo cierra y las teclas no van al coche
+    // (dentro de los campos de texto ya se ha salido antes por `typing`).
+    if (suggestBoxEl && !suggestBoxEl.hidden) {
+      if (e.code === 'Escape') { e.preventDefault(); closeSuggestBox(); }
+      return;
+    }
     const onButton = t && t.tagName === 'BUTTON';
     if (!onButton && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) !== -1) {
       e.preventDefault();
@@ -2464,9 +2470,6 @@
     time: document.getElementById('time'),
     stat2Label: document.getElementById('stat2Label'),
     stat3Label: document.getElementById('stat3Label'),
-    statFly: document.getElementById('statFly'),
-    fly: document.getElementById('flyspeed'),
-    flyLabel: document.getElementById('flyLabel'),
     toast: document.getElementById('toast'),
     radar: document.getElementById('radarCanvas'),
   };
@@ -2519,6 +2522,16 @@
     evergreen: document.getElementById('boardEvergreen'),
     saltos: document.getElementById('boardSaltos'),
   };
+  // Buzón de sugerencias (modal desde la pantalla inicial)
+  const suggestBoxEl = document.getElementById('suggestBox');
+  const suggestCloseEl = document.getElementById('suggestClose');
+  const suggestFormEl = document.getElementById('suggestForm');
+  const suggestNameInput = document.getElementById('suggestName');
+  const suggestTextInput = document.getElementById('suggestText');
+  const suggestSubmitBtn = document.getElementById('suggestSubmit');
+  const suggestStatusEl = document.getElementById('suggestStatus');
+  const suggestCountEl = document.getElementById('suggestCount');
+  const menuSuggestBtn = document.getElementById('menuSuggestBtn');
   const musicEl = document.getElementById('music');
 
   let screen = 'menu';        // 'menu' (pantalla inicial) | 'play'
@@ -2538,6 +2551,7 @@
     lastJump: 0,       // distancia horizontal del último salto válido (m)
     lastHeight: 0,     // altura máxima del último salto válido (m)
     bestJump: 0,       // récord de la sesión: distancia horizontal (m)
+    stallToasted: false, // ya se ha avisado con ¡STALL! en esta pérdida
   };
 
   function fmtTime(t) {
@@ -2554,9 +2568,40 @@
   // así que play() se lanza desde esas acciones y los rechazos se ignoran.
   // ---------------------------------------------------------------------------
   let musicWanted = false;   // true mientras estamos en una partida
+  // Silencio de música: botón ♫ del HUD (junto a ☰ y ↻). Se recuerda entre
+  // partidas y recargas en localStorage (clave nff_music_muted).
+  const MUSIC_MUTED_KEY = 'nff_music_muted';
+  let musicMuted = false;
+  try { musicMuted = window.localStorage.getItem(MUSIC_MUTED_KEY) === '1'; } catch (e) {}
+  const muteBtnEl = document.getElementById('muteBtn');
   if (musicEl) {
     musicEl.volume = 0.6;
     musicEl.loop = true;
+  }
+
+  function updateMuteBtn() {
+    if (musicEl) musicEl.muted = musicMuted;
+    if (!muteBtnEl) return;
+    muteBtnEl.classList.toggle('music-off', musicMuted);
+    muteBtnEl.setAttribute('aria-pressed', musicMuted ? 'true' : 'false');
+    muteBtnEl.setAttribute('aria-label', musicMuted ? 'Activar música' : 'Silenciar música');
+    muteBtnEl.title = musicMuted ? 'Activar música' : 'Silenciar música';
+  }
+
+  function setMusicMuted(muted) {
+    musicMuted = !!muted;
+    try { window.localStorage.setItem(MUSIC_MUTED_KEY, musicMuted ? '1' : '0'); } catch (e) {}
+    updateMuteBtn();
+    if (!musicMuted) resumeMusic();
+  }
+
+  updateMuteBtn();
+  if (muteBtnEl) {
+    muteBtnEl.addEventListener('click', function () {
+      setMusicMuted(!musicMuted);
+      // soltar el foco para que Espacio/Enter no vuelvan a pulsarlo sin querer
+      try { muteBtnEl.blur(); } catch (e) {}
+    });
   }
 
   function startMusic(fromStart) {
@@ -2661,6 +2706,16 @@
       }
       game.currentJump = Math.max(0, game.airPeak - base);
       game.currentDist = Math.hypot(car.pos.x - game.airX, car.pos.z - game.airZ);
+      // Pérdida (stall): ya no hay caja de flyspeed en el HUD; se avisa una vez
+      // por pérdida con el toast ¡STALL! (mientras el coche cae en picado).
+      if (game.airFromKicker && car.stalled) {
+        if (!game.stallToasted) {
+          game.stallToasted = true;
+          toast('¡STALL!');
+        }
+      } else if (!car.stalled) {
+        game.stallToasted = false;
+      }
     } else if (game.air) {
       game.air = false;
       const dist = Math.hypot(car.pos.x - game.airX, car.pos.z - game.airZ);
@@ -2669,6 +2724,7 @@
       game.currentJump = 0;
       game.currentDist = 0;
       game.airFromKicker = false;
+      game.stallToasted = false;
       if (fromKicker && dist >= activeLevel.jumpMin) registerJump(dist, h);
     }
   }
@@ -2743,13 +2799,12 @@
     document.title = 'Need for Flow — ' + activeLevel.title;
     // En la pantalla del salto los marcadores de estrellas/tiempo pasan a ser
     // salto actual y récord de la sesión (en metros).
+    // (El HUD no tiene contador aparte de "km/h aire": en la pantalla de saltos
+    // se queda solo el contador normal de velocidad, que ya marca la velocidad
+    // real del coche también en el aire.)
     const jump = !!activeLevel.jumpMin;
     ui.stat2Label.textContent = jump ? 'dist. (m)' : '★';
     ui.stat3Label.textContent = jump ? 'récord (m)' : 's';
-    // Indicador de flyspeed (velocidad de vuelo) solo en la pantalla del salto
-    ui.statFly.hidden = !activeLevel.wingsuit;
-    ui.statFly.classList.remove('stall');
-    ui.flyLabel.textContent = 'km/h aire';
   }
 
   // Empieza una pantalla: construye su mundo, muestra el HUD y reinicia el juego.
@@ -2887,7 +2942,11 @@
     const key = String(c.anonKey || c.key || '').trim();
     const table = String(c.table || 'scores').trim() || 'scores';
     const jumpTable = String(c.jumpTable || 'jump_scores').trim() || 'jump_scores';
-    return { url: url, key: key, table: table, jumpTable: jumpTable, ready: /^https?:\/\//i.test(url) && key.length > 10 };
+    const suggestTable = String(c.suggestTable || 'suggestions').trim() || 'suggestions';
+    return {
+      url: url, key: key, table: table, jumpTable: jumpTable, suggestTable: suggestTable,
+      ready: /^https?:\/\//i.test(url) && key.length > 10,
+    };
   }
 
   // ¿Esta pantalla usa el ranking de saltos (distancia) en vez del de tiempos?
@@ -3290,6 +3349,151 @@
     if (e.target === rankBoardEl) closeRankBoard();
   });
 
+  // ---------------------------------------------------------------------------
+  // Buzón de sugerencias (botón «¿A QUÉ QUIERES JUGAR MAÑANA?» del menú)
+  //
+  // Envía el mensaje a Supabase, a la tabla `suggestions` (id, created_at, name,
+  // message). La tabla tiene RLS de SOLO INSERCIÓN para anon: desde el juego
+  // (ni desde fuera con la clave pública) no se puede leer nada; las sugerencias
+  // solo se ven en el panel de Supabase (Table Editor → suggestions).
+  // ---------------------------------------------------------------------------
+  const SUGGEST_MAX = 1000;
+  const suggestState = { sending: false };
+
+  function cleanSuggestName(value) {
+    return String(value == null ? '' : value)
+      .replace(/[\u0000-\u001f\u007f]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 24)
+      .trim();
+  }
+
+  function cleanSuggestText(value) {
+    return String(value == null ? '' : value)
+      .replace(/\r\n?/g, '\n')
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, ' ')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+      .slice(0, SUGGEST_MAX)
+      .trim();
+  }
+
+  function setSuggestStatus(text, kind) {
+    suggestStatusEl.textContent = text || '';
+    suggestStatusEl.className = 'rank-status' + (kind ? ' ' + kind : '');
+  }
+
+  function updateSuggestCount() {
+    suggestCountEl.textContent = suggestTextInput.value.length + '/' + SUGGEST_MAX;
+  }
+
+  // Al volver a escribir tras un envío correcto se reactiva el botón ENVIAR.
+  function onSuggestEdit() {
+    updateSuggestCount();
+    if (!suggestState.sending && suggestSubmitBtn.textContent !== 'ENVIAR') {
+      suggestSubmitBtn.disabled = false;
+      suggestSubmitBtn.textContent = 'ENVIAR';
+      if (suggestStatusEl.classList.contains('ok')) setSuggestStatus('', '');
+    }
+  }
+
+  function resetSuggestForm(keepName) {
+    suggestState.sending = false;
+    if (!keepName) suggestNameInput.value = '';
+    suggestTextInput.value = '';
+    suggestSubmitBtn.disabled = false;
+    suggestSubmitBtn.textContent = 'ENVIAR';
+    suggestNameInput.disabled = false;
+    suggestTextInput.disabled = false;
+    setSuggestStatus('', '');
+    updateSuggestCount();
+  }
+
+  function openSuggestBox() {
+    if (!suggestBoxEl) return;
+    closeRankBoard();
+    resetSuggestForm(true);
+    if (!suggestNameInput.value) suggestNameInput.value = cleanSuggestName(loadRankName());
+    suggestBoxEl.hidden = false;
+    window.setTimeout(function () {
+      if (suggestBoxEl.hidden) return;
+      try { suggestTextInput.focus(); } catch (e) {}
+    }, 60);
+  }
+
+  function closeSuggestBox() {
+    if (!suggestBoxEl) return;
+    suggestBoxEl.hidden = true;
+    resetSuggestForm(true);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+
+  function submitSuggestion() {
+    if (suggestState.sending) return;
+    const message = cleanSuggestText(suggestTextInput.value);
+    if (!message) {
+      setSuggestStatus('Escribe tu sugerencia, idea o bug antes de enviar.', 'err');
+      try { suggestTextInput.focus(); } catch (e) {}
+      return;
+    }
+    const name = cleanSuggestName(suggestNameInput.value);
+    suggestTextInput.value = message;
+    updateSuggestCount();
+    const cfg = rankingConfig();
+    if (!cfg.ready) {
+      setSuggestStatus('Buzón no configurado: añade la URL y la clave pública de Supabase en js/ranking-config.js.', 'err');
+      return;
+    }
+    suggestState.sending = true;
+    suggestSubmitBtn.disabled = true;
+    suggestSubmitBtn.textContent = 'ENVIANDO…';
+    suggestNameInput.disabled = true;
+    suggestTextInput.disabled = true;
+    setSuggestStatus('Enviando tu mensaje…', '');
+    rankingFetch(encodeURIComponent(cfg.suggestTable), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ name: name, message: message }),
+    }).then(function (res) {
+      if (!res.ok) throw new Error('http-' + res.status);
+    }).then(function () {
+      suggestState.sending = false;
+      setSuggestStatus('¡Enviado! Muchas gracias: lo leeré en Supabase.', 'ok');
+      suggestSubmitBtn.textContent = 'ENVIADO ✓';
+      suggestSubmitBtn.disabled = true;
+      suggestTextInput.value = '';
+      suggestTextInput.disabled = false;
+      suggestNameInput.disabled = false;
+      updateSuggestCount();
+      try { suggestTextInput.focus(); } catch (e) {}
+    }).catch(function (err) {
+      suggestState.sending = false;
+      suggestSubmitBtn.disabled = false;
+      suggestSubmitBtn.textContent = 'ENVIAR';
+      suggestNameInput.disabled = false;
+      suggestTextInput.disabled = false;
+      if (suggestBoxEl.hidden) return;
+      setSuggestStatus('No se pudo enviar: ' + describeRankError(err) + '. Inténtalo de nuevo.', 'err');
+    });
+  }
+
+  if (suggestBoxEl) {
+    menuSuggestBtn.addEventListener('click', openSuggestBox);
+    suggestCloseEl.addEventListener('click', closeSuggestBox);
+    suggestBoxEl.addEventListener('click', function (e) {
+      if (e.target === suggestBoxEl) closeSuggestBox();
+    });
+    suggestTextInput.addEventListener('input', onSuggestEdit);
+    suggestNameInput.addEventListener('input', onSuggestEdit);
+    suggestFormEl.addEventListener('submit', function (e) {
+      e.preventDefault();
+      submitSuggestion();
+    });
+    updateSuggestCount();
+  }
+
   function drawRadar() {
     const ctx = radarCtx;
     const W = 150, cx = 75, cy = 75;
@@ -3475,14 +3679,11 @@
     const kmh = car.vel.length() * 3.6;
     ui.speed.textContent = kmh.toFixed(0);
     if (activeLevel && activeLevel.jumpMin) {
-      // Pantalla del salto: distancia en curso y récord de la sesión (m)
+      // Pantalla del salto: distancia en curso y récord de la sesión (m). La
+      // velocidad es la caja normal (km/h), también durante el vuelo; la
+      // pérdida (stall) se avisa con el toast ¡STALL! (ver updateJumpState).
       ui.stars.textContent = game.currentDist.toFixed(1);
       ui.time.textContent = game.bestJump.toFixed(1);
-      // Flyspeed (velocidad de vuelo) e indicador de pérdida (stall)
-      ui.fly.textContent = (car.vel.length() * 3.6).toFixed(0);
-      const stalling = !!(car.stalled && !car.grounded && game.started && !game.finished);
-      ui.statFly.classList.toggle('stall', stalling);
-      ui.flyLabel.textContent = stalling ? '¡STALL!' : 'km/h aire';
     } else {
       ui.stars.textContent = Math.min(game.starIndex, starObjs.length) + '/' + starObjs.length;
       ui.time.textContent = fmtTime(game.finished ? game.finalTime : game.elapsed);
@@ -3621,5 +3822,8 @@
     loadRanking: loadRanking,
     openRanking: openRanking,
     submitScore: submitScore,
+    openSuggestBox: openSuggestBox,
+    closeSuggestBox: closeSuggestBox,
+    submitSuggestion: submitSuggestion,
   };
 })();

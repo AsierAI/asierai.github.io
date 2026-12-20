@@ -67,6 +67,32 @@ button { touch-action: manipulation; }
 
 .hud-btn:active { transform: scale(.94); }
 
+/* Botón de silenciar/activar la música (♪ junto a ☰ y ↻): cuando está
+   silenciada, la nota se ve apagada y tachada con una raya roja */
+#muteBtn {
+  position: relative;
+  font-size: 20px;
+}
+
+#muteBtn.music-off {
+  color: rgba(238, 244, 248, .38);
+  border-color: rgba(255, 255, 255, .12);
+}
+
+#muteBtn.music-off::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 2px;
+  background: #ff9b8a;
+  transform: rotate(-45deg);
+  box-shadow: 0 0 4px rgba(0, 0, 0, .6);
+}
+
 #stats {
   position: absolute;
   top: 18px;
@@ -102,20 +128,6 @@ button { touch-action: manipulation; }
 }
 
 .stat[hidden] { display: none; }
-
-/* Indicador de flyspeed en pérdida (stall): caja en rojo parpadeante */
-.stat.stall {
-  background: rgba(64, 14, 10, .66);
-  border-color: rgba(255, 120, 100, .85);
-  animation: stallBlink .45s linear infinite;
-}
-
-.stat.stall b,
-.stat.stall i { color: #ffa898; opacity: 1; }
-
-@keyframes stallBlink {
-  50% { opacity: .55; }
-}
 
 #radar {
   position: absolute;
@@ -790,8 +802,146 @@ body.touch #toast {
   .board-head h2 { font-size: 20px; }
 }
 
+/* --------------------------------------------------------------------------
+   Buzón de sugerencias (modal desde la pantalla inicial)
+   -------------------------------------------------------------------------- */
+#suggestBox {
+  position: fixed;
+  inset: 0;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  background: rgba(5, 10, 16, .72);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+
+#suggestBox[hidden] { display: none; }
+
+.suggest-card {
+  width: min(560px, 100%);
+  margin: auto;
+  padding: 22px 24px 18px;
+  border-radius: 18px;
+  background: rgba(12, 20, 30, .96);
+  border: 1px solid rgba(120, 215, 255, .45);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .6), 0 0 40px rgba(70, 190, 255, .10) inset;
+}
+
+.suggest-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.suggest-head h2 {
+  font-size: 22px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 1px;
+  line-height: 1.15;
+  color: #f3f8fc;
+}
+
+.suggest-head h2 span { color: #7ddcff; }
+
+.suggest-lead {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(238, 244, 248, .78);
+}
+
+.suggest-card label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  color: rgba(238, 244, 248, .62);
+}
+
+.suggest-card input[type="text"],
+.suggest-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #eef4f8;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 10px;
+  outline: none;
+  resize: vertical;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.suggest-card textarea { min-height: 104px; }
+
+.suggest-card input[type="text"]:focus,
+.suggest-card textarea:focus {
+  border-color: rgba(125, 220, 255, .8);
+  background: rgba(125, 220, 255, .08);
+}
+
+.suggest-card input::placeholder,
+.suggest-card textarea::placeholder { color: rgba(238, 244, 248, .38); }
+
+.suggest-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.suggest-row button {
+  padding: 11px 26px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #071018;
+  background: linear-gradient(180deg, #9fe8ff, #4fc3f7);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: filter .15s ease, transform .08s ease, opacity .12s ease;
+}
+
+.suggest-row button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.suggest-row button:active:not(:disabled) { transform: translateY(0) scale(.98); }
+.suggest-row button:disabled { opacity: .55; cursor: default; }
+
+.suggest-count {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .5px;
+  color: rgba(238, 244, 248, .5);
+}
+
+.suggest-card .rank-status { min-height: 17px; margin-top: 10px; }
+
+@media (max-width: 640px) {
+  #suggestBox { padding: 10px; }
+  .suggest-card { padding: 18px 16px 14px; }
+  .suggest-head h2 { font-size: 19px; }
+}
+
 /* iOS hace zoom al enfocar un input con letra < 16px */
-body.touch #rankName { font-size: 16px; }
+body.touch #rankName,
+body.touch .suggest-card input[type="text"],
+body.touch .suggest-card textarea { font-size: 16px; }
 body.touch #win { padding: 10px; }
 body.touch .win-card { grid-template-columns: 1fr; }
 body.touch .win-ranking {
@@ -998,7 +1148,9 @@ body.touch .win-ranking {
 
 .menu-extra {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   margin-top: 16px;
 }
 
@@ -1030,6 +1182,34 @@ body.touch .win-ranking {
 }
 
 .rank-open-btn:active { transform: translateY(0) scale(.98); }
+
+/* Botón del buzón de sugerencias (debajo de VER RANKING) */
+.suggest-open-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 24px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  color: #9fe8ff;
+  background: rgba(77, 200, 255, .08);
+  border: 1px solid rgba(120, 215, 255, .5);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .15s ease, transform .12s ease, box-shadow .15s ease;
+}
+
+.suggest-open-btn:hover,
+.suggest-open-btn:focus-visible {
+  outline: none;
+  background: rgba(77, 200, 255, .2);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .35);
+}
+
+.suggest-open-btn:active { transform: translateY(0) scale(.98); }
 
 .menu-help {
   margin-top: 20px;
