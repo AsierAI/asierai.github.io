@@ -30,6 +30,9 @@ const danceOut = document.getElementById('danceOut');
 const gustBtn = document.getElementById('gust');
 const pauseBtn = document.getElementById('pause');
 const resetBtn = document.getElementById('reset');
+const menu = document.getElementById('menu');
+const hideMenuBtn = document.getElementById('hideMenu');
+const showMenuBtn = document.getElementById('showMenu');
 const statsEl = document.getElementById('stats') || null;
 const airNowEl = document.getElementById('airNow');
 const meterFill = document.getElementById('meterFill');
@@ -377,6 +380,14 @@ function setPaused(value) {
   accumulator = 0;
 }
 
+function setMenuVisible(visible) {
+  menu.hidden = !visible;
+  hideMenuBtn.setAttribute('aria-expanded', String(visible));
+  showMenuBtn.setAttribute('aria-expanded', String(visible));
+  showMenuBtn.hidden = visible;
+  (visible ? hideMenuBtn : showMenuBtn).focus();
+}
+
 /** Chorrazo de aire: subida brusca del flujo del soplador. */
 function triggerGust() {
   surge = Math.min(2.0, surge + 1.15);
@@ -433,6 +444,8 @@ danceSlider.addEventListener('input', () => {
 gustBtn.addEventListener('click', triggerGust);
 pauseBtn.addEventListener('click', () => setPaused(!paused));
 resetBtn.addEventListener('click', resetTube);
+hideMenuBtn.addEventListener('click', () => setMenuVisible(false));
+showMenuBtn.addEventListener('click', () => setMenuVisible(true));
 
 window.addEventListener('keydown', (e) => {
   const el = e.target;
@@ -447,6 +460,8 @@ window.addEventListener('keydown', (e) => {
     triggerGust();
   } else if (!editing && (e.key === 'r' || e.key === 'R')) {
     resetTube();
+  } else if (!editing && (e.key === 'm' || e.key === 'M')) {
+    setMenuVisible(menu.hidden);
   }
 });
 
