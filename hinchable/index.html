@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Muñeco inflable · Salón de experimentación</title>
+<link rel="icon" href="data:,">
+
+<link rel="stylesheet" href="styles.css">
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.166.1/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.166.1/examples/jsm/"
+  }
+}
+</script>
+</head>
+
+<body>
+
+<header class="panel">
+  <p class="eyebrow">Salón de experimentación</p>
+  <h1>Muñeco inflable</h1>
+  <p class="subtitle">Cilindro de tela · chorro de aire por dentro hacia arriba</p>
+
+  <div class="button-row three">
+    <button id="gust" class="primary-btn" type="button" title="Chorrazo de aire (tecla G)">¡Chorrazo!</button>
+    <button id="pause" class="ghost-btn" type="button" title="Pausa o reanuda (barra espaciadora)">Pausa</button>
+    <button id="reset" class="ghost-btn" type="button" title="Devuelve el muñeco a su forma inicial (tecla R)">Reiniciar</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <section class="group">
+    <h2 class="section-title">Geometría</h2>
+
+    <div class="slider-row">
+      <div class="slider-head">
+        <label for="radius">Radio</label>
+        <output id="radiusOut">0.32</output>
+      </div>
+      <input type="range" id="radius" min="0.18" max="0.6" step="0.01" value="0.32">
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-head">
+        <label for="height">Altura</label>
+        <output id="heightOut">2.70</output>
+      </div>
+      <input type="range" id="height" min="1.4" max="3.6" step="0.1" value="2.7">
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-head">
+        <label for="resolution">Resolución</label>
+        <output id="resolutionOut">×1.0</output>
+      </div>
+      <input type="range" id="resolution" min="0.5" max="1.6" step="0.1" value="1">
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section class="group">
+    <h2 class="section-title">Aire</h2>
+
+    <div class="slider-row">
+      <div class="slider-head">
+        <label for="air">Aire del soplador</label>
+        <output id="airOut">0.90</output>
+      </div>
+      <input type="range" id="air" min="0" max="1.5" step="0.05" value="0.9">
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-head">
+        <label for="dance">Baile / turbulencia</label>
+        <output id="danceOut">×1.00</output>
+      </div>
+      <input type="range" id="dance" min="0" max="2" step="0.05" value="1">
+    </div>
+
+    <div class="air-readout">
+      <div class="air-head">
+        <span>Aire ahora</span>
+        <strong id="airNow">0.90</strong>
+      </div>
+      <div class="meter"><div id="meterFill" class="meter-fill"></div></div>
+    </div>
+  </section>
+</header>
+
+<div id="pausedBadge" class="badge" hidden>En pausa</div>
+
+<p class="hint">
+  <span>Espacio: pausa</span>
+  <span>G: chorrazo</span>
+  <span>R: reiniciar</span>
+  <span>Arrastra para orbitar</span>
+  <span>Rueda: zoom</span>
+</p>
+
+<script type="module" src="js/main.js"></script>
+
+</body>
+</html>
