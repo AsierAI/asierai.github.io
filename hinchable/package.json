@@ -1,0 +1,6 @@
+{
+  "name": "torre-trabecular",
+  "private": true,
+  "type": "module",
+  "description": "Torre Trabecular — rascacielos evolutivo por optimización topológica (FEM + BESO)"
+}
