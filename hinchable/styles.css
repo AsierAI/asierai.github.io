@@ -154,6 +154,27 @@ h1 {
   transform: translateY(1px);
 }
 
+.ghost-btn:focus-visible {
+  outline: 2px solid rgba(255, 180, 84, 0.7);
+  outline-offset: 3px;
+}
+
+.menu-action {
+  width: 100%;
+  margin-top: 9px;
+}
+
+.menu-reopen {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 11;
+  padding: 10px 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
 .ghost-btn.is-active {
   background: var(--accent-soft);
   border-color: rgba(255, 180, 84, 0.5);
@@ -360,6 +381,11 @@ input[type="range"]:focus-visible {
   .badge {
     top: 12px;
     right: 12px;
+  }
+
+  .menu-reopen {
+    top: 12px;
+    left: 12px;
   }
 
   .hint {

@@ -20,7 +20,7 @@
 
 <body>
 
-<header class="panel">
+<header id="menu" class="panel">
   <p class="eyebrow">Salón de experimentación</p>
   <h1>Muñeco inflable</h1>
   <p class="subtitle">Cilindro de tela · chorro de aire por dentro hacia arriba</p>
@@ -30,6 +30,8 @@
     <button id="pause" class="ghost-btn" type="button" title="Pausa o reanuda (barra espaciadora)">Pausa</button>
     <button id="reset" class="ghost-btn" type="button" title="Devuelve el muñeco a su forma inicial (tecla R)">Reiniciar</button>
   </div>
+
+  <button id="hideMenu" class="ghost-btn menu-action" type="button" aria-controls="menu" aria-expanded="true">Ocultar menú</button>
 
   <div class="divider"></div>
 
@@ -92,12 +94,15 @@
   </section>
 </header>
 
+<button id="showMenu" class="ghost-btn menu-reopen" type="button" aria-controls="menu" aria-expanded="false" hidden>☰ <span>Mostrar menú</span></button>
+
 <div id="pausedBadge" class="badge" hidden>En pausa</div>
 
 <p class="hint">
   <span>Espacio: pausa</span>
   <span>G: chorrazo</span>
   <span>R: reiniciar</span>
+  <span>M: mostrar / ocultar menú</span>
   <span>Arrastra para orbitar</span>
   <span>Rueda: zoom</span>
 </p>
