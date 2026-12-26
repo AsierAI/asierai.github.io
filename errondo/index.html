@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#e9e7df" />
+    <meta name="description" content="Visor interactivo 3D de la cuesta de Errondo (Donostia) a partir de LiDAR 2017 de GeoEuskadi / b5m y OpenStreetMap." />
+    <title>Errondo · Cuesta 3D</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23225c4b'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-style='italic' font-size='38' text-anchor='middle' fill='%23f1f1df'%3EE%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+    <script type="module" crossorigin src="./assets/index-DN4jMCoz.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-y1ScP33L.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="Modelo 3D interactivo de la cuesta de Errondo"></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Errondo, cuesta 3D">
+          <span class="brand-mark">E</span>
+          <span class="brand-copy">
+            <strong>Errondo</strong>
+            <span>Cuesta 3D · Donostia</span>
+          </span>
+        </a>
+        <div class="topbar-meta">
+          <span class="status"><i></i> LiDAR 2017 · GeoEuskadi</span>
+          <span class="crs">ETRS89 · UTM 30N</span>
+        </div>
+      </header>
+
+      <aside class="control-panel" aria-label="Controles del visor">
+        <div class="panel-head">
+          <span class="kicker">Modelo digital del terreno</span>
+          <h1>La cuesta<br /><em>de Errondo</em></h1>
+          <p class="lede">El relieve real de la ladera, reconstruido con LiDAR y cartografía abierta. Gira, recorre y consulta sus pendientes.</p>
+        </div>
+
+        <section class="block">
+          <div class="block-title"><span>Vista</span><span class="rule"></span><span class="mono" id="mode-index">01 / 03</span></div>
+          <div class="mode-tabs" role="tablist" aria-label="Modo de visualización">
+            <button class="mode-tab active" data-mode="relief" role="tab" aria-selected="true">Relieve</button>
+            <button class="mode-tab" data-mode="slope" role="tab" aria-selected="false">Pendientes</button>
+            <button class="mode-tab" data-mode="tech" role="tab" aria-selected="false">Técnico</button>
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="block-title"><span>Capas</span><span class="rule"></span></div>
+          <div class="layers">
+            <label class="switch-row">
+              <span><i class="swatch swatch-contour"></i>Curvas de nivel</span>
+              <input type="checkbox" id="layer-contours" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span><i class="swatch swatch-building"></i>Edificios</span>
+              <input type="checkbox" id="layer-buildings" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span><i class="swatch swatch-road"></i>Viario y caminos</span>
+              <input type="checkbox" id="layer-roads" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span><i class="swatch swatch-wall"></i>Muros y escaleras</span>
+              <input type="checkbox" id="layer-walls" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span><i class="swatch swatch-lidar"></i>Nube de puntos LiDAR</span>
+              <input type="checkbox" id="layer-lidar" />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="block-title"><span>Encuadre</span><span class="rule"></span></div>
+          <div class="cam-row">
+            <button class="chip" data-view="overview">General</button>
+            <button class="chip" data-view="cuesta">La cuesta</button>
+            <button class="chip" data-view="top">Planta</button>
+            <button class="chip" data-view="profile">Perfil</button>
+          </div>
+        </section>
+
+        <small style="display:block; margin-top:1rem; max-width:28rem; color:#777; font-size:.68rem; line-height:1.45">
+          LiDAR y ortofoto: <a href="https://www.geo.euskadi.eus/" target="_blank" rel="noreferrer">GeoEuskadi / b5m</a> ·
+          Cartografía: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© colaboradores de OpenStreetMap</a> (ODbL).
+        </small>
+
+      </aside>
+
+      <div class="legend" id="legend" aria-live="polite">
+        <div class="legend-head"><span id="legend-title">Pendiente del terreno</span><span class="mono" id="legend-unit">%</span></div>
+        <div class="legend-bar" id="legend-bar"></div>
+        <div class="legend-labels" id="legend-labels"></div>
+      </div>
+
+      <section class="stats-strip" aria-label="Datos del modelo">
+        <div class="stat">
+          <span class="stat-label">Desnivel</span>
+          <strong id="stat-relief">—</strong>
+          <small>entre cota mínima y máxima</small>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Superficie</span>
+          <strong id="stat-area">—</strong>
+          <small id="stat-grid">—</small>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Pendiente media</span>
+          <strong id="stat-slope">—</strong>
+          <small>sobre el modelo de terreno</small>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Punto LiDAR</span>
+          <strong id="stat-points">—</strong>
+          <small>nube clasificada de trabajo</small>
+        </div>
+      </section>
+
+      <div class="readout" id="readout" aria-live="off">
+        <span class="readout-label">Puntero</span>
+        <span id="readout-text">Mueve el cursor sobre el terreno</span>
+      </div>
+
+      <div class="compass" id="compass" aria-hidden="true" title="Norte">
+        <svg viewBox="0 0 48 48" width="46" height="46"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-opacity=".22"/><path id="compass-needle" d="M24 9 29 24 24 21.5 19 24Z" fill="currentColor"/><path d="M24 39 19 24l5 2.5 5-2.5Z" fill="currentColor" fill-opacity=".28"/><text x="24" y="7" text-anchor="middle" font-size="6.5" font-family="DM Mono, monospace" fill="currentColor">N</text></svg>
+      </div>
+
+      <div class="rail" aria-label="Herramientas de cámara">
+        <button class="rail-btn" id="zoom-in" aria-label="Acercar" title="Acercar">+</button>
+        <button class="rail-btn" id="zoom-out" aria-label="Alejar" title="Alejar">−</button>
+        <span class="rail-divider"></span>
+        <button class="rail-btn" id="reset-view" aria-label="Restablecer vista" title="Vista general">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <section class="profile-drawer" id="profile-drawer" aria-label="Perfil topográfico">
+        <div class="profile-head">
+          <div>
+            <span class="kicker">Sección del terreno</span>
+            <strong id="profile-title">Perfil topográfico</strong>
+          </div>
+          <div class="profile-stats">
+            <span><small>Longitud</small><b id="profile-length">—</b></span>
+            <span><small>Desnivel</small><b id="profile-gain">—</b></span>
+            <span><small>Pend. media</small><b id="profile-slope">—</b></span>
+          </div>
+          <button class="profile-close" id="profile-close" aria-label="Cerrar perfil">×</button>
+        </div>
+        <div class="profile-chart-wrap">
+          <svg id="profile-chart" role="img" aria-label="Gráfica del perfil topográfico"></svg>
+        </div>
+        <p class="profile-note" id="profile-note"></p>
+      </section>
+
+      <div class="loading" id="loading" role="status">
+        <div class="loading-card">
+          <span class="brand-mark">E</span>
+          <span class="loader-line"><i id="loader-progress"></i></span>
+          <strong id="loading-title">Reconstruyendo la cuesta</strong>
+          <span id="loading-detail">Cargando modelo digital del terreno…</span>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="alert"></div>
+    </div>
+  </body>
+</html>
