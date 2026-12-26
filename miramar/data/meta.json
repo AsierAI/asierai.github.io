@@ -1,0 +1,181 @@
+{
+  "title": "Miramar 3D",
+  "subtitle": "Entorno del Palacio de Miramar · Donostia / San Sebastián",
+  "created": "2026-12-26",
+  "center_utm": [
+    581220.0,
+    4796360.0
+  ],
+  "z_ref": 0.0,
+  "sea_level": 1.3,
+  "crs": "EPSG:25830 · ETRS89 / UTM 30N",
+  "vertical_datum": "EGM08-REDNAP (LiDAR 2017)",
+  "extent_utm": {
+    "xmin": 580760.0,
+    "ymin": 4795900.0,
+    "xmax": 581680.0,
+    "ymax": 4796820.0,
+    "width": 920.0,
+    "height": 920.0
+  },
+  "center_wgs84": [
+    -1.998398,
+    43.315693
+  ],
+  "ortho_bbox": [
+    580748.0,
+    4795888.0,
+    581692.0,
+    4796832.0
+  ],
+  "stats": {
+    "min_z": -1.65,
+    "max_z": 77.52,
+    "min_land_z": -1.82,
+    "relief": 79.17,
+    "area_ha": 84.6,
+    "mean_slope": 9.68,
+    "median_slope": 1.19,
+    "p90_slope": 28.66,
+    "max_slope": 255.31,
+    "lidar_points_total": 6626476,
+    "lidar_points_tiles": 15197290,
+    "lidar_points_used": 39458,
+    "lidar_dem_coverage": 81.6,
+    "n_buildings": 189,
+    "n_palace_triangles": 36196,
+    "n_palace_vertices": 72686,
+    "n_trees": 506,
+    "n_roads": 89,
+    "n_paths": 146,
+    "n_steps": 23,
+    "n_walls": 17,
+    "n_tunnels": 14,
+    "n_labels": 25,
+    "sea_area_ha": 39.3
+  },
+  "views": {
+    "overview": {
+      "camera": [
+        370.0,
+        300,
+        640.0
+      ],
+      "target": [
+        -15.0,
+        32,
+        15.0
+      ]
+    },
+    "palace": {
+      "camera": [
+        60.0,
+        78,
+        -28.0
+      ],
+      "target": [
+        -5.0,
+        37,
+        114.0
+      ]
+    },
+    "palace_park": {
+      "camera": [
+        160.0,
+        125,
+        500.0
+      ],
+      "target": [
+        20.0,
+        42,
+        115.0
+      ]
+    },
+    "gardens": {
+      "camera": [
+        185.0,
+        47,
+        -90.0
+      ],
+      "target": [
+        25.0,
+        29,
+        35.0
+      ]
+    },
+    "bay": {
+      "camera": [
+        -320.0,
+        92,
+        -450.0
+      ],
+      "target": [
+        35.0,
+        35,
+        130.0
+      ]
+    },
+    "top": {
+      "camera": [
+        0.0,
+        1080,
+        -0.0
+      ],
+      "target": [
+        0.0,
+        20,
+        0.1
+      ]
+    }
+  },
+  "palace": {
+    "name": "Palacio de Miramar",
+    "angle_deg": -28.4,
+    "ground_z": 24.2,
+    "landmarks_viewer": {
+      "palace": [
+        9.25,
+        108.15
+      ],
+      "tower": [
+        -21.63,
+        84.63
+      ],
+      "veranda": [
+        18.88,
+        95.17
+      ],
+      "gardens": [
+        43.92,
+        73.47
+      ]
+    }
+  },
+  "sources": [
+    {
+      "name": "LiDAR 2017 · GeoEuskadi / b5m (Gobierno Vasco)",
+      "use": "MDT 2 m, alturas de cubiertas y arbolado"
+    },
+    {
+      "name": "OpenStreetMap (ODbL)",
+      "use": "Edificios, palacio, viario, caminos, costas, parques y toponimia"
+    },
+    {
+      "name": "Ortofoto 2025 · b5m / Diputación Foral de Gipuzkoa",
+      "use": "Textura del terreno en modo Ortofoto"
+    },
+    {
+      "name": "Elaboración propia",
+      "use": "Modelo arquitectónico del palacio, modelo digital, CAD y visor"
+    }
+  ],
+  "files": {
+    "cad_dxf": "/cad/miramar_entorno.dxf",
+    "cad_3dm": "/cad/miramar_entorno.3dm",
+    "dem_asc": "/cad/miramar_mdt_2m.asc",
+    "glb": "/cad/miramar_entorno.glb",
+    "glb_construido": "/cad/miramar_entorno_construido.glb",
+    "palace_glb": "/data/palace.glb",
+    "ortho": "/data/ortho.jpg"
+  }
+}

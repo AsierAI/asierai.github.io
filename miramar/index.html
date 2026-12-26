@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#e9e4d8" />
+    <meta name="description" content="Modelo 3D interactivo del entorno del Palacio de Miramar (Donostia / San Sebastián): LiDAR 2017, OpenStreetMap, ortofoto 2025 y un modelo arquitectónico del palacio." />
+    <title>Miramar 3D · Entorno del Palacio de Miramar</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232e4a3f'/%3E%3Cpath d='M12 44V30l10-8 10 8v14H12Zm22 0V20l9-7 9 7v24H34Z' fill='%23f0e7d4'/%3E%3Cpath d='M18 44V33h8v11m14 0V25h8v19Z' fill='%239d4a35'/%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="./assets/index-CclFRkWW.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BiU7_BK2.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="Modelo 3D interactivo del entorno del Palacio de Miramar"></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+      <div class="labels" id="labels" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Miramar 3D">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="26" height="26" fill="none"><path d="M4 25V15l7-6 7 6v10H4Z" fill="currentColor" opacity=".92"/><path d="M18 25V8l5-4 5 4v17h-10Z" fill="currentColor" opacity=".62"/><path d="M7.5 25v-7h5v7" fill="#233c32"/><path d="M21.5 25V6.5h3V25" fill="#233c32"/></svg>
+          </span>
+          <span class="brand-copy">
+            <strong>Miramar <em>3D</em></strong>
+            <span>Entorno del Palacio de Miramar · Donostia</span>
+          </span>
+        </a>
+        <div class="topbar-meta">
+          <span class="status"><i></i> LiDAR 2017 · GeoEuskadi</span>
+          <span class="sep"></span>
+          <span class="crs">ETRS89 · UTM 30N</span>
+          <button class="ghost-btn" id="open-info" type="button">Ficha del modelo</button>
+        </div>
+      </header>
+
+      <aside class="panel" id="panel" aria-label="Controles del visor">
+        <div class="panel-head">
+          <span class="kicker">Modelo digital del entorno</span>
+          <h1>Palacio de <em>Miramar</em></h1>
+          <p class="lede">La colina, el parque, la bahía y la ciudad reconstruidos en 3D a partir de LiDAR, cartografía abierta y ortofoto de 2025.</p>
+        </div>
+
+        <section class="block">
+          <div class="block-title"><span>Vista</span><span class="rule"></span><span class="mono" id="mode-index">01 / 04</span></div>
+          <div class="mode-tabs" role="tablist" aria-label="Modo de visualización">
+            <button class="mode-tab active" data-mode="relief" role="tab" aria-selected="true">Relieve</button>
+            <button class="mode-tab" data-mode="ortho" role="tab" aria-selected="false">Ortofoto</button>
+            <button class="mode-tab" data-mode="slope" role="tab" aria-selected="false">Pendientes</button>
+            <button class="mode-tab" data-mode="tech" role="tab" aria-selected="false">Técnico</button>
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="block-title"><span>Capas</span><span class="rule"></span><span class="mono" id="layer-count">7 / 8</span></div>
+          <div class="layers">
+            <label class="switch-row">
+              <span><i class="swatch swatch-palace"></i>Palacio de Miramar</span>
+              <input type="checkbox" id="layer-palace" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span><i class="swatch swatch-building"></i>Edificios de contexto</span>
+              <input type="checkbox" id="layer-buildings" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span><i class="swatch swatch-tree"></i>Arbolado LiDAR</span>
+              <input type="checkbox" id="layer-trees" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span><i class="swatch swatch-road"></i>Viario, paseos y muros</span>
+              <input type="checkbox" id="layer-roads" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span><i class="swatch swatch-water"></i>Mar y línea de costa</span>
+              <input type="checkbox" id="layer-water" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span><i class="swatch swatch-contour"></i>Curvas de nivel 1 / 5 m</span>
+              <input type="checkbox" id="layer-contours" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span><i class="swatch swatch-lidar"></i>Nube de puntos LiDAR</span>
+              <input type="checkbox" id="layer-lidar" />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+            <label class="switch-row">
+              <span><i class="swatch swatch-label"></i>Toponimia y etiquetas</span>
+              <input type="checkbox" id="layer-labels" checked />
+              <span class="switch" aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="block">
+          <div class="block-title"><span>Encuadre</span><span class="rule"></span><span class="mono">6 vistas</span></div>
+          <div class="cam-row">
+            <button class="chip" data-view="overview">General</button>
+            <button class="chip" data-view="palace">Palacio</button>
+            <button class="chip" data-view="palace_park">Parque</button>
+            <button class="chip" data-view="gardens">Jardines</button>
+            <button class="chip" data-view="bay">Bahía</button>
+            <button class="chip" data-view="top">Planta</button>
+          </div>
+        </section>
+
+        <section class="block block-download">
+          <div class="block-title"><span>Descargas</span><span class="rule"></span><span class="mono">CAD · 3D</span></div>
+          <div class="download-grid">
+            <a class="dl-card" href="./cad/miramar_entorno.dxf" download>
+              <span class="dl-ext">DXF</span>
+              <span class="dl-copy"><strong>Modelo CAD</strong><small>Capas · UTM 30N</small></span>
+            </a>
+            <a class="dl-card" href="./cad/miramar_entorno.3dm" download>
+              <span class="dl-ext">3DM</span>
+              <span class="dl-copy"><strong>Rhino 7</strong><small>Capas y mallas</small></span>
+            </a>
+            <a class="dl-card" href="./cad/miramar_entorno.glb" download>
+              <span class="dl-ext">GLB</span>
+              <span class="dl-copy"><strong>Escena 3D</strong><small>Terreno y palacio</small></span>
+            </a>
+            <a class="dl-card" href="./cad/miramar_mdt_2m.asc" download>
+              <span class="dl-ext">ASC</span>
+              <span class="dl-copy"><strong>MDT 2 m</strong><small>ESRI ASCII Grid</small></span>
+            </a>
+          </div>
+        </section>
+      </aside>
+
+      <button class="panel-toggle" id="panel-toggle" type="button" aria-label="Mostrar u ocultar el panel de controles">
+        <span></span><span></span><span></span>
+      </button>
+
+      <div class="legend" id="legend" aria-live="polite">
+        <div class="legend-head"><span id="legend-title">Pendiente del terreno</span><span class="mono" id="legend-unit">%</span></div>
+        <div class="legend-bar" id="legend-bar"></div>
+        <div class="legend-labels" id="legend-labels"></div>
+      </div>
+
+      <section class="stats-strip" aria-label="Datos del modelo">
+        <div class="stat">
+          <span class="stat-label">Superficie</span>
+          <strong id="stat-area">—</strong>
+          <small>de entorno modelado</small>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Desnivel</span>
+          <strong id="stat-relief">—</strong>
+          <small>entre mar y ladera</small>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Palacio</span>
+          <strong id="stat-palace">—</strong>
+          <small>triángulos · 15 materiales</small>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Arbolado</span>
+          <strong id="stat-trees">—</strong>
+          <small>copas detectadas con LiDAR</small>
+        </div>
+        <div class="stat stat-hide-sm">
+          <span class="stat-label">Nube LiDAR</span>
+          <strong id="stat-points">—</strong>
+          <small>puntos clasificados</small>
+        </div>
+      </section>
+
+      <div class="readout" id="readout" aria-live="off">
+        <span class="readout-label">Puntero</span>
+        <span id="readout-text">Mueve el cursor sobre el terreno</span>
+      </div>
+
+      <div class="compass" id="compass" aria-hidden="true" title="Norte">
+        <svg viewBox="0 0 48 48" width="44" height="44"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-opacity=".22"/><path id="compass-needle" d="M24 9 29 24 24 21.5 19 24Z" fill="currentColor"/><path d="M24 39 19 24l5 2.5 5-2.5Z" fill="currentColor" fill-opacity=".28"/><text x="24" y="7.5" text-anchor="middle" font-size="6.5" font-family="DM Mono, monospace" fill="currentColor">N</text></svg>
+      </div>
+
+      <div class="rail" aria-label="Herramientas de cámara">
+        <button class="rail-btn" id="zoom-in" type="button" aria-label="Acercar" title="Acercar">+</button>
+        <button class="rail-btn" id="zoom-out" type="button" aria-label="Alejar" title="Alejar">−</button>
+        <span class="rail-divider"></span>
+        <button class="rail-btn" id="reset-view" type="button" aria-label="Restablecer vista" title="Vista general">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="rail-btn" id="toggle-rotate" type="button" aria-label="Órbita automática" title="Órbita automática">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3.5v4.2h-4.2M5.5 20.5v-4.2h4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <div class="scale-note" id="scale-note">1 m sobre el terreno</div>
+
+      <div class="loading" id="loading" role="status">
+        <div class="loading-card">
+          <span class="loading-mark" aria-hidden="true">M</span>
+          <span class="loader-line"><i id="loader-progress"></i></span>
+          <strong id="loading-title">Reconstruyendo Miramar</strong>
+          <span id="loading-detail">Cargando modelo digital del terreno…</span>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="alert"></div>
+
+      <div class="modal" id="info-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="info-title">
+        <div class="modal-backdrop" data-close-modal></div>
+        <article class="modal-card">
+          <button class="modal-close" type="button" aria-label="Cerrar ficha" data-close-modal>×</button>
+          <span class="kicker">Ficha técnica · Miramar 3D</span>
+          <h2 id="info-title">Un sitio real,<br /><em>tres capas de datos.</em></h2>
+          <p class="modal-lede">Este visor reúne un modelo digital del terreno, un entorno construido y una lectura arquitectónica del Palacio de Miramar. Todo se sirve en local: no hay peticiones a servidores externos salvo las fuentes tipográficas.</p>
+          <div class="modal-grid">
+            <div>
+              <h3>Qué contiene</h3>
+              <ul>
+                <li><strong>84,6 ha</strong> de terreno LiDAR 2017 (MDT de 2 m) y 39,3 ha de bahía.</li>
+                <li><strong>Palacio de Miramar</strong> modelado con 36.196 triángulos: zócalo de piedra, ladrillo, cubiertas de teja, gabletes de entramado, galería de madera y torre octogonal.</li>
+                <li><strong>189 edificios</strong> de contexto con alturas derivadas de LiDAR nDSM.</li>
+                <li><strong>506 árboles</strong> detectados como máximos de copa LiDAR.</li>
+                <li><strong>235 ejes</strong> de viario y caminos, 23 escaleras, 17 muros, 310 curvas de nivel.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Fuentes</h3>
+              <ul>
+                <li><strong>LiDAR 2017</strong> · GeoEuskadi / b5m (Gobierno Vasco), ETRS89 UTM 30N, EGM08-REDNAP.</li>
+                <li><strong>OpenStreetMap</strong> (ODbL): huellas, viario, costas, parques y toponimia.</li>
+                <li><strong>Ortofoto 2025</strong> · b5m / Diputación Foral de Gipuzkoa.</li>
+                <li><strong>Elaboración propia</strong>: modelo del palacio, MDT, CAD, GLB y visor Three.js.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Límites</h3>
+              <ul>
+                <li>Modelo de <strong>contexto y anteproyecto</strong>, no de ejecución ni levantamiento.</li>
+                <li>El palacio es una <strong>reconstrucción volumétrica interpretativa</strong> a partir de la huella OSM y las alturas LiDAR; no reproduce huecos, materiales ni detalles constructivos reales.</li>
+                <li>Las cubiertas de los edificios de contexto son masas simplificadas; los árboles son proxies genéricos.</li>
+                <li>Las cotas del MDT son ortométricas (EGM08-REDNAP); la lámina de agua se fija en 1,30 m para cubrir el relleno LiDAR de la bahía.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <span>CRS: EPSG:25830 · ETRS89 / UTM 30N</span>
+            <span id="modal-date"></span>
+            <a href="./cad/miramar_entorno.dxf" download>Descargar DXF →</a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </body>
+</html>
