@@ -1,0 +1,202 @@
+[
+  {
+    "name": "Palacio de Miramar",
+    "type": "palace",
+    "x": 9.9,
+    "z": 115.3,
+    "y": 43.6,
+    "important": true
+  },
+  {
+    "name": "Torre del Palacio",
+    "type": "tower",
+    "x": -21.6,
+    "z": 84.6,
+    "y": 52.0,
+    "important": false
+  },
+  {
+    "name": "Parque de Miramar",
+    "type": "park",
+    "x": -88.0,
+    "z": 98.0,
+    "y": 29.0,
+    "important": true
+  },
+  {
+    "name": "Playa de Ondarreta",
+    "type": "beach",
+    "x": -280.0,
+    "z": -118.0,
+    "y": 4.2,
+    "important": true
+  },
+  {
+    "name": "Playa de La Concha",
+    "type": "beach",
+    "x": 285.0,
+    "z": 15.0,
+    "y": 4.2,
+    "important": true
+  },
+  {
+    "name": "Bahía de La Concha",
+    "type": "sea",
+    "x": 80.0,
+    "z": -380.0,
+    "y": 2.4,
+    "important": true
+  },
+  {
+    "name": "Real Club de Tenis",
+    "type": "club",
+    "x": -375.0,
+    "z": -230.0,
+    "y": 10.0,
+    "important": true
+  },
+  {
+    "name": "Parroquia de San Sebastián Mártir",
+    "type": "church",
+    "x": -153.0,
+    "z": 168.0,
+    "y": 21.0,
+    "important": false
+  },
+  {
+    "name": "Antiguo",
+    "type": "district",
+    "x": -240.0,
+    "z": 320.0,
+    "y": 14.0,
+    "important": false
+  },
+  {
+    "name": "Miraconcha",
+    "type": "district",
+    "x": 250.0,
+    "z": 10.0,
+    "y": 14.0,
+    "important": false
+  },
+  {
+    "name": "Paseo de Ondarreta",
+    "type": "park",
+    "x": -355.0,
+    "z": -75.0,
+    "y": 10.0,
+    "important": false
+  },
+  {
+    "name": "Loretopea",
+    "type": "cliff",
+    "x": 47.0,
+    "z": -14.0,
+    "y": 8.0,
+    "important": false
+  },
+  {
+    "name": "Musikene",
+    "type": "university",
+    "x": 44.5,
+    "z": 160.3,
+    "y": 27.7,
+    "important": false
+  },
+  {
+    "name": "Katalina Erausoren bustoa",
+    "type": "memorial",
+    "x": -80.1,
+    "z": 101.3,
+    "y": 19.2,
+    "important": false
+  },
+  {
+    "name": "Reina María Cristina de Austria",
+    "type": "monument",
+    "x": -341.3,
+    "z": -46.0,
+    "y": 9.3,
+    "important": false
+  },
+  {
+    "name": "Miramar parkea - Parque de Miramar",
+    "type": "park",
+    "x": -21.0,
+    "z": 94.6,
+    "y": 27.1,
+    "important": false
+  },
+  {
+    "name": "Ondarreta parkea",
+    "type": "park",
+    "x": -391.5,
+    "z": -77.2,
+    "y": 8.7,
+    "important": false
+  },
+  {
+    "name": "La Real",
+    "type": "playground",
+    "x": -175.6,
+    "z": 395.0,
+    "y": 10.1,
+    "important": false
+  },
+  {
+    "name": "Mikel Laboa plaza",
+    "type": "playground",
+    "x": -181.1,
+    "z": 185.1,
+    "y": 8.6,
+    "important": false
+  },
+  {
+    "name": "Miramarko tunela",
+    "type": "tunnel",
+    "x": 5.3,
+    "z": 60.9,
+    "y": 24.6,
+    "important": false
+  },
+  {
+    "name": "Ondarreta",
+    "type": "beach",
+    "x": -294.4,
+    "z": -109.1,
+    "y": 6.1,
+    "important": false
+  },
+  {
+    "name": "Five Plates Counter Clockwise",
+    "type": "artwork",
+    "x": -46.8,
+    "z": 101.7,
+    "y": 25.7,
+    "important": false
+  },
+  {
+    "name": "Homenaje a Fleming",
+    "type": "artwork",
+    "x": 154.3,
+    "z": 101.3,
+    "y": 10.9,
+    "important": false
+  },
+  {
+    "name": "Letoh Letoh",
+    "type": "hotel",
+    "x": -276.5,
+    "z": 166.2,
+    "y": 10.5,
+    "important": false
+  },
+  {
+    "name": "Oskarbi",
+    "type": "hotel",
+    "x": -273.8,
+    "z": 165.8,
+    "y": 10.5,
+    "important": false
+  }
+]

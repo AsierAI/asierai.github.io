@@ -1,0 +1,16 @@
+{
+  "name": "miramar-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Visor 3D del entorno del Palacio de Miramar (Donostia) a partir de LiDAR 2017, OpenStreetMap y ortofoto 2025.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "vite": "^8.4.6"
+  }
+}

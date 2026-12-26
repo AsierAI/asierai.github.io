@@ -1,0 +1,336 @@
+{
+  "name": "Palacio de Miramar",
+  "subtitle": "Modelo arquitectonico interpretativo (huella OSM + LiDAR 2017)",
+  "created": "2026-12-26",
+  "frame": {
+    "center_utm": [
+      581228.96327955,
+      4796242.90904575
+    ],
+    "angle_deg": -28.4,
+    "ground_z": 24.2,
+    "origin_viewer": [
+      8.963,
+      24.2,
+      117.091
+    ],
+    "u_axis_utm": [
+      0.8796485728666165,
+      -0.4756242090702752
+    ],
+    "v_axis_utm": [
+      0.4756242090702752,
+      0.8796485728666165
+    ]
+  },
+  "materials": {
+    "brick": {
+      "color": "#9b4b36",
+      "roughness": 0.92,
+      "metallic": 0.0
+    },
+    "brick_dark": {
+      "color": "#84402d",
+      "roughness": 0.92,
+      "metallic": 0.0
+    },
+    "stone": {
+      "color": "#8c897b",
+      "roughness": 0.95,
+      "metallic": 0.0
+    },
+    "stone_dark": {
+      "color": "#706d62",
+      "roughness": 0.95,
+      "metallic": 0.0
+    },
+    "stone_light": {
+      "color": "#c9bea6",
+      "roughness": 0.9,
+      "metallic": 0.0
+    },
+    "cream": {
+      "color": "#e3d8c1",
+      "roughness": 0.9,
+      "metallic": 0.0
+    },
+    "timber": {
+      "color": "#4a2d1d",
+      "roughness": 0.85,
+      "metallic": 0.0
+    },
+    "timber_light": {
+      "color": "#6a432b",
+      "roughness": 0.85,
+      "metallic": 0.0
+    },
+    "roof_tile": {
+      "color": "#a74a31",
+      "roughness": 0.86,
+      "metallic": 0.0
+    },
+    "roof_dark": {
+      "color": "#7f3527",
+      "roughness": 0.88,
+      "metallic": 0.0
+    },
+    "roof_slate": {
+      "color": "#3d4248",
+      "roughness": 0.78,
+      "metallic": 0.05
+    },
+    "glass": {
+      "color": "#20313b",
+      "roughness": 0.18,
+      "metallic": 0.35
+    },
+    "frame": {
+      "color": "#e7ddc8",
+      "roughness": 0.8,
+      "metallic": 0.0
+    },
+    "door": {
+      "color": "#3b2a20",
+      "roughness": 0.8,
+      "metallic": 0.0
+    },
+    "terracotta": {
+      "color": "#b35c3a",
+      "roughness": 0.9,
+      "metallic": 0.0
+    },
+    "metal_dark": {
+      "color": "#2e3034",
+      "roughness": 0.45,
+      "metallic": 0.7
+    },
+    "verdigris": {
+      "color": "#5c7c6d",
+      "roughness": 0.7,
+      "metallic": 0.2
+    }
+  },
+  "blocks": {
+    "oeste_ala": {
+      "name": "oeste_ala",
+      "u0": -57.0,
+      "u1": -42.0,
+      "v0": -6.0,
+      "v1": 12.0,
+      "eave": 8.4,
+      "ridge": 11.9,
+      "ridge_axis": "u"
+    },
+    "oeste_gable_n1": {
+      "name": "oeste_gable_n1",
+      "u0": -36.2,
+      "u1": -30.8,
+      "v0": 20.1,
+      "v1": 25.7,
+      "eave": 11.9,
+      "ridge": 17.05,
+      "ridge_axis": "v"
+    },
+    "oeste_gable_n2": {
+      "name": "oeste_gable_n2",
+      "u0": -24.7,
+      "u1": -19.3,
+      "v0": 20.1,
+      "v1": 25.7,
+      "eave": 11.9,
+      "ridge": 17.05,
+      "ridge_axis": "v"
+    },
+    "oeste_gable_n3": {
+      "name": "oeste_gable_n3",
+      "u0": -13.3,
+      "u1": -8.3,
+      "v0": 20.1,
+      "v1": 25.7,
+      "eave": 11.9,
+      "ridge": 16.95,
+      "ridge_axis": "v"
+    },
+    "oeste_gable_s1": {
+      "name": "oeste_gable_s1",
+      "u0": -33.6,
+      "u1": -28.4,
+      "v0": -11.2,
+      "v1": -5.6,
+      "eave": 12.0,
+      "ridge": 17.0,
+      "ridge_axis": "v"
+    },
+    "oeste_gable_s2": {
+      "name": "oeste_gable_s2",
+      "u0": -17.6,
+      "u1": -12.4,
+      "v0": -11.2,
+      "v1": -5.6,
+      "eave": 12.0,
+      "ridge": 17.0,
+      "ridge_axis": "v"
+    },
+    "enlace_gable_n": {
+      "name": "enlace_gable_n",
+      "u0": 3.9,
+      "u1": 9.1,
+      "v0": 11.6,
+      "v1": 17.2,
+      "eave": 9.7,
+      "ridge": 13.9,
+      "ridge_axis": "v"
+    },
+    "este_gable_n1": {
+      "name": "este_gable_n1",
+      "u0": 39.199999999999996,
+      "u1": 44.4,
+      "v0": 22.1,
+      "v1": 27.7,
+      "eave": 11.4,
+      "ridge": 15.9,
+      "ridge_axis": "v"
+    },
+    "este_gable_n2": {
+      "name": "este_gable_n2",
+      "u0": 48.6,
+      "u1": 53.4,
+      "v0": 22.1,
+      "v1": 27.7,
+      "eave": 11.4,
+      "ridge": 15.8,
+      "ridge_axis": "v"
+    },
+    "este_gable_s1": {
+      "name": "este_gable_s1",
+      "u0": 42.9,
+      "u1": 48.1,
+      "v0": 1.7999999999999998,
+      "v1": 7.4,
+      "eave": 11.4,
+      "ridge": 15.8,
+      "ridge_axis": "v"
+    },
+    "este_enlace": {
+      "name": "este_enlace",
+      "u0": 18.0,
+      "u1": 35.0,
+      "v0": 4.0,
+      "v1": 8.6,
+      "eave": 8.1,
+      "ridge": 11.2,
+      "ridge_axis": "u"
+    },
+    "sur_ala": {
+      "name": "sur_ala",
+      "u0": 18.0,
+      "u1": 34.0,
+      "v0": -16.2,
+      "v1": -4.0,
+      "eave": 9.4,
+      "ridge": 12.8,
+      "ridge_axis": "v"
+    }
+  },
+  "tower": {
+    "u": -42.35,
+    "v": 14.0,
+    "top_h": 27.05
+  },
+  "bounds_viewer": {
+    "min": [
+      -44.85,
+      21.2,
+      68.94
+    ],
+    "max": [
+      78.52,
+      51.25,
+      177.59
+    ]
+  },
+  "stats": {
+    "materials": {
+      "stone": {
+        "vertices": 788,
+        "triangles": 364
+      },
+      "brick": {
+        "vertices": 648,
+        "triangles": 324
+      },
+      "stone_light": {
+        "vertices": 12692,
+        "triangles": 6346
+      },
+      "frame": {
+        "vertices": 33120,
+        "triangles": 16560
+      },
+      "glass": {
+        "vertices": 11792,
+        "triangles": 5896
+      },
+      "cream": {
+        "vertices": 182,
+        "triangles": 70
+      },
+      "timber": {
+        "vertices": 9280,
+        "triangles": 4640
+      },
+      "roof_tile": {
+        "vertices": 768,
+        "triangles": 384
+      },
+      "roof_dark": {
+        "vertices": 384,
+        "triangles": 192
+      },
+      "stone_dark": {
+        "vertices": 264,
+        "triangles": 132
+      },
+      "terracotta": {
+        "vertices": 1176,
+        "triangles": 504
+      },
+      "brick_dark": {
+        "vertices": 30,
+        "triangles": 14
+      },
+      "roof_slate": {
+        "vertices": 200,
+        "triangles": 92
+      },
+      "metal_dark": {
+        "vertices": 402,
+        "triangles": 198
+      },
+      "timber_light": {
+        "vertices": 960,
+        "triangles": 480
+      }
+    },
+    "vertices": 72686,
+    "triangles": 36196
+  },
+  "landmarks_viewer": {
+    "palace": [
+      9.25,
+      108.15
+    ],
+    "tower": [
+      -21.63,
+      84.63
+    ],
+    "veranda": [
+      18.88,
+      95.17
+    ],
+    "gardens": [
+      43.92,
+      73.47
+    ]
+  }
+}
