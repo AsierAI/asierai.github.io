@@ -1,0 +1,109 @@
+{
+  "dem_cell_m": 2.0,
+  "ncols": 461,
+  "nrows": 461,
+  "xmin": 580760.0,
+  "ymin": 4795900.0,
+  "xmax": 581680.0,
+  "ymax": 4796820.0,
+  "width_m": 920.0,
+  "height_m": 920.0,
+  "min_z_raw": -1.82,
+  "max_z_raw": 78.21000000000001,
+  "min_z": -1.654268503189087,
+  "max_z": 77.51732635498047,
+  "relief_m": 79.17159271240234,
+  "mean_slope_pct": 9.680412264363147,
+  "median_slope_pct": 1.193655976089555,
+  "p90_slope_pct": 28.664617987340662,
+  "max_slope_pct": 255.3099518294592,
+  "area_ha": 84.64,
+  "empty_cells_filled": 39155,
+  "dem_valid_coverage_pct": 81.58,
+  "dem_fill_method": "vecino mas cercano + relajacion armonica (260 iter) + gauss sigma=0.7 celdas",
+  "lidar_points_in_bbox": 6626476,
+  "lidar_points_tile": 15197290,
+  "lidar_outliers_removed": 143138,
+  "lidar_class_counts": {
+    "1": 76085,
+    "2": 2982397,
+    "3": 792721,
+    "4": 239075,
+    "5": 1938390,
+    "6": 597808
+  },
+  "lidar_tiles": [
+    "5805-47955.laz",
+    "5805-47960.laz",
+    "5805-47965.laz",
+    "5810-47955.laz",
+    "5810-47960.laz",
+    "5810-47965.laz",
+    "5815-47955.laz",
+    "5815-47960.laz",
+    "5815-47965.laz"
+  ],
+  "lidar_tile_stats": [
+    {
+      "file": "5805-47955.laz",
+      "points": 2191425,
+      "points_in_bbox": 381266
+    },
+    {
+      "file": "5805-47960.laz",
+      "points": 2192622,
+      "points_in_bbox": 1580058
+    },
+    {
+      "file": "5805-47965.laz",
+      "points": 1700059,
+      "points_in_bbox": 474704
+    },
+    {
+      "file": "5810-47955.laz",
+      "points": 2790984,
+      "points_in_bbox": 823554
+    },
+    {
+      "file": "5810-47960.laz",
+      "points": 1938240,
+      "points_in_bbox": 1918242
+    },
+    {
+      "file": "5810-47965.laz",
+      "points": 793733,
+      "points_in_bbox": 545320
+    },
+    {
+      "file": "5815-47955.laz",
+      "points": 1434557,
+      "points_in_bbox": 204424
+    },
+    {
+      "file": "5815-47960.laz",
+      "points": 1368420,
+      "points_in_bbox": 418492
+    },
+    {
+      "file": "5815-47965.laz",
+      "points": 787250,
+      "points_in_bbox": 280416
+    }
+  ],
+  "lidar_source": "GeoEuskadi / b5m - LiDAR 2017 (ETRS89 UTM30, EGM08-REDNAP)",
+  "lidar_acquisition_year": 2017,
+  "crs": "EPSG:25830 (ETRS89 / UTM zone 30N)",
+  "crs_declared_laz": [
+    "WGS 84 / UTM zone 30N"
+  ],
+  "vertical_datum": "EGM08-REDNAP (alturas ortometricas)",
+  "zmin_points": -1.9000000000000001,
+  "zmax_points": 97.66,
+  "lidar_working_points": 39458,
+  "lidar_sample_cells": {
+    "ground": 30891,
+    "building": 6458,
+    "veg": 22040,
+    "other": 8375
+  }
+}
