@@ -1,7 +1,0 @@
-layer=orto2025
-url=https://b5m.gipuzkoa.eus/ogc/wms/gipuzkoa_ort_wms
-attribution=Ortofoto 2025 - b5m (Diputacion Foral de Gipuzkoa) / Gobierno Vasco
-bbox_utm=(580748.0, 4795888.0, 581692.0, 4796832.0)
-bbox_model=(580760.0, 4795900.0, 581680.0, 4796820.0)
-width=2048
-height=2048
