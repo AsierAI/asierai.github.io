@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2e9">
+  <meta name="description" content="Recetas completas de Filling Meals de Lindsay Wilson, con imágenes, ingredientes y pasos en español.">
+  <title>Filling Meals · Recetario</title>
+  <style>
+    :root {
+      --paper: #f5f2e9;
+      --ink: #252820;
+      --muted: #73756b;
+      --green: #315c3b;
+      --green-dark: #24472e;
+      --line: #e3dfd3;
+      --white: #fffdf8;
+      --serif: Georgia, "Times New Roman", serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    button { font: inherit; }
+    .page { width: min(1140px, calc(100% - 44px)); margin: 0 auto; }
+    .top { height: 74px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: -.04em; }
+    .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--green); color: white; font-size: 17px; }
+    .top-label { color: var(--muted); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; }
+    .intro { position: relative; padding: 76px 0 50px; border-bottom: 1px solid var(--line); }
+    .eyebrow { margin: 0 0 13px; color: var(--green); font-size: .73rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { max-width: 700px; margin: 0; font: 500 clamp(3.2rem, 8vw, 6.5rem)/.91 var(--serif); letter-spacing: -.075em; }
+    h1 span { color: var(--green); font-style: italic; }
+    .intro-copy { max-width: 525px; margin: 22px 0 0; color: var(--muted); font-size: 1rem; line-height: 1.65; }
+    .intro-seal { position: absolute; right: 30px; bottom: 54px; display: grid; place-items: center; width: 130px; height: 130px; border: 1px solid #b8c5b4; border-radius: 50%; color: var(--green); text-align: center; transform: rotate(9deg); }
+    .intro-seal span { max-width: 82px; font: 1.2rem/1.1 var(--serif); }
+    .intro-seal small { display: block; margin-top: 7px; font: 800 .58rem/1.2 Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+    .collection-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; padding: 31px 0 17px; }
+    .collection-head h2 { margin: 0; font: 500 2rem/1.1 var(--serif); letter-spacing: -.04em; }
+    .collection-head p { margin: 0; color: var(--muted); font-size: .82rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-bottom: 64px; }
+    .card { display: flex; min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--white); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    .card:hover { transform: translateY(-4px); border-color: #c7d0c2; box-shadow: 0 16px 36px rgba(45, 50, 38, .09); }
+    .art { position: relative; flex: 0 0 168px; aspect-ratio: 1; overflow: hidden; background: var(--tone); }
+    .art-no { position: absolute; z-index: 1; top: 12px; left: 13px; padding: 6px 8px; border-radius: 999px; background: rgba(255,253,248,.88); color: rgba(37, 40, 32, .72); font-size: .63rem; font-weight: 800; letter-spacing: .1em; }
+    .art img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform .35s ease; }
+    .card:hover .art img { transform: scale(1.035); }
+    .food { z-index: 1; display: grid; place-items: center; width: 104px; height: 104px; border: 7px solid rgba(255,255,255,.76); border-radius: 50%; background: rgba(255,255,255,.52); box-shadow: 0 9px 24px rgba(36, 47, 32, .12); font-size: 49px; }
+    .card-body { display: flex; min-width: 0; flex: 1; flex-direction: column; justify-content: center; padding: 15px 17px; }
+    .card-meta { display: flex; justify-content: space-between; color: var(--muted); font-size: .74rem; }
+    .card h3 { margin: 11px 0 7px; font: 500 1.45rem/1.12 var(--serif); letter-spacing: -.025em; }
+    .card-description { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.5; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid #eeece5; }
+    .category { color: #687363; font-size: .74rem; }
+    .read { padding: 0; border: 0; background: none; color: var(--green); cursor: pointer; font-size: .82rem; font-weight: 800; }
+    .read:hover { color: var(--green-dark); text-decoration: underline; }
+    footer { padding: 20px 0 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: .75rem; line-height: 1.6; }
+    footer a { color: var(--green); }
+    dialog { width: min(760px, calc(100% - 28px)); max-width: none; max-height: 90vh; padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 19px; background: var(--white); color: var(--ink); box-shadow: 0 25px 80px rgba(0,0,0,.27); }
+    dialog::backdrop { background: rgba(29, 34, 28, .57); backdrop-filter: blur(3px); }
+    .detail-art { position: relative; display: grid; place-items: center; height: 250px; overflow: hidden; background: var(--tone); }
+    .detail-art img { width: 100%; height: 100%; object-fit: cover; }
+    .close { position: absolute; top: 13px; right: 13px; width: 38px; height: 38px; border: 1px solid rgba(37,40,32,.12); border-radius: 50%; background: rgba(255,253,248,.9); cursor: pointer; font-size: 1.35rem; }
+    .detail-body { padding: 27px clamp(20px, 5vw, 42px) 35px; }
+    .detail-title-row { display: flex; align-items: start; justify-content: space-between; gap: 18px; }
+    .detail-title-row h2 { margin: 5px 0 8px; font: 500 clamp(2rem, 5vw, 2.8rem)/1 var(--serif); letter-spacing: -.045em; }
+    .detail-title-row p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .detail-time { flex: 0 0 auto; margin-top: 9px; color: var(--green); font-size: .82rem; font-weight: 750; }
+    .detail-columns { display: grid; grid-template-columns: .88fr 1.12fr; gap: 36px; margin-top: 26px; }
+    .detail-columns h3 { margin: 0 0 12px; font: 500 1.45rem var(--serif); }
+    .ingredients, .steps { margin: 0; padding: 0; list-style: none; }
+    .ingredients li { display: flex; gap: 9px; padding: 8px 0; border-bottom: 1px solid #eeece5; color: #55584f; font-size: .86rem; line-height: 1.4; }
+    .ingredients li::before { content: "•"; color: var(--green); font-size: 1.2rem; line-height: 1; }
+    .steps { counter-reset: step; }
+    .steps li { position: relative; margin-bottom: 14px; padding-left: 33px; color: #55584f; font-size: .88rem; line-height: 1.56; counter-increment: step; }
+    .steps li::before { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: #eaf0e7; color: var(--green); content: counter(step); font-size: .7rem; font-weight: 800; }
+    .source-link { display: inline-flex; margin-top: 10px; color: var(--green); font-size: .8rem; font-weight: 750; text-decoration: none; }
+    .source-link:hover { text-decoration: underline; }
+    @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } .art { flex-basis: 184px; } .intro-seal { right: 8px; } }
+    @media (max-width: 600px) {
+      .page { width: calc(100% - 28px); }
+      .top { height: 62px; }
+      .top-label { font-size: .65rem; }
+      .intro { padding: 53px 0 35px; }
+      .intro-seal { display: none; }
+      .intro-copy { font-size: .94rem; }
+      .collection-head { align-items: start; flex-direction: column; gap: 6px; padding-top: 25px; }
+      .grid { grid-template-columns: 1fr; gap: 12px; padding-bottom: 45px; }
+      .art { flex-basis: 118px; }
+      .card-body { padding: 12px; }
+      .card h3 { margin: 8px 0 5px; font-size: 1.2rem; }
+      .card-meta, .category { font-size: .68rem; }
+      .card-description { font-size: .78rem; }
+      .card-footer { align-items: flex-start; flex-direction: column; margin-top: 9px; padding-top: 8px; }
+      .card-description { min-height: 0; }
+      .detail-title-row { display: block; }
+      .detail-time { display: inline-block; margin-top: 12px; }
+      .detail-columns { grid-template-columns: 1fr; gap: 25px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top page">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">✳</span><span>Filling Meals</span></a>
+    <span class="top-label">Recetario · 23 recetas</span>
+  </header>
+
+  <main class="page">
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow">Un recetario para abrir el apetito</p>
+      <h1 id="title">Filling<br><span>Meals.</span></h1>
+      <p class="intro-copy">Las recetas completas que hemos encontrado en la web de Lindsay Wilson, reunidas en un recetario sencillo. Abre cualquier plato para ver ingredientes, preparación e imagen.</p>
+      <div class="intro-seal" aria-hidden="true"><span>Recetas para disfrutar<small>por Lindsay Wilson</small></span></div>
+    </section>
+
+    <section aria-labelledby="collection-title">
+      <div class="collection-head"><h2 id="collection-title">El recetario</h2><p>23 recetas · ingredientes y pasos</p></div>
+      <div class="grid" id="recipe-grid"></div>
+    </section>
+  </main>
+
+  <footer><div class="page">Adaptación al español y formato digital no oficial. Recetas e imágenes de <a href="https://www.fillingmeals.com/recipes" target="_blank" rel="noopener noreferrer">Lindsay Wilson · Filling Meals</a>. Las fotografías se guardan localmente en esta app; consulta la fuente original para posibles cambios y datos adicionales.</div></footer>
+
+  <dialog id="recipe-dialog" aria-labelledby="detail-title">
+    <div class="detail-art" id="detail-art"><img id="detail-image" alt=""><button type="button" class="close" aria-label="Cerrar receta">×</button></div>
+    <div class="detail-body">
+      <div class="detail-title-row"><div><p class="eyebrow" id="detail-category">Receta</p><h2 id="detail-title"></h2><p id="detail-description"></p></div><span class="detail-time" id="detail-time"></span></div>
+      <div class="detail-columns">
+        <section><h3>Ingredientes</h3><ul class="ingredients" id="ingredient-list"></ul></section>
+        <section><h3>Preparación</h3><ol class="steps" id="step-list"></ol><a class="source-link" id="source-link" href="#" target="_blank" rel="noopener noreferrer">Ver receta original ↗</a></section>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const recipes = [
+      { title: "Tortilla superfood", category: "Huevos", image: "superfood-omelette.jpeg", tone: "#e8ead9", time: "15 min", source: "https://www.fillingmeals.com/superfoodomelette", description: "Tortilla de feta con un buen salteado de verduras.", ingredients: ["4 huevos grandes", "50 g de feta bajo en grasa", "½ cebolla pequeña", "100 g de pimiento rojo", "100 g de champiñones", "100 g de tomate", "50 g de espinacas", "Aceite en spray, sal, pimienta y limón"], steps: ["Pica la cebolla, el pimiento, los champiñones y el tomate. Saltea la cebolla un par de minutos; añade el resto de verduras y las espinacas y cocina unos 5 minutos. Retira a un plato.", "Bate los huevos con el feta desmenuzado. Vierte en una sartén limpia y cocina a fuego medio-bajo durante 4–5 minutos.", "Cuando la tortilla esté casi cuajada, reparte las verduras en una mitad y dóblala sobre el relleno. Termina con pimienta y limón."] },
+      { title: "Bacon, huevos y champiñones", category: "Huevos", image: "bacon-eggs.jpeg", tone: "#e9e2d8", time: "15 min", source: "https://www.fillingmeals.com/baconandeggs", description: "Bacon magro, champiñones y huevos revueltos suaves.", ingredients: ["3 huevos grandes", "300 g de champiñones", "4 medallones de bacon magro (unos 90 g)", "10 g de mantequilla", "Sal y pimienta"], steps: ["Pon el bacon en una sartén a fuego medio. Pasados unos 5 minutos, dale la vuelta y añade los champiñones laminados.", "Cuando el bacon y los champiñones estén dorados, baja el fuego y añade la mantequilla en un lado de la sartén.", "Bate los huevos y viértelos sobre la mantequilla. Remueve suavemente cada 20 segundos para que queden tiernos.", "Sirve cuando los huevos estén a tu gusto y sazona con sal y pimienta."] },
+      { title: "Huevos rancheros", category: "Huevos", image: "ranch-eggs.jpg", tone: "#f0e2d4", time: "30 min", source: "https://www.fillingmeals.com/rancheggs", description: "Huevos en salsa de tomate, frijoles y pimientos.", ingredients: ["200 g de tomate triturado", "200 g de frijoles negros cocidos", "3 huevos", "1 diente de ajo", "1 cebolleta", "½ pimiento rojo y ½ amarillo", "1 cdta. de aceite de oliva", "1 cdta. de comino", "1 cdta. de pimentón", "30 g de espinacas", "Cilantro, 30 g de aguacate y lima"], steps: ["Pica el ajo y la cebolleta; corta los pimientos. Sofríe el ajo y la cebolleta con el aceite y luego añade los pimientos. Cocina hasta que se ablanden.", "Agrega el tomate, los frijoles, las espinacas, el comino y el pimentón. Cocina a fuego suave unos 20 minutos.", "Haz tres huecos en la salsa y casca un huevo en cada uno. Tapa la sartén y cocina unos 5 minutos, hasta que las claras estén cuajadas.", "Sirve enseguida con aguacate, cilantro y lima."] },
+      { title: "Shakshuka", category: "Huevos", image: "shakshuka.jpg", tone: "#efded1", time: "25 min", source: "https://www.fillingmeals.com/shakshuka", description: "Huevos en salsa especiada de tomate, pimiento, aceitunas y feta.", ingredients: ["3 huevos grandes", "250 g de tomate", "½ pimiento (unos 100 g)", "1 cebolla pequeña", "20 g de aceitunas Kalamata", "50 g de feta bajo en grasa", "1 diente de ajo", "1 cdta. de aceite de oliva", "½ cdta. de pimentón", "1 cdta. de harissa", "Perejil, limón, sal y pimienta"], steps: ["Pica la cebolla, el ajo, el pimiento y los tomates. Sofríe la cebolla, el ajo y el pimiento con el aceite; añade el pimentón.", "Agrega el tomate y la harissa con un chorrito de agua. Tapa y cocina a fuego suave unos 10 minutos.", "Haz tres huecos en la salsa y casca un huevo en cada uno. Reparte el feta y las aceitunas por encima.", "Tapa de nuevo y cocina 4–6 minutos, hasta que las claras estén hechas. Termina con perejil y limón."] },
+      { title: "Huevos revueltos con aguacate", category: "Huevos", image: "swirled-eggs.jpeg", tone: "#e8ead9", time: "10 min", source: "https://www.fillingmeals.com/swirledeggs", description: "Huevos cremosos con aguacate machacado, lima y chile.", ingredients: ["10 g de mantequilla salada", "4 huevos grandes", "100 g de aguacate", "Cilantro", "Copos de chile", "Zumo de 1 lima", "Sal y pimienta"], steps: ["Bate los huevos ligeramente y salpimiéntalos.", "Derrite la mantequilla en una sartén antiadherente a fuego medio. Añade los huevos; cuando empiecen a cuajar, lleva la parte cocinada hacia un lado y repite para formar pliegues suaves.", "Aplasta el aguacate con el chile, el zumo de lima y un poco de cilantro.", "Sirve los huevos y coloca encima el aguacate machacado."] },
+      { title: "Fry-up de una sartén", category: "Desayuno", image: "fry-up.jpeg", tone: "#e9e2d8", time: "20 min", source: "https://www.fillingmeals.com/fryup", description: "Desayuno caliente de salchichas, bacon, huevos, tomate, setas y alubias.", ingredients: ["200 g de champiñones", "2 huevos grandes", "2 medallones de bacon", "150 g de tomates", "2 salchichas pequeñas de cerdo", "150 g de alubias con tomate", "Aceite en spray"], steps: ["Calienta una sartén antiadherente a fuego medio y empieza con las salchichas, que necesitan más tiempo.", "Cuando empiecen a hacerse, añade el bacon; después incorpora los champiñones y los tomates cortados por la mitad.", "Añade las alubias a la sartén o caliéntalas aparte.", "Cuando todo esté hecho, fríe los huevos a tu gusto y sirve inmediatamente."] },
+      { title: "Salmón ahumado con huevos poché", category: "Pescado", image: "poached-eggs.jpeg", tone: "#e1e9e9", time: "10 min", source: "https://www.fillingmeals.com/poachedeggs", description: "Salmón, tomate, aguacate, rúcula y huevo poché.", ingredients: ["150 g de salmón ahumado", "150 g de tomates", "100 g de aguacate", "2 huevos grandes", "Un puñado de rúcula", "Un gajo de limón", "Un chorrito de vinagre, sal y pimienta"], steps: ["Pon agua a hervir en una cazuela. Añade un poco de vinagre, remueve para formar un remolino suave y casca los huevos. Cuécelos 3–4 minutos.", "Mientras, corta el aguacate y coloca en un plato el salmón, los tomates y la rúcula.", "Retira los huevos con una espumadera, deja escurrir unos segundos y sírvelos encima.", "Termina con limón, sal y pimienta."] },
+      { title: "Huevos con puerros", category: "Huevos", image: "eggs-in-leeks.jpeg", tone: "#e4eadb", time: "20 min", source: "https://www.fillingmeals.com/eggsinleeks", description: "Puerros y espinacas tiernos con huevos y feta.", ingredients: ["200 g de puerros", "100 g de espinacas", "5 g de mantequilla", "30 g de feta bajo en grasa", "100 g de lentejas cocidas", "3 huevos grandes", "Comino, limón, sal y pimienta"], steps: ["Derrite la mantequilla en una sartén. Añade el puerro picado y cocina unos 3 minutos.", "Agrega las espinacas, el comino, pimienta, zumo de limón y un chorrito de agua. Tapa y cocina a fuego bajo hasta que el puerro esté tierno.", "Incorpora las lentejas. Haz tres huecos en la mezcla y casca un huevo en cada uno. Desmenuza feta por encima, tapa y cocina 4–5 minutos.", "Sirve caliente con más limón, sal y pimienta al gusto."] },
+      { title: "Huevos revueltos sobre tostada", category: "Desayuno", image: "eggs-on-toast.jpeg", tone: "#e8e3d9", time: "10 min", source: "https://www.fillingmeals.com/eggsontoast", description: "Huevos revueltos suaves sobre pan de masa madre tostado.", ingredients: ["10 g de mantequilla salada", "4 huevos grandes", "70 g de pan de masa madre", "Sal y pimienta"], steps: ["Bate los huevos con sal y pimienta.", "Derrite la mantequilla en una sartén antiadherente a fuego medio y añade los huevos.", "Cuando empiecen a cuajar, remueve poco a poco para que queden suaves. Retira del fuego justo antes de que estén totalmente hechos.", "Tuesta el pan y sirve los huevos encima."] },
+      { title: "Tortilla al horno de patata y bacon", category: "Horno", image: "baked-omelette.jpg", tone: "#eee3d4", time: "60 min", source: "https://www.fillingmeals.com/bakedomelette", description: "Tortilla grande de patata y bacon, ideal para preparar varias raciones.", ingredients: ["800 g de patata pelada", "12 huevos grandes", "8 medallones de bacon", "15 g de aceite de oliva", "1 cebolla grande", "Sal y pimienta"], steps: ["Calienta el horno a 180 °C. Pela y corta las patatas en láminas finas.", "Calienta el aceite en una sartén amplia y cocina las patatas suavemente unos 10 minutos. Añade la cebolla en rodajas y cocina 5 minutos más.", "Agrega el bacon. Bate los huevos en un bol grande y sazona; incorpora la mezcla de patata y deja reposar unos 20 minutos.", "Vierte en una fuente forrada con papel de horno y hornea unos 30 minutos, hasta que esté cuajada."] },
+      { title: "Gachas con proteína", category: "Avena", image: "protein-porridge.jpeg", tone: "#e8e6d3", time: "10 min", source: "https://www.fillingmeals.com/proteinporridge", description: "Avena caliente con yogur frío y un toque crujiente de granola.", ingredients: ["60 g de copos de avena", "200 ml de leche semidesnatada", "200 ml de agua", "150 g de yogur griego natural (2 %)", "10 g de granola de frutos secos", "Canela al gusto"], steps: ["Pon la avena, la leche y el agua en un cazo. Cocina unos 10 minutos a fuego medio, removiendo hasta que espese. También puedes usar microondas.", "Pasa las gachas a un bol y añade el yogur y la granola.", "Termina con canela y sirve. Si queda muy espeso, añade un chorrito de leche."] },
+      { title: "Tortitas de plátano", category: "Desayuno", image: "banana-pancakes.jpg", tone: "#f0e5d1", time: "15 min", source: "https://www.fillingmeals.com/bananapancakes", description: "Tortitas tiernas de plátano, yogur y arándanos.", ingredients: ["1 plátano (unos 90 g)", "2 huevos medianos", "200 g de yogur griego 0 %", "40 g de harina con levadura", "50 g de arándanos", "Aceite en spray", "Sirope de arce (opcional)"], steps: ["Calienta una sartén antiadherente a fuego medio. Aplasta el plátano y mézclalo con los huevos y el yogur.", "Incorpora la harina poco a poco hasta obtener una masa homogénea.", "Engrasa ligeramente la sartén. Vierte pequeñas porciones de masa y cocina hasta que aparezcan burbujas en los bordes; dales la vuelta y dóralas por el otro lado.", "Sirve con arándanos y, si te apetece, un poco de sirope."] },
+      { title: "Tortitas de yogur", category: "Desayuno", image: "yogurt-pancakes.jpeg", tone: "#f0e5d1", time: "15 min", source: "https://www.fillingmeals.com/yogurtpancakes", description: "Tortitas suaves de yogur con fresas, frambuesas y arándanos.", ingredients: ["200 g de yogur griego bajo en grasa (5 %)", "2 huevos medianos", "40 g de harina con levadura", "40 g de fresas", "40 g de frambuesas", "40 g de arándanos", "Aceite en spray", "Sirope de arce (opcional)"], steps: ["Bate los huevos con el yogur hasta que la mezcla quede uniforme.", "Añade la harina tamizada poco a poco y mezcla hasta formar una masa suave.", "Engrasa ligeramente una sartén antiadherente a fuego medio. Cocina pequeñas tortitas; cuando aparezcan burbujas en los bordes, dales la vuelta y dora el otro lado.", "Sirve con las frutas troceadas y, si quieres, un poco de sirope."] },
+      { title: "Tostadas francesas con frutos rojos", category: "Desayuno", image: "french-toast.jpeg", tone: "#f0e4d8", time: "10 min", source: "https://www.fillingmeals.com/frenchtoast", description: "Pan dorado con yogur, fresas y arándanos.", ingredients: ["3 rebanadas gruesas de pan", "2 huevos medianos", "50 ml de leche semidesnatada", "100 g de arándanos", "100 g de fresas", "50 g de yogur griego natural (5 %)", "Canela, un poco de sirope de arce y aceite en spray"], steps: ["Bate los huevos con la leche y una pizca de canela en un plato hondo.", "Calienta una sartén a fuego medio y engrásala ligeramente. Pasa cada rebanada por la mezcla para que se empape.", "Dora el pan unos 3 minutos por lado. Sirve con yogur, fresas, arándanos y un toque de sirope."] },
+      { title: "Ensalada de pollo chipotle", category: "Pollo", image: "chicken-chipotle.jpeg", tone: "#e1eadd", time: "30 min", source: "https://www.fillingmeals.com/chickenchipotle", description: "Pollo templado con frijoles, maíz, tomate, espinacas y chipotle.", ingredients: ["200 g de pechuga de pollo", "100 g de frijoles negros cocidos", "100 g de tomates cherry", "50 g de espinacas tiernas", "30 g de feta bajo en grasa", "50 g de chucrut", "50 g de maíz", "30 g de salsa chipotle"], steps: ["Cocina la pechuga a la plancha, al horno o en barbacoa hasta que esté hecha por completo. Déjala reposar y córtala en tiras.", "Mezcla los frijoles, los tomates cortados, las espinacas, el chucrut y el maíz.", "Añade el pollo aún templado, desmenuza el feta por encima y termina con la salsa chipotle."] },
+      { title: "Ensalada tailandesa de ternera", category: "Ternera", image: "thai-beef-salad.jpg", tone: "#e4eadb", time: "15 min", source: "https://www.fillingmeals.com/thaibeefsalad", description: "Ternera a la plancha, hierbas frescas, verduras y aliño aromático.", ingredients: ["300 g de filete magro de ternera", "200 g de tomates cherry", "200 g de pepino", "100 g de espinacas", "100 g de cebolla morada", "20 g de menta, albahaca y cilantro", "30 g de cacahuetes", "10 g de jengibre", "2 dientes de ajo", "2 cdas. de salsa de pescado", "2 cdas. de aceite de sésamo", "1 cda. de salsa de soja", "20 g de azúcar moreno"], steps: ["Dora el filete en una sartén muy caliente, unos 4–5 minutos por lado según el grosor. Déjalo reposar antes de cortarlo fino.", "Mezcla pepino, tomates, cebolla y espinacas en una ensaladera. Añade las hierbas frescas.", "Mezcla la salsa de pescado, aceite de sésamo, soja, azúcar, ajo y jengibre picados. Añade los cacahuetes.", "Incorpora la ternera cortada a la ensalada y vierte el aliño por encima."] },
+      { title: "Filete con huevos y aguacate", category: "Ternera", image: "steak-eggs.jpeg", tone: "#eee3d4", time: "15 min", source: "https://www.fillingmeals.com/steakandeggs", description: "Un plato sencillo de filete magro, huevos revueltos y aguacate.", ingredients: ["150 g de filete magro", "3 huevos medianos", "90 g de aguacate", "Zumo de limón", "Sal y pimienta"], steps: ["Calienta una sartén y cocina el filete a tu gusto, dándole la vuelta a mitad de cocción. Déjalo reposar.", "En la misma sartén cocina los huevos, removiendo cada 10–15 segundos para que queden suaves.", "Corta el aguacate y sírvelo junto al filete y los huevos. Aliña el aguacate con limón, sal y pimienta."] },
+      { title: "Ensalada de frutas", category: "Fruta", image: "fruit-salad.jpeg", tone: "#f0e6d9", time: "5 min", source: "https://www.fillingmeals.com/fruitsalad", description: "Bol de yogur con fruta fresca variada y un hilo de miel.", ingredients: ["100 g de yogur griego (10 %)", "200 g de fresas", "100 g de plátano", "100 g de manzana", "100 g de mandarina", "100 g de frambuesas", "50 g de arándanos", "50 g de kiwi", "Un hilo de miel"], steps: ["Lava y corta la fruta elegida en trozos. Puedes variar las frutas según la temporada.", "Pon el yogur en un bol y añade la fruta por encima.", "Termina con un hilo de miel y, si te gusta, un poco de canela."] },
+      { title: "Tortitas de maíz", category: "Desayuno", image: "corn-fritters.jpg", tone: "#eee5d1", time: "15 min", source: "https://www.fillingmeals.com/cornfritters", description: "Tortitas de maíz con yogur y salsa fresca de tomate y lima.", ingredients: ["150 g de maíz dulce", "½ cebolla morada", "1 huevo grande", "100 g de yogur griego 0 %", "50 g de harina con levadura", "Aceite en spray", "Tomate, cilantro y lima"], steps: ["Tritura brevemente el maíz con la mitad de la cebolla, un poco de cilantro y el huevo.", "Añade el yogur y la harina; mezcla hasta integrar, sin dejar la masa demasiado líquida.", "Calienta una sartén antiadherente con un poco de aceite. Pon cucharadas de masa y cocina despacio hasta que aparezcan burbujas; dales la vuelta y dora por el otro lado.", "Prepara una salsa con tomate, el resto de la cebolla y cilantro picados, zumo de lima y sal. Sirve sobre las tortitas."] },
+      { title: "Huevos turcos con yogur", category: "Huevos", image: "turkish-eggs.jpeg", tone: "#eee2d8", time: "15 min", source: "https://www.fillingmeals.com/turkisheggs", description: "Huevos poché sobre yogur con ajo y eneldo, con mantequilla al chile.", ingredients: ["150 g de yogur (5 %)", "1 diente de ajo rallado", "Comino, eneldo y sal marina", "2 huevos grandes", "10 g de mantequilla", "Copos de chile y pimentón", "Un pan plano", "Un chorrito de vinagre"], steps: ["Mezcla el yogur con el ajo rallado, comino, eneldo y sal. Prueba y ajusta el punto.", "Lleva agua a hervor suave con un chorrito de vinagre. Casca los huevos y cuécelos 3–4 minutos.", "Derrite la mantequilla y añade chile, pimentón y un poco de zumo de limón.", "Sirve los huevos sobre el yogur y vierte la mantequilla especiada por encima. Acompaña con pan plano."] },
+      { title: "Bircher muesli", category: "Avena", image: "bircher-muesli.jpg", tone: "#e7eadb", time: "10 min + reposo", source: "https://www.fillingmeals.com/birchermuesli", description: "Avena remojada con manzana, yogur, arándanos y granola.", ingredients: ["180 g de manzana rallada", "200 g de yogur griego 0 %", "40 g de copos de avena", "100 ml de leche semidesnatada", "1 cdta. de miel", "50 g de arándanos", "10 g de granola", "Canela"], steps: ["Ralla la manzana con piel en un bol.", "Añade la avena, el yogur, la leche y la canela. Mezcla bien.", "Tapa y refrigera unas horas, idealmente toda la noche.", "Antes de servir, añade los arándanos, la granola, la miel y un poco más de canela."] },
+      { title: "Arroz con leche y yogur", category: "Postre", image: "rice-pudding.jpg", tone: "#eee8dc", time: "15 min + reposo", source: "https://www.fillingmeals.com/ricepudding", description: "Arroz frío mezclado con yogur, vainilla y agua de rosas.", ingredients: ["60 g de arroz basmati en seco", "250 g de yogur griego (2 %)", "100 ml de leche semidesnatada", "1 cda. de sirope de arce", "¼ cdta. de agua de rosas", "¼ cdta. de extracto de vainilla", "Ralladura de limón", "Fruta, miel y canela para servir"], steps: ["Cuece el arroz en agua siguiendo las instrucciones del paquete. Déjalo templar.", "Mezcla el yogur, la leche, el sirope de arce, el agua de rosas, la vainilla y un poco de ralladura de limón.", "Incorpora el arroz, mezcla bien, tapa y refrigera varias horas o toda la noche.", "Sirve frío con fruta, canela y un poco de miel si quieres."] },
+      { title: "Bol de kéfir y frutos rojos", category: "Yogur", image: "kefir-bowl.jpg", tone: "#e9e8d9", time: "15 min + reposo", source: "https://www.fillingmeals.com/kefirbowl", description: "Yogur y kéfir con frutos rojos, semillas, miel y canela.", ingredients: ["150 g de yogur griego (5 %)", "150 g de kéfir", "150 g de frutos rojos variados", "50 g de frambuesas", "10 g de semillas variadas", "1 cdta. de miel", "Canela"], steps: ["Mezcla el yogur griego con el kéfir en un bol.", "Tritura los frutos rojos y mézclalos con el yogur, o colócalos encima enteros.", "Termina con frambuesas, semillas, miel y canela."] }
+    ];
+
+    const grid = document.querySelector("#recipe-grid");
+    const dialog = document.querySelector("#recipe-dialog");
+
+    function renderRecipes() {
+      grid.innerHTML = recipes.map((recipe, index) => `
+        <article class="card">
+          <div class="art" style="--tone:${recipe.tone}">
+            <span class="art-no">RECETA ${String(index + 1).padStart(2, "0")}</span>
+            <img src="./images/${recipe.image}" alt="${recipe.title}" loading="lazy">
+          </div>
+          <div class="card-body">
+            <div class="card-meta"><span>${recipe.category}</span><span>◷ ${recipe.time}</span></div>
+            <h3>${recipe.title}</h3>
+            <p class="card-description">${recipe.description}</p>
+            <div class="card-footer"><span class="category">Filling Meals · Lindsay Wilson</span><button class="read" type="button" data-recipe="${index}">Ver receta →</button></div>
+          </div>
+        </article>`).join("");
+    }
+
+    function showRecipe(index) {
+      const recipe = recipes[index];
+      if (!recipe) return;
+      document.querySelector("#detail-art").style.setProperty("--tone", recipe.tone);
+      const detailImage = document.querySelector("#detail-image");
+      detailImage.src = `./images/${recipe.image}`;
+      detailImage.alt = recipe.title;
+      document.querySelector("#detail-category").textContent = recipe.category;
+      document.querySelector("#detail-title").textContent = recipe.title;
+      document.querySelector("#detail-description").textContent = recipe.description;
+      document.querySelector("#detail-time").textContent = `◷ ${recipe.time}`;
+      document.querySelector("#ingredient-list").innerHTML = recipe.ingredients.map(item => `<li>${item}</li>`).join("");
+      document.querySelector("#step-list").innerHTML = recipe.steps.map(step => `<li>${step}</li>`).join("");
+      document.querySelector("#source-link").href = recipe.source;
+      dialog.showModal();
+    }
+
+    grid.addEventListener("click", event => {
+      const button = event.target.closest("[data-recipe]");
+      if (button) showRecipe(Number(button.dataset.recipe));
+    });
+    document.querySelector(".close").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
+    renderRecipes();
+  </script>
+</body>
+</html>
