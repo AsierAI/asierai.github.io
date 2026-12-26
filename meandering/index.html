@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MEANDRA · Simulador de erosión y migración de meandros</title>
+  <meta name="description" content="Simulador interactivo de migración de meandros y formación de lagos en herradura basado en el modelo cinemático de Howard–Knutson (1984) e Ikeda–Parker–Sawai (1981).">
+  <meta name="theme-color" content="#0d1412">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 28'%3E%3Cpath d='M2 15C8 3 12 3 17 15S26 27 31 15 37 6 42 10' fill='none' stroke='%2374cdb9' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Meandra, laboratorio de erosión fluvial">
+        <svg class="brand-mark" viewBox="0 0 44 28" fill="none" aria-hidden="true">
+          <path d="M2 15 C8 3, 12 3, 17 15 S26 27, 31 15 S37 6, 42 10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="42" cy="10" r="2.2" fill="currentColor"/>
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">MEANDRA</span>
+          <span class="brand-sub">Laboratorio de erosión fluvial</span>
+        </span>
+      </a>
+
+      <nav class="mode-switch" role="tablist" aria-label="Modo de visualización">
+        <button class="mode-btn is-active" id="mode2dBtn" type="button" role="tab" aria-selected="true" data-mode="2d">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M2.5 5.5 7 4l6 2 4.5-1.5v10L13 16l-6-2-4.5 1.5v-10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M7 4v10M13 6v10" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          </svg>
+          <span class="mode-label"><b>2D</b> Mapa</span>
+        </button>
+        <button class="mode-btn mode-btn-3d" id="mode3dBtn" type="button" role="tab" aria-selected="false" data-mode="3d">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 2.2 17 6v8l-7 3.8L3 14V6l7-3.8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M3 6l7 4 7-4M10 10v7.8" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
+          <span class="mode-label"><b>3D</b> Escultura</span>
+        </button>
+      </nav>
+
+      <div class="topbar-meta">
+        <span class="model-badge"><i aria-hidden="true"></i>Howard–Knutson · IPS 1981</span>
+        <button class="btn btn-ghost" id="openMethod" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10 9v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="10" cy="6.2" r="1" fill="currentColor"/>
+          </svg>
+          Metodología
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage" aria-label="Simulación de migración de meandros">
+        <div class="map-card">
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="riverCanvas" role="img" aria-label="Mapa animado de un río meandriforme: el cauce migra hacia sus orillas exteriores, deposita barras de meandro en las interiores y abandona lagos en herradura tras los cortes de cuello."></canvas>
+            <canvas id="sculptureCanvas" role="img" aria-label="Escultura 3D del río: cada orilla se extruye hacia arriba a lo largo del tiempo de modelo."></canvas>
+
+            <div class="hud hud-time">
+              <span class="hud-eyebrow">Tiempo del modelo</span>
+              <div class="hud-time-row"><strong id="hudTime">0</strong><span>años</span></div>
+              <div class="hud-sub">
+                <span>Sinuosidad <b id="hudSin">1.35</b></span>
+                <span class="hud-dot">·</span>
+                <span id="hudLen">14.0 km</span>
+              </div>
+            </div>
+
+            <div class="hud hud-topright">
+              <span class="status-pill" id="statusPill"><i aria-hidden="true"></i><span id="statusText">EN CURSO</span></span>
+              <span class="flow-hint">
+                <span>aguas abajo</span>
+                <svg viewBox="0 0 34 12" fill="none" aria-hidden="true">
+                  <path d="M2 6h27M23 1.5 29 6l-6 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="time-hint">
+                <span>tiempo</span>
+                <svg viewBox="0 0 12 22" fill="none" aria-hidden="true">
+                  <path d="M6 20V3M1.5 8 6 2.5 10.5 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+            </div>
+
+            <div class="legend legend-2d" aria-label="Leyenda del mapa">
+              <span class="legend-item"><i class="swatch swatch-ero" aria-hidden="true"></i>Erosión de orilla</span>
+              <span class="legend-item"><i class="swatch swatch-dep" aria-hidden="true"></i>Barra de meandro</span>
+              <span class="legend-item"><i class="swatch swatch-lake" aria-hidden="true"></i>Lago en herradura</span>
+            </div>
+
+            <div class="legend legend-3d" aria-label="Leyenda de la escultura 3D">
+              <span class="legend-item"><i class="swatch swatch-strata" aria-hidden="true"></i>Estratos = tiempo</span>
+              <span class="legend-item"><i class="swatch swatch-wall" aria-hidden="true"></i>Orillas extrusionadas</span>
+              <span class="legend-item"><i class="swatch swatch-cut" aria-hidden="true"></i>Corte = estrato que termina</span>
+            </div>
+
+            <div class="toast" id="cutToast" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="insights">
+          <div class="metrics" aria-label="Métricas de la simulación">
+            <article class="metric">
+              <span class="metric-label">Sinuosidad</span>
+              <strong id="mSin">1.35</strong>
+              <span class="metric-note" id="mSinNote">S₀ = 1.35</span>
+            </article>
+            <article class="metric">
+              <span class="metric-label">Longitud activa</span>
+              <strong><span id="mLen">14.0</span><small>km</small></strong>
+              <span class="metric-note">valle recto 10.2 km</span>
+            </article>
+            <article class="metric">
+              <span class="metric-label">Cortes de cuello</span>
+              <strong id="mCuts">0</strong>
+              <span class="metric-note" id="mCutsNote">aún sin cortes</span>
+            </article>
+            <article class="metric">
+              <span class="metric-label">Lagos activos</span>
+              <strong id="mLakes">0</strong>
+              <span class="metric-note" id="mLakesNote">agua abierta &lt; 180 a</span>
+            </article>
+            <article class="metric">
+              <span class="metric-label">Área erosionada</span>
+              <strong><span id="mEroded">0.0</span><small>ha</small></strong>
+              <span class="metric-note">erosión bruta acumulada</span>
+            </article>
+            <article class="metric">
+              <span class="metric-label">Migración media</span>
+              <strong><span id="mRate">0.0</span><small>m/año</small></strong>
+              <span class="metric-note" id="mRateNote">máx 0.0 m/año</span>
+            </article>
+          </div>
+
+          <div class="charts" aria-label="Series temporales">
+            <article class="chart-card">
+              <header class="chart-head">
+                <h3>Sinuosidad <span>S = L / L₀</span></h3>
+                <span class="chart-value" id="chartSinVal">1.35</span>
+              </header>
+              <div class="chart-wrap"><canvas id="sinChart" role="img" aria-label="Gráfica de sinuosidad frente al tiempo"></canvas></div>
+            </article>
+            <article class="chart-card">
+              <header class="chart-head">
+                <h3>Migración media <span>m/año</span></h3>
+                <span class="chart-value" id="chartMigVal">0.0</span>
+              </header>
+              <div class="chart-wrap"><canvas id="migChart" role="img" aria-label="Gráfica de migración media frente al tiempo"></canvas></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel" aria-label="Parámetros de la simulación">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">Parámetros</span>
+            <h2>Gobierno del cauce</h2>
+          </div>
+          <button class="icon-btn" id="resetBtn" type="button" title="Reiniciar simulación" aria-label="Reiniciar simulación">
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M3.5 10a6.5 6.5 0 1 0 1.9-4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M3.2 4.2v3.6h3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="panel-scroll">
+          <section class="control-section transport">
+            <div class="transport-row">
+              <button class="btn btn-primary" id="playBtn" type="button" aria-pressed="true">
+                <svg class="icon-pause" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M6.5 4.5v11M13.5 4.5v11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <svg class="icon-play" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M6.5 4.2 15.5 10l-9 5.8V4.2Z" fill="currentColor"/>
+                </svg>
+                <span id="playLabel">Pausa</span>
+              </button>
+              <button class="btn btn-secondary" id="stepBtn" type="button">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <path d="M5 4.2 13 10l-8 5.8V4.2Z" fill="currentColor"/>
+                  <path d="M15.5 4.5v11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span>Paso</span>
+              </button>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="speed">Velocidad</label>
+                <output id="speedOut" for="speed">×5</output>
+              </div>
+              <input type="range" id="speed" min="1" max="6" step="1" value="5">
+              <div class="range-ticks"><span>Lento</span><span id="speedDetail">16 pasos/s · 8.0 años/s</span><span>Rápido</span></div>
+            </div>
+          </section>
+
+          <section class="control-section sculpture-section" id="sculptureControls" hidden>
+            <div class="section-title"><span class="sec-num">3D</span><h3>Escultura de tiempo</h3></div>
+            <p class="hint">Cada estrato es un instante del cauce y las orillas se extruyen hacia arriba. La anchura es escénica (2.5× el cauce): a 0 m queda una sola superficie.</p>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="sculptWidth">Anchura de las paredes</label>
+                <output id="sculptWidthOut" for="sculptWidth">300 m</output>
+              </div>
+              <input type="range" id="sculptWidth" min="0" max="800" step="10" value="300">
+              <div class="range-ticks"><span>0 m · una sola superficie</span><span>800 m</span></div>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="timeExag">Altura del tiempo</label>
+                <output id="timeExagOut" for="timeExag">1.0 ×</output>
+              </div>
+              <input type="range" id="timeExag" min="0.5" max="2.5" step="0.1" value="1">
+            </div>
+
+            <div class="sculpt-meta">
+              <span class="sculpt-pill" id="sculptSurfaces">2 superficies</span>
+              <span class="sculpt-pill" id="sculptLayers">0 estratos</span>
+              <label class="chip-toggle"><input type="checkbox" id="autoRotate3d" checked><span>Auto-rotar</span></label>
+            </div>
+
+            <div class="sculpt-actions">
+              <button class="btn btn-small btn-secondary" id="recenter3d" type="button">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="10" cy="10" r="5.2" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M10 1.8v3.4M10 14.8v3.4M1.8 10h3.4M14.8 10h3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                Recentrar vista
+              </button>
+              <span class="sculpt-help">Arrastra: orbitar · Rueda: zoom · Mayús + arrastrar o botón derecho: desplazar</span>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-title"><span class="sec-num">01</span><h3>Forma inicial</h3></div>
+            <div class="segmented" id="presetGroup" role="group" aria-label="Elegir planformación inicial">
+              <button type="button" data-preset="meandro" class="is-active">Meandro</button>
+              <button type="button" data-preset="kinoshita">Kinoshita</button>
+              <button type="button" data-preset="recta">Casi recta</button>
+            </div>
+            <p class="hint" id="presetHint">Siete ondas suaves en el valle, con amplitudes desiguales: una forma reconocible para ver crecer y cortarse los bucles.</p>
+
+            <div class="field-grid">
+              <div class="field">
+                <div class="field-head">
+                  <label for="waves">Ondas en el valle</label>
+                  <output id="wavesOut" for="waves">7</output>
+                </div>
+                <input type="range" id="waves" min="2" max="10" step="1" value="7">
+              </div>
+              <div class="field">
+                <div class="field-head">
+                  <label for="amplitude">Amplitud <i>A</i></label>
+                  <output id="amplitudeOut" for="amplitude">360 m</output>
+                </div>
+                <input type="range" id="amplitude" min="80" max="700" step="10" value="360">
+              </div>
+            </div>
+
+            <div class="seed-row">
+              <label for="seed">Semilla procedural</label>
+              <input type="number" id="seed" min="0" max="99999" step="1" value="7" inputmode="numeric">
+              <button class="btn btn-small btn-secondary" id="diceBtn" type="button">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <rect x="3" y="3" width="14" height="14" rx="3" stroke="currentColor" stroke-width="1.5"/>
+                  <circle cx="7" cy="7" r="1" fill="currentColor"/>
+                  <circle cx="13" cy="7" r="1" fill="currentColor"/>
+                  <circle cx="7" cy="13" r="1" fill="currentColor"/>
+                  <circle cx="13" cy="13" r="1" fill="currentColor"/>
+                </svg>
+                Azar
+              </button>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-title"><span class="sec-num">02</span><h3>Erosión y flujo</h3></div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="kl">Erosionabilidad <i>k<sub>l</sub></i></label>
+                <output id="klOut" for="kl">28 m/año</output>
+              </div>
+              <input type="range" id="kl" min="5" max="120" step="1" value="28">
+              <div class="range-ticks"><span>bancos cohesivos</span><span>arenas aluviales</span></div>
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="cutoffRatio">Umbral de corte <i>d<sub>c</sub></i> / <i>W</i></label>
+                <output id="cutoffRatioOut" for="cutoffRatio">2.00 ×</output>
+              </div>
+              <input type="range" id="cutoffRatio" min="1" max="4" step="0.05" value="2">
+              <div class="range-ticks"><span>1.0 · orillas se tocan</span><span>4.0 · poda temprana</span></div>
+            </div>
+
+            <div class="field-grid">
+              <div class="field">
+                <div class="field-head">
+                  <label for="width">Ancho <i>W</i></label>
+                  <output id="widthOut" for="width">120 m</output>
+                </div>
+                <input type="range" id="width" min="60" max="240" step="5" value="120">
+              </div>
+              <div class="field">
+                <div class="field-head">
+                  <label for="cf">Fricción <i>C<sub>f</sub></i></label>
+                  <output id="cfOut" for="cf">0.010</output>
+                </div>
+                <input type="range" id="cf" min="0.004" max="0.014" step="0.001" value="0.010">
+              </div>
+            </div>
+          </section>
+
+          <details class="advanced">
+            <summary>
+              <span class="section-title"><span class="sec-num">03</span><h3>Modelo avanzado</h3></span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </summary>
+            <div class="advanced-body">
+              <div class="field">
+                <div class="field-head">
+                  <label for="gamma">Memoria aguas arriba <i>Γ</i></label>
+                  <output id="gammaOut" for="gamma">2.50</output>
+                </div>
+                <input type="range" id="gamma" min="0.5" max="4.5" step="0.1" value="2.5">
+                <div class="range-ticks"><span>respuesta local (Ω=−1)</span><span>estela larga</span></div>
+              </div>
+
+              <div class="field-grid">
+                <div class="field">
+                  <div class="field-head">
+                    <label for="depth">Profundidad <i>D</i></label>
+                    <output id="depthOut" for="depth">5.0 m</output>
+                  </div>
+                  <input type="range" id="depth" min="4" max="12" step="0.5" value="5">
+                </div>
+                <div class="field">
+                  <div class="field-head">
+                    <label for="heterogeneity">Heterogeneidad del banco</label>
+                    <output id="heterogeneityOut" for="heterogeneity">0.18</output>
+                  </div>
+                  <input type="range" id="heterogeneity" min="0" max="0.6" step="0.01" value="0.18">
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-head">
+                  <label for="nonlinearity">Exponente de curvatura <i>p</i></label>
+                  <output id="nonlinearityOut" for="nonlinearity">1.00</output>
+                </div>
+                <input type="range" id="nonlinearity" min="0.5" max="1.6" step="0.05" value="1">
+                <div class="range-ticks"><span>0.5 · satura</span><span>1.0 · lineal (HK)</span></div>
+              </div>
+
+              <label class="switch-row" for="cutoffsEnabled">
+                <span class="switch-copy">
+                  <b>Cortes de cuello</b>
+                  <small>Si se desactiva, el cauce puede auto-intersectarse: es el experimento contrafactual de Noh &amp; Wani (2026).</small>
+                </span>
+                <input type="checkbox" id="cutoffsEnabled" checked>
+                <span class="switch" aria-hidden="true"></span>
+              </label>
+            </div>
+          </details>
+
+          <section class="control-section layers-section">
+            <div class="section-title"><span class="sec-num">04</span><h3>Capas del mapa</h3></div>
+            <div class="chips">
+              <label class="chip-toggle"><input type="checkbox" id="layerBelt" checked><span>Historial aluvial</span></label>
+              <label class="chip-toggle"><input type="checkbox" id="layerFlow" checked><span>Flujo</span></label>
+              <label class="chip-toggle"><input type="checkbox" id="layerHeat"><span>Énfasis de erosión</span></label>
+              <label class="chip-toggle"><input type="checkbox" id="layerGrid" checked><span>Retícula</span></label>
+            </div>
+          </section>
+        </div>
+
+        <div class="panel-foot">
+          <span class="foot-dot" aria-hidden="true"></span>
+          <span id="footStatus">Cálculo local · Canvas 2D</span>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="page-foot">
+      <span>MEANDRA · geometría algorítmica de ríos aluviales</span>
+      <span>Howard &amp; Knutson (1984) · Ikeda, Parker &amp; Sawai (1981) · meanderpy (Sylvester et al., 2019)</span>
+    </footer>
+  </div>
+
+  <dialog class="method-dialog" id="methodDialog" aria-labelledby="methodTitle">
+    <div class="dialog-head">
+      <div>
+        <span class="eyebrow">Metodología y límites</span>
+        <h2 id="methodTitle">Cómo se forma un meandro</h2>
+      </div>
+      <button class="icon-btn" id="closeMethod" type="button" aria-label="Cerrar metodología">×</button>
+    </div>
+    <div class="dialog-body">
+      <section>
+        <h3>La idea en tres pasos</h3>
+        <p>Un río aluvial no se desplaza en bloque: <strong>erosiona su orilla exterior</strong> donde el flujo llega con más energía y <strong>deposita sedimentos en la orilla interior</strong> (barra de meandro). El resultado es un cauce que se ensancha, se desplaza aguas abajo y, cuando dos brazos se aproximan, se corta por el cuello. El bucle abandonado se convierte en un <strong>lago en herradura</strong>.</p>
+        <p>MEANDRA implementa una versión didáctica del modelo cinemático de <strong>Howard &amp; Knutson (1984)</strong>, en la formulación simplificada de <strong>meanderpy</strong> (Sylvester et al., 2019), inspirada en la teoría de <strong>Ikeda, Parker &amp; Sawai (1981)</strong>. No hay malla hidrodinámica: la geometría se evolve directamente a partir de la curvatura del cauce.</p>
+      </section>
+
+      <section>
+        <h3>Modo 3D: el tiempo como altura</h3>
+        <p>El botón <strong>3D · Escultura</strong> cambia el mapa por una escultura WebGL. Cada huella de la línea de centro se extruye verticalmente durante el intervalo de tiempo que representa: el eje vertical es el tiempo de modelo y el plano horizontal es la planta del valle. Con anchura mayor que cero se ven dos superficies, las <strong>paredes</strong> de ambas orillas, separadas por el corredor del río; al llevar la <strong>anchura de las paredes a 0 m</strong> ambas coinciden y la escultura se convierte en <strong>una sola superficie</strong> (la línea de centro barrida por el tiempo). Los cortes de cuello dejan los estratos inferiores completos y los superiores ya empalmados, de modo que la escultura conserva la memoria de cada bucle abandonado.</p>
+        <p>La cámara orbita con arrastre, acerca con la rueda o pinza y se desplaza con Mayús + arrastre o botón derecho. <strong>Recentrar vista</strong> devuelve el encuadre automático. La geometría usa hasta 150 estratos y 128 puntos por orilla; las huellas se guardan cada 0.5 años de modelo (hasta 1 800, con decimación automática). Three.js r149 se incluye localmente en <code>vendor/three.min.js</code>.</p>
+      </section>
+
+      <section>
+        <h3>El algoritmo</h3>
+        <ol class="steps">
+          <li><strong>Curvatura local.</strong> En cada nodo <i>i</i> se calcula la curvatura con signo <i>κ<sub>i</sub></i> mediante la fórmula de Menger y se adimensionaliza como <span class="eq-inline">C<sub>i</sub> = W · κ<sub>i</sub></span> (con <span class="eq-inline">|C<sub>i</sub>| ≤ 2</span> como límite numérico).</li>
+          <li><strong>Tasa nominal.</strong> <span class="eq-inline">R<sub>0,i</sub> = k<sub>l</sub> · sgn(C<sub>i</sub>) · |C<sub>i</sub>|<sup>p</sup> · E(x<sub>i</sub>, y<sub>i</sub>)</span>, donde <i>k<sub>l</sub></i> es la erosionabilidad (m/año) y <i>E</i> es un campo fractal suave en [1−h, 1+h] que representa la resistencia heterogénea del banco.</li>
+          <li><strong>Memoria aguas arriba.</strong> La tasa efectiva es una convolución causal con núcleo exponencial:</li>
+        </ol>
+        <div class="eq-block">
+          R<sub>1</sub>(s) = Ω R<sub>0</sub>(s) + Γ · <span class="frac"><span class="num">∫<sub>0</sub><sup>∞</sup> R<sub>0</sub>(s−ξ) e<sup>−αξ</sup> dξ</span><span class="den">∫<sub>0</sub><sup>∞</sup> e<sup>−αξ</sup> dξ</span></span>
+        </div>
+        <p class="eq-note">Con Ω = −1, Γ = 2.5 y α = 2C<sub>f</sub>/D (k = 1). La longitud de memoria 1/α ≈ D/(2C<sub>f</sub>) es del orden de dos anchos de cauce para los valores por defecto. Esta asimetría desplaza el máximo de migración aguas abajo del vértice de curvatura. En la implementación discreta, la convolución se evalúa con una recurrencia O(N):</p>
+        <div class="eq-block">
+          S<sub>i</sub> = R<sub>0,i</sub> + e<sup>−αΔs<sub>i</sub></sup> S<sub>i−1</sub>, &nbsp;&nbsp; G<sub>i</sub> = 1 + e<sup>−αΔs<sub>i</sub></sup> G<sub>i−1</sub>, &nbsp;&nbsp; R<sub>1,i</sub> = (−1)·R<sub>0,i</sub> + 2.5 · S<sub>i</sub> / G<sub>i</sub>.
+        </div>
+        <ol class="steps" start="4">
+          <li><strong>Factor de sinuosidad.</strong> <span class="eq-inline">R<sub>1</sub> ← S<sup>−2/3</sup> · R<sub>1</sub></span>, con <span class="eq-inline">S = L / L<sub>0</sub></span> (longitud del cauce / distancia recta entre extremos).</li>
+          <li><strong>Migración normal y CFL.</strong> Cada nodo se mueve <span class="eq-inline">Δx<sub>i</sub> = R<sub>1,i</sub> · Δt</span> en la dirección <span class="eq-inline">m = (t<sub>y</sub>, −t<sub>x</sub>)</span>. El paso se subdivide hasta que el desplazamiento máximo sea ≤ 0.34 Δs.</li>
+          <li><strong>Re-muestreo.</strong> Tras cada subpaso se interpola con Catmull-Rom y se vuelve a una separación uniforme Δs. Los extremos quedan anclados (6 nodos aguas arriba y 14 aguas abajo, que forman una cola recta de salida) para que el cauce no se desprenda del dominio ni genere bucles espurios en la frontera.</li>
+          <li><strong>Corte de cuello.</strong> Si dos nodos no locales (separados por un arco mínimo de <span class="eq-inline">max(4W, 1.5 d<sub>c</sub> + 2Δs)</span>) quedan a distancia euclídea &lt; <span class="eq-inline">d<sub>c</sub></span>, se elimina el bucle entre ambos, se empalma el cauce y el bucle pasa a la colección de lagos en herradura. Pueden ocurrir hasta cuatro cortes en cascada por subpaso.</li>
+        </ol>
+      </section>
+
+      <section>
+        <h3>Qué controla cada parámetro</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Parámetro</th><th>Efecto</th><th>Valor inicial</th></tr></thead>
+            <tbody>
+              <tr><td><i>k<sub>l</sub></i> (m/año)</td><td>Escala la tasa de migración lateral. Más alto: los bucles crecen y se cortan antes.</td><td>28</td></tr>
+              <tr><td><i>d<sub>c</sub></i> / <i>W</i></td><td>Distancia entre líneas de centro que dispara el corte de cuello. Cerca de 1.0–1.3W el contacto entre orillas es físico; valores mayores (2–4W) podan bucles antes, de forma más parecida a un corte por chute.</td><td>2.00</td></tr>
+              <tr><td><i>W</i> (m)</td><td>Ancho del cauce. Fija la escala de las barras y de los lagos.</td><td>120</td></tr>
+              <tr><td><i>C<sub>f</sub></i> y <i>D</i></td><td>Controlan la memoria aguas arriba: α = 2C<sub>f</sub>/D. Menor α → influencia más lejana → máximo de migración más desplazado aguas abajo.</td><td>0.010 · 5 m</td></tr>
+              <tr><td><i>Γ</i></td><td>Peso de la curvatura acumulada aguas arriba. Con Ω=−1 y Γ=2.5, un tramo de curvatura constante migra a 1.5 veces la tasa nominal.</td><td>2.50</td></tr>
+              <tr><td><i>p</i></td><td>Exponente de la ley de curvatura. p=1 es la relación lineal de meanderpy/Sylvester et al. (2019); p&gt;1 exige curvaturas mayores para migrar.</td><td>1.00</td></tr>
+              <tr><td>Heterogeneidad</td><td>Amplitud del campo fractal E(x,y). Bancos más resistentes frenan la erosión local.</td><td>0.18</td></tr>
+              <tr><td>Semilla</td><td>Controla la perturbación inicial y el campo de erosionabilidad. Todo el modelo es determinista: la misma semilla reproduce exactamente la misma historia.</td><td>7</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section>
+        <h3>Qué NO hace este modelo</h3>
+        <ul class="limits">
+          <li><strong>No resuelve hidrodinámica 2D.</strong> No hay campos de velocidad, esfuerzos de fondo, transporte de sedimento ni sección transversal. La erosión se parametriza con k_l, no se deduce de la descarga.</li>
+          <li><strong>No modela chutes, avulsiones ni desbordamientos.</strong> Un umbral d_c alto imita la poda temprana, pero el corte siempre es geométrico (empalme de líneas de centro), no hidráulico.</li>
+          <li><strong>No sedimenta ni colmata los lagos:</strong> los lagos en herradura solo cambian de color con la edad (de agua abierta a humedal) como recurso visual.</li>
+          <li><strong>No produce estratigrafía 3D ni edades absolutas.</strong> El tiempo es tiempo de modelo: con los valores iniciales, el primer corte suele llegar después de un centenar de años de modelo. No está calibrado contra un río real.</li>
+          <li><strong>Curvatura limitada.</strong> |W·κ| se trunca en 2.0; en codos extremos la tasa lineal deja de ser válida (Ikeda et al., 1981; Parker, 1983).</li>
+          <li><strong>Frontera fija.</strong> Los nodos extremos están anclados (6 aguas arriba, 14 aguas abajo); no hay condiciones de contorno periódicas ni entrada/salida libres. Esto suprime cortes espurios junto a la salida, pero puede reflejar ligeramente la dinámica en los extremos.</li>
+          <li><strong>Sin validación de campo.</strong> Es una herramienta conceptual/didáctica; para predicción real de migración se requiere calibración con ortofotos o series multitemporales.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h3>Referencias</h3>
+        <ol class="refs">
+          <li>Ikeda, S., Parker, G., &amp; Sawai, K. (1981). Bend theory of river meanders. Part 1. Linear development. <em>Journal of Fluid Mechanics</em>, 112, 363–377. <a href="https://doi.org/10.1017/S0022112081000451" target="_blank" rel="noopener">doi:10.1017/S0022112081000451</a></li>
+          <li>Howard, A. D., &amp; Knutson, T. R. (1984). Sufficient conditions for river meandering: A simulation approach. <em>Water Resources Research</em>, 20(11), 1659–1667. <a href="https://doi.org/10.1029/WR020i011p01659" target="_blank" rel="noopener">doi:10.1029/WR020i011p01659</a></li>
+          <li>Johannesson, H., &amp; Parker, G. (1989). Linear theory of river meanders. In <em>River Meandering</em> (Water Resources Monograph 12, pp. 181–213). American Geophysical Union. <a href="https://doi.org/10.1029/WM012p0181" target="_blank" rel="noopener">doi:10.1029/WM012p0181</a></li>
+          <li>Stølum, H.-H. (1996). River meandering as a self-organization process. <em>Science</em>, 271(5256), 1710–1713. <a href="https://doi.org/10.1126/science.271.5256.1710" target="_blank" rel="noopener">doi:10.1126/science.271.5256.1710</a></li>
+          <li>Camporeale, C., Perona, P., Porporato, A., &amp; Ridolfi, L. (2005). On the long-term behavior of meandering rivers. <em>Water Resources Research</em>, 41, W12403. <a href="https://doi.org/10.1029/2005WR004109" target="_blank" rel="noopener">doi:10.1029/2005WR004109</a></li>
+          <li>Camporeale, C., Perona, P., Porporato, A., &amp; Ridolfi, L. (2007). Hierarchy of models for meandering rivers and related morphodynamic processes. <em>Reviews of Geophysics</em>, 45, RG1001. <a href="https://doi.org/10.1029/2005RG000185" target="_blank" rel="noopener">doi:10.1029/2005RG000185</a></li>
+          <li>Camporeale, C., Perucca, E., &amp; Ridolfi, L. (2008). Significance of cutoff in meandering river dynamics. <em>Journal of Geophysical Research: Earth Surface</em>, 113, F01001. <a href="https://doi.org/10.1029/2006JF000694" target="_blank" rel="noopener">doi:10.1029/2006JF000694</a></li>
+          <li>Sylvester, Z., Durkin, P., &amp; Covault, J. A. (2019). High curvatures drive river meandering. <em>Geology</em>, 47, 263–266. <a href="https://doi.org/10.1130/G45608.1" target="_blank" rel="noopener">doi:10.1130/G45608.1</a></li>
+          <li>meanderpy: <a href="https://github.com/zsylvester/meanderpy" target="_blank" rel="noopener">github.com/zsylvester/meanderpy</a> (implementación de referencia en Python, licencia Apache 2.0).</li>
+          <li>Finotello, A., Durkin, P. R., &amp; Sylvester, Z. (2024). Meandering streamflows across landscapes and scales: a review and discussion. <em>Geological Society, London, Special Publications</em>, 540. <a href="https://doi.org/10.1144/SP540-2024-33" target="_blank" rel="noopener">doi:10.1144/SP540-2024-33</a></li>
+          <li>Noh, B., &amp; Wani, O. (2026). Cutoffs as a sufficient condition for chaos in kinematic river channel evolution. <em>Communications Earth &amp; Environment</em>, 7, 379. <a href="https://doi.org/10.1038/s43247-026-03370-w" target="_blank" rel="noopener">doi:10.1038/s43247-026-03370-w</a></li>
+        </ol>
+      </section>
+    </div>
+  </dialog>
+
+  <script src="sim.js"></script>
+  <script src="renderer.js"></script>
+  <script src="vendor/three.min.js"></script>
+  <script src="sculpture3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
