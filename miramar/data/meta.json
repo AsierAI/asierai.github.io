@@ -170,11 +170,6 @@
     }
   ],
   "files": {
-    "cad_dxf": "/cad/miramar_entorno.dxf",
-    "cad_3dm": "/cad/miramar_entorno.3dm",
-    "dem_asc": "/cad/miramar_mdt_2m.asc",
-    "glb": "/cad/miramar_entorno.glb",
-    "glb_construido": "/cad/miramar_entorno_construido.glb",
     "palace_glb": "/data/palace.glb",
     "ortho": "/data/ortho.jpg"
   }

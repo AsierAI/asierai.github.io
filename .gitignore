@@ -1,0 +1,32 @@
+# --- Datos fuente pesados que no se sirven al navegador ---
+# Hojas LiDAR originales de geoEuskadi (~402 MB): solo las usan los scripts
+# laz2dtm.py / laz2pts.py / laz2halo.py para regenerar los .bin/.png del visor.
+*.laz
+*.las
+
+# --- CAD pesado de Miramar (~57 MB: DXF, 3DM, GLB, MDT ASCII) ---
+# No lo carga el visor; se guarda solo en local (fuera de GitHub).
+miramar/cad/
+
+# --- Temporales del editor de trazados (no los carga el visor) ---
+caminos milenarios/*/data/edicion_*
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# --- Node / herramientas ---
+node_modules/
+.vscode/
+.idea/
+
+# --- Sistema y basura ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+*.swp

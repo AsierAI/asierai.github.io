@@ -7,8 +7,9 @@ Esta carpeta contiene **solo el build estático mínimo** para publicar en GitHu
 - `index.html`
 - `assets/` (JS, CSS y fuentes)
 - `data/` (datos del visor: terreno, mar, capas, ortofoto y modelos GLB)
-- `cad/` (descargas: DXF, 3DM, GLB y MDT ASCII)
 - `preview.png` (miniatura para la portada del repositorio)
+
+> `cad/` (DXF, 3DM, GLB y MDT ASCII, ~57 MB) **no se publica**: está en `.gitignore` y se conserva solo en local. Las descargas se retiraron del visor.
 
 ## URL prevista
 
