@@ -1,0 +1,11 @@
+# --- Datos fuente pesados que no se sirven al navegador ---
+# Hojas LiDAR originales de geoEuskadi (~402 MB): solo las usan los scripts
+# laz2dtm.py / laz2pts.py / laz2halo.py para regenerar los .bin/.png del visor.
+*.laz
+*.las
+
+# --- Temporales del editor de trazados (no los carga el visor) ---
+intxur/data/edicion_*
+murumendi/data/edicion_*
+# La última edición del editor (splines + puertas) es la fuente de murallas.json: sí se versiona
+!intxur/data/edicion_trazado.json

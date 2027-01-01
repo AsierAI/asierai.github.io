@@ -1,0 +1,181 @@
+{
+  "title": "Castros de Gipuzkoa",
+  "compiled": "2026-12-26",
+  "note": "Capa curada a partir de los puntos del KML completo de caminos y del contraste con fuentes públicas. Las coordenadas de los puntos procedentes del KML se conservan tal cual; las de los castros añadidos son aproximadas y se tomaron de las fuentes citadas.",
+  "excludedFromKml": [
+    {
+      "kmlName": "olaiko",
+      "aranzadiName": "OLAIKO",
+      "reason": "Dolmen de Olaiko (estación megalítica de Andatza, Donostia). Es un monumento megalítico, no un castro, y ya figura en la capa de yacimientos de Aranzadi."
+    },
+    {
+      "kmlName": "arkutxa",
+      "aranzadiName": "ARKUTXA",
+      "reason": "Dolmen de Arkutxa (estación megalítica de Andatza, Donostia). Es un monumento megalítico, no un castro, y ya figura en la capa de yacimientos de Aranzadi."
+    }
+  ],
+  "items": [
+    {
+      "id": "intxur",
+      "name": "Intxur",
+      "kmlName": "Intxur",
+      "municipality": "Albiztur / Tolosa",
+      "altitudeM": 738,
+      "areaHa": 17,
+      "period": "Edad del Hierro",
+      "summary": "El mayor poblado fortificado de Gipuzkoa. Recinto semicircular de la Edad del Hierro en el cordal entre Albiztur y Tolosa, excavado por Barandiarán y Peñalver.",
+      "sources": [
+        { "label": "Bertan 20 · Diputación Foral de Gipuzkoa", "url": "https://bertan.gipuzkoakultura.eus/es/20/es/4.php" },
+        { "label": "Castros en Guipúzcoa · Wikipedia", "url": "https://es.wikipedia.org/wiki/Castros_en_Guip%C3%BAzcoa" }
+      ]
+    },
+    {
+      "id": "belaku",
+      "name": "Belaku",
+      "alias": "Beleku (KML)",
+      "kmlName": "Beleku",
+      "municipality": "Beizama",
+      "altitudeM": 800,
+      "areaHa": null,
+      "period": "Edad del Hierro",
+      "summary": "Poblado fortificado de la Edad del Hierro en la cumbre de Belaku, sobre el valle del Urola. En el KML de caminos aparece como «Beleku».",
+      "sources": [
+        { "label": "Castros en Guipúzcoa · Wikipedia", "url": "https://es.wikipedia.org/wiki/Castros_en_Guip%C3%BAzcoa" }
+      ]
+    },
+    {
+      "id": "akutu",
+      "name": "Akutu",
+      "kmlName": "Akutu",
+      "municipality": "Bidegoian / Errezil",
+      "altitudeM": 664,
+      "areaHa": 3,
+      "period": "Edad del Hierro",
+      "summary": "Castro de la Edad del Hierro en las proximidades del macizo de Hernio, con murallas y fosos que aprovechan la cima.",
+      "sources": [
+        { "label": "Bertan 20 · Diputación Foral de Gipuzkoa", "url": "https://bertan.gipuzkoakultura.eus/es/20/es/4.php" },
+        { "label": "Castros en Guipúzcoa · Wikipedia", "url": "https://es.wikipedia.org/wiki/Castros_en_Guip%C3%BAzcoa" }
+      ]
+    },
+    {
+      "id": "murumendi",
+      "name": "Murumendi",
+      "kmlName": "Murumendi",
+      "municipality": "Beasain",
+      "altitudeM": 860,
+      "areaHa": 1.9,
+      "period": "Edad del Hierro",
+      "summary": "Poblado de la Edad del Hierro con doble muralla concéntrica en la cumbre de Murumendi, sobre Beasain y el valle del Oria.",
+      "sources": [
+        { "label": "Castros en Guipúzcoa · Wikipedia", "url": "https://es.wikipedia.org/wiki/Castros_en_Guip%C3%BAzcoa" },
+        { "label": "Bertan 20 · Diputación Foral de Gipuzkoa", "url": "https://bertan.gipuzkoakultura.eus/es/20/es/4.php" }
+      ]
+    },
+    {
+      "id": "buruntza",
+      "name": "Buruntza",
+      "municipality": "Andoain",
+      "altitudeM": 439,
+      "areaHa": 0.7,
+      "period": "II Edad del Hierro",
+      "coordinates": [-2.01546072607353, 43.23952764034859],
+      "coordinateNote": "Coordenadas UTM del estudio de Aranzadi (X 579936, Y 4787885), convertidas a WGS84.",
+      "summary": "Castro de la Segunda Edad del Hierro en la cima de Buruntza. Fue excavado entre 1992 y 1996 y está declarado Bien Cultural Calificado.",
+      "sources": [
+        { "label": "Aranzadi · Memoria de las excavaciones de Buruntza (Munibe 49)", "url": "https://www.aranzadi.eus/fileadmin/docs/Munibe/1997111133AA.pdf" },
+        { "label": "Castros en Guipúzcoa · Wikipedia", "url": "https://es.wikipedia.org/wiki/Castros_en_Guip%C3%BAzcoa" }
+      ]
+    },
+    {
+      "id": "basagain",
+      "name": "Basagain",
+      "municipality": "Anoeta",
+      "altitudeM": 295,
+      "areaHa": 2.8,
+      "period": "Edad del Hierro",
+      "coordinates": [-2.0781783, 43.1719703],
+      "coordinateNote": "Coordenadas aproximadas de la cima de Basagain (OpenStreetMap / Wikidata).",
+      "summary": "Poblado fortificado de la Edad del Hierro en la cima de Basagain, con un amplio control visual del valle del Oria.",
+      "sources": [
+        { "label": "Bertan 20 · Diputación Foral de Gipuzkoa", "url": "https://bertan.gipuzkoakultura.eus/es/20/es/4.php" },
+        { "label": "Castros en Guipúzcoa · Wikipedia", "url": "https://es.wikipedia.org/wiki/Castros_en_Guip%C3%BAzcoa" }
+      ]
+    },
+    {
+      "id": "munoaundi",
+      "name": "Munoaundi",
+      "municipality": "Azkoitia / Azpeitia",
+      "altitudeM": 385,
+      "areaHa": 7,
+      "period": "Edad del Hierro",
+      "coordinates": [-2.2953464, 43.1628152],
+      "coordinateNote": "Centro del recinto arqueológico de Munoaundi en OpenStreetMap.",
+      "summary": "Recinto fortificado de la Edad del Hierro en la cima de Munoaundi (385 m), en el límite entre Azkoitia y Azpeitia.",
+      "sources": [
+        { "label": "Bertan 20 · Diputación Foral de Gipuzkoa", "url": "https://bertan.gipuzkoakultura.eus/es/20/es/4.php" },
+        { "label": "Castros en Guipúzcoa · Wikipedia", "url": "https://es.wikipedia.org/wiki/Castros_en_Guip%C3%BAzcoa" }
+      ]
+    },
+    {
+      "id": "moru",
+      "name": "Moru",
+      "municipality": "Elgoibar",
+      "altitudeM": 458,
+      "areaHa": null,
+      "period": "Edad del Hierro",
+      "coordinates": [-2.4331054619083536, 43.209289926598416],
+      "coordinateNote": "Coordenadas UTM de la cima de Moru (546049.55 E, 4784212.49 N), convertidas a WGS84.",
+      "summary": "Poblado fortificado de la Edad del Hierro en la cima del monte Moru, en Elgoibar, con murallas y cortes en el terreno.",
+      "sources": [
+        { "label": "Kobie · Estudio del poblado de Moru", "url": "https://www.bizkaia.eus/fitxategiak/04/ondarea/Kobie/PDF/2/KOBIE_Paleoantropologia_37_web-7.pdf" },
+        { "label": "Castros en Guipúzcoa · Wikipedia", "url": "https://es.wikipedia.org/wiki/Castros_en_Guip%C3%BAzcoa" }
+      ]
+    },
+    {
+      "id": "murugain",
+      "name": "Murugain",
+      "municipality": "Aretxabaleta / Arrasate / Aramaio",
+      "altitudeM": 777,
+      "areaHa": 4.7,
+      "period": "Edad del Hierro",
+      "coordinates": [-2.5293852, 43.0523216],
+      "coordinateNote": "Coordenadas de la cima de Murugain (OpenStreetMap).",
+      "summary": "Castro de la Edad del Hierro en la cima de Murugain (777 m), en el límite de Aretxabaleta, Arrasate y Aramaio.",
+      "sources": [
+        { "label": "Aranzadi · Tres nuevos poblados de la Edad del Hierro (Munibe 43)", "url": "https://www.aranzadi.eus/fileadmin/docs/Munibe/1991175180AA.pdf" },
+        { "label": "Castros en Guipúzcoa · Wikipedia", "url": "https://es.wikipedia.org/wiki/Castros_en_Guip%C3%BAzcoa" }
+      ]
+    },
+    {
+      "id": "santiagomendi",
+      "name": "Santiagomendi",
+      "municipality": "Astigarraga",
+      "altitudeM": 298,
+      "areaHa": null,
+      "period": "Calcolítico – época romana",
+      "coordinates": [-1.9325093, 43.2744193],
+      "coordinateNote": "Coordenadas de la cima y ermita de Santiagomendi (OpenStreetMap).",
+      "summary": "Asentamiento estratégico con ocupación desde el Calcolítico hasta época romana en la cima de Santiagomendi; investigado desde 1993.",
+      "sources": [
+        { "label": "Aranzadi · Munibe 57 (2005)", "url": "http://www.aranzadi.eus/fileadmin/docs/Munibe/200502389404AA.pdf" },
+        { "label": "Castros en Guipúzcoa · Wikipedia", "url": "https://es.wikipedia.org/wiki/Castros_en_Guip%C3%BAzcoa" }
+      ]
+    },
+    {
+      "id": "larte",
+      "name": "Larte / Erroizpe",
+      "municipality": "Gaztelu",
+      "altitudeM": 803,
+      "areaHa": null,
+      "period": "Edad del Hierro · c. 2476 BP",
+      "coordinates": [-2.0184448, 43.125261],
+      "coordinateNote": "Coordenadas aproximadas de la cima de Erroizpe, en el cordal Erroizpe–Larte (OpenStreetMap).",
+      "summary": "Castro de la Edad del Hierro identificado por Arkeolan en el cordal Erroizpe–Larte, con torres circulares y dataciones de hacia 2476 BP. Es la incorporación más reciente al catálogo.",
+      "sources": [
+        { "label": "Basozaina · El Castro de Larte", "url": "https://www.basozaina.com/2014/04/larte-gotorlekua-el-castro-de-larte.html" },
+        { "label": "El Diario Vasco · El monte Larte de Gaztelu", "url": "https://www.diariovasco.com/20140401/local/monte-larte-gaztelu-albergo-201404011132.html" },
+        { "label": "Castros en Guipúzcoa · Wikipedia", "url": "https://es.wikipedia.org/wiki/Castros_en_Guip%C3%BAzcoa" }
+      ]
+    }
+  ]
+}

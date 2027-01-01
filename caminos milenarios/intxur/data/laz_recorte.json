@@ -1,0 +1,27 @@
+{
+ "magic": "MURU_PTS1",
+ "stride": 4,
+ "half": 600.0,
+ "xz_unit": 0.02,
+ "y_unit": 0.01,
+ "zbase": 430.0,
+ "coords": "x=este, z=sur (m) = u16*0.02 - 600.0; cota (m) = 430.0 + py*0.01",
+ "bloques": {
+  "suelo": {
+   "n": 616739,
+   "offset": 0,
+   "stride": 9
+  },
+  "hierba": {
+   "n": 428042,
+   "offset": 5550651,
+   "stride": 10
+  },
+  "arboles": {
+   "n": 1498356,
+   "offset": 9831071,
+   "stride": 9
+  }
+ },
+ "bytes": 23316275
+}

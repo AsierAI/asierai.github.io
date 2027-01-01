@@ -1,0 +1,26 @@
+{
+  "name": "intxur - MDE LiDAR 2017 (geoEuskadi)",
+  "crs": "ETRS89 / UTM 30N (EPSG:25830)",
+  "center_utm": [
+    569535.2,
+    4774049.6
+  ],
+  "xmin": 568935.2,
+  "xmax": 570135.2,
+  "ymin": 4773449.6,
+  "ymax": 4774649.6,
+  "cell": 1.0,
+  "cols": 1200,
+  "rows": 1200,
+  "row_order": "north_to_south",
+  "col_order": "west_to_east",
+  "z_base": 430.0,
+  "z_scale": 0.01,
+  "dtype": "uint16_le",
+  "z_min": 449.25,
+  "z_max": 744.25,
+  "z_ground_raw_min": 449.02,
+  "z_ground_raw_max": 796.7,
+  "smoothing_sigma_cells": 1.0,
+  "source": "LiDAR 2017 ETRS89 geoEuskadi, class 2"
+}

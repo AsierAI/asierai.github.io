@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Murumendi · castro — modelo 3D por capas</title>
+<script type="importmap">
+{ "imports": {
+  "three": "../vendor/three.module.min.js",
+  "three/addons/": "../vendor/"
+} }
+</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10141a; color: #e6e6e6;
+    font: 12px/1.4 ui-monospace, Consolas, monospace; }
+  canvas { display: block; }
+  #bar { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px;
+    align-items: center; background: rgba(0,0,0,.6); padding: 6px 8px; border: 1px solid #ffffff22; }
+  #bar button { font: inherit; background: #1d2530; color: #cfd6df; border: 1px solid #ffffff33;
+    padding: 4px 9px; cursor: pointer; white-space: nowrap; }
+  #bar button.on { background: #e8d9a8; color: #1b1b1b; border-color: #e8d9a8; }
+  #bar button:disabled { opacity: .5; cursor: wait; }
+  #bar .grp { display: inline-flex; align-items: center; gap: 1px; }
+  #bar .rgbchk { display: inline-flex; align-items: center; gap: 3px; margin: 0 4px 0 4px; padding: 2px 5px;
+    color: #b8c4d2; font-size: 10.5px; cursor: pointer; user-select: none; border: 1px dashed #ffffff33; }
+  #bar .rgbchk input { margin: 0; width: 11px; height: 11px; cursor: pointer; accent-color: #e8d9a8; }
+  #bar .rgbchk.on { color: #e8d9a8; border-color: #e8d9a8; }
+  #bar .sw { display: inline-block; width: 8px; height: 8px; margin-right: 5px; vertical-align: 0; }
+  #info { color: #9aa7b5; margin-left: 6px; }
+  #legend { position: fixed; left: 10px; bottom: 10px; background: rgba(0,0,0,.6);
+    padding: 6px 8px; border: 1px solid #ffffff22; display: none; }
+  #legend i { display: inline-block; width: 9px; height: 9px; margin: 0 4px 0 8px; vertical-align: -1px; }
+  #err { position: fixed; left: 10px; right: 10px; bottom: 46px; color: #ffb3a8; white-space: pre-wrap; display: none; }
+  body.embed #bar { top: auto; bottom: 6px; left: 6px; right: 6px; background: rgba(10,14,18,.72); }
+  body.embed #legend { left: 6px; top: 58px; bottom: auto; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button data-layer="mde" class="on"><i class="sw" style="background:#b9b3a2"></i>MDE 1 m</button>
+  <button data-layer="orto"><i class="sw" style="background:#5f8a4c"></i>Ortofoto sobre MDE</button>
+  <button data-layer="murallas" class="on"><i class="sw" style="background:#f0e8d4"></i>Murallas (trazadas)</button>
+  <button data-layer="etiquetas"><i class="sw" style="background:#ffffff"></i>Etiquetas</button>
+  <span class="grp">
+    <button data-layer="suelo"><i class="sw" style="background:#d6b268"></i>LiDAR · suelo</button>
+    <label class="rgbchk" title="Color original del LAZ (RGB) en esta capa"><input type="checkbox" data-rgb="suelo">RGB</label>
+  </span>
+  <span class="grp">
+    <button data-layer="hierba"><i class="sw" style="background:#9ccf6a"></i>LiDAR · hierba / matorral</button>
+    <label class="rgbchk" title="Color original del LAZ (RGB) en esta capa"><input type="checkbox" data-rgb="hierba">RGB</label>
+  </span>
+  <span class="grp">
+    <button data-layer="arboles"><i class="sw" style="background:#2f7a3a"></i>LiDAR · árboles</button>
+    <label class="rgbchk" title="Tono original del LAZ (rojos, grises, granates) pasado a un gradiente de verdes oscuros"><input type="checkbox" data-rgb="arboles">RGB→verdes</label>
+  </span>
+  <span id="info">cargando MDE…</span>
+</div>
+<div id="legend">
+  color de capa:<i style="background:#d6b268"></i>suelo (clase 2)<i style="background:#9ccf6a"></i>3 veg. baja<i style="background:#5fa84f"></i>4 veg. media<i style="background:#2f7a3a"></i>5 veg. alta&nbsp;&nbsp;·&nbsp;&nbsp;casilla <b>RGB</b> = color original del LAZ en esa capa&nbsp;&nbsp;·&nbsp;&nbsp;<b>árboles RGB→verdes</b> = tono original pasado a gradiente de verdes oscuros
+</div>
+<div id="err"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/OrbitControls.js';
+import { createDetalleModel } from '../detalle_castros.js';
+
+if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');
+
+const info = document.getElementById('info');
+const legend = document.getElementById('legend');
+const errBox = document.getElementById('err');
+window.addEventListener('error', e => { errBox.style.display = 'block'; errBox.textContent += (e.message || e) + '\n'; });
+
+/* ---------- escena mínima ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x10141a);
+
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 5000);
+camera.position.set(330, 560, 470);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(-26, 300, 23);          // cumbre real (866,9 m) relativa a 560 m
+controls.enableDamping = true;
+controls.minDistance = 40;
+controls.maxDistance = 1600;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 0.55));
+const light = new THREE.DirectionalLight(0xffffff, 1.5);
+light.position.set(-350, 500, 250);            // luz desde NO, como el hillshade
+scene.add(light);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- modelo del castro (compartido con Caminos milenarios) ---------- */
+const buttons = [...document.querySelectorAll('#bar button[data-layer]')];
+const rgbChecks = [...document.querySelectorAll('input[data-rgb]')];
+
+function syncUi() {
+  if (!model) return;
+  buttons.forEach(b => b.classList.toggle('on', !!model.state[b.dataset.layer]));
+  rgbChecks.forEach(cb => {
+    const val = !!model.rgbMode[cb.dataset.rgb];
+    if (cb.checked !== val) cb.checked = val;
+    cb.parentElement.classList.toggle('on', val);
+  });
+  legend.style.display = model.legendVisible ? 'block' : 'none';
+  if (!model.busy) info.textContent = model.infoText;
+}
+
+function reportError(e) {
+  errBox.style.display = 'block';
+  errBox.textContent += String(e && e.stack ? e.stack : e) + '\n';
+}
+
+let model = null;
+try {
+  model = await createDetalleModel({
+    baseUrl: './data/',
+    files: {
+      dtmJson: 'murumendi_dtm.json', dtmBin: 'murumendi_dtm_1m.bin',
+      walls: 'murallas.json',
+      lazJson: 'laz_recorte.json', lazBin: 'laz_recorte.bin',
+      ortho: 'ortofoto.jpg'
+    },
+    renderer,
+    integrated: false,
+    labels: [
+      ['Cumbre, 867 m', -25.5, 23.5, 8],
+      ['Cráter / roquedo N', -64, -32, 8],
+      ['Acantilado SE', -8, 98, 8],
+      ['Rocas NE', -46, -70, 12]
+    ],
+    onProgress: (text) => { info.textContent = text; },
+    onUpdate: () => syncUi(),
+    onError: reportError
+  });
+  scene.add(model.group);
+  syncUi();
+} catch (e) {
+  reportError(e);
+  info.textContent = 'error al cargar el modelo';
+  throw e;
+}
+
+async function withBusy(fn) {
+  buttons.forEach(x => { x.disabled = true; });
+  rgbChecks.forEach(x => { x.disabled = true; });
+  try { await fn(); } finally {
+    buttons.forEach(x => { x.disabled = false; });
+    rgbChecks.forEach(x => { x.disabled = false; });
+  }
+}
+
+buttons.forEach(b => b.addEventListener('click', () => withBusy(() => model.toggleLayer(b.dataset.layer))));
+rgbChecks.forEach(cb => cb.addEventListener('change', () => withBusy(() => model.toggleRGB(cb.dataset.rgb, cb.checked))));
+
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

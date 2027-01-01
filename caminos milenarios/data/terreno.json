@@ -1,0 +1,32 @@
+{
+  "imageUrl": "./data/terreno.webp",
+  "imageBounds": [
+    [
+      42.86099622154261,
+      -2.6431320396040334
+    ],
+    [
+      43.42882630192516,
+      -1.6868262588439205
+    ]
+  ],
+  "crs": "EPSG:25830",
+  "resolutionMeters": [
+    50.0,
+    50.0
+  ],
+  "sourceResolutionMeters": [
+    25.0,
+    25.0
+  ],
+  "sourceDimensions": [
+    3087,
+    2493
+  ],
+  "imageDimensions": [
+    1544,
+    1247
+  ],
+  "clip": "Gipuzkoa (OpenStreetMap relación 349015, ODbL) + orla de 3200 m; el relieve 2D solo pinta Gipuzkoa",
+  "source": "MDT LiDAR 2017 · GeoEuskadi / b5m"
+}

@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Intxur · editor 3D de splines sobre el MDE</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: auto; background: #10141a; color: #e6e6e6;
+    font: 12px/1.45 ui-monospace, Consolas, monospace; }
+  canvas { display: block; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 10px;
+    align-items: center; background: rgba(8,11,16,.92); padding: 6px 10px; border-bottom: 1px solid #ffffff2a; }
+  #bar .grp { display: inline-flex; align-items: center; gap: 5px; padding: 2px 6px; border: 1px solid #ffffff22; background: #101722; }
+  #bar .grp > span.lb { color: #8fa0b3; }
+  #bar button { font: inherit; background: #1d2530; color: #cfd6df; border: 1px solid #ffffff33; padding: 4px 9px; cursor: pointer; white-space: nowrap; }
+  #bar button:hover { border-color: #ffffff88; }
+  #bar button.on { background: #e8d9a8; color: #1b1b1b; border-color: #e8d9a8; }
+  #bar button.t-muro.on { background: #ff9a2e; border-color: #ff9a2e; }
+  #bar button.t-foso.on { background: #5aa2e0; border-color: #5aa2e0; color: #0b1622; }
+  #bar button.t-mover.on { background: #9fd18b; border-color: #9fd18b; color: #12200c; }
+  #bar button.t-puerta.on { background: #ff7be5; border-color: #ff7be5; color: #1a0a17; }
+  #bar button.primary { background: #2f8f4e; color: #fff; border-color: #2f8f4e; font-weight: bold; }
+  #bar button.primary:hover { background: #39a95d; }
+  #bar input[type=number] { width: 62px; font: inherit; background: #0c1118; color: #e6e6e6; border: 1px solid #ffffff33; padding: 2px 4px; }
+  #bar input[type=range] { width: 78px; vertical-align: middle; accent-color: #e8d9a8; }
+  #bar select { font: inherit; background: #0c1118; color: #e6e6e6; border: 1px solid #ffffff33; padding: 3px; }
+  #bar label { display: inline-flex; align-items: center; gap: 3px; user-select: none; }
+  #status { color: #9aa7b5; }
+  #status b { color: #e8d9a8; font-weight: normal; }
+  #hint { position: fixed; left: 10px; bottom: 8px; right: 10px; color: #9aa7b5; background: rgba(8,11,16,.82);
+    padding: 4px 8px; border: 1px solid #ffffff1a; pointer-events: none; z-index: 5; }
+  #hint b { color: #e8d9a8; font-weight: normal; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <span class="grp">
+    <button class="t-muro on" data-tool="muro" title="Dibujar spline de muro (naranja): clic sobre el terreno = punto de control">Spline muro</button>
+    <button class="t-foso" data-tool="foso" title="Dibujar spline de foso (azul)">Spline foso</button>
+    <button class="t-mover" data-tool="mover" title="Arrastrar el plano sobre el terreno">Mover plano</button>
+    <button class="t-puerta" data-tool="puerta" title="Colocar puertas sobre los muros: clic en un muro; arrastrar para mover; Ctrl+clic o Supr para borrar">Puerta</button>
+    <span class="lb" title="Anchura de la puerta (hueco) en metros">ancho</span><input id="gancho" type="number" min="1.5" max="10" step="0.5" value="3" style="width:52px">
+  </span>
+  <span class="grp">
+    <button id="fin" title="Terminar el spline activo (Enter)">Terminar (Enter)</button>
+    <button id="delpt" title="Quitar el último punto del spline activo (Retroceso)">Quitar punto</button>
+    <button id="delsp" title="Borrar el spline seleccionado (Supr)">Borrar spline</button>
+    <button id="undo" title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
+    <button id="clear" title="Vaciar todos los splines">Vaciar todo</button>
+  </span>
+  <span class="grp">
+    <span class="lb">terreno</span>
+    <select id="base">
+      <option value="mde">MDE 1 m (relieve)</option>
+      <option value="orto">ortofoto PNOA sobre MDE</option>
+    </select>
+    <button id="v3d" title="Vista 3D oblicua desde el S">Vista 3D</button>
+    <button id="vtop" title="Vista cenital">Cenital</button>
+    <button id="vfit" title="Encajar toda la loma">Encajar</button>
+  </span>
+  <span class="grp">
+    <label title="Ver las murallas actuales (data/murallas.json) como referencia"><input id="showRef" type="checkbox" checked> actuales</label>
+    <input id="opacRef" type="range" min="0.05" max="1" step="0.05" value="0.9" style="width:56px">
+  </span>
+  <span class="grp">
+    <label title="Mostrar/ocultar el plano de Bertan"><input id="showPlan" type="checkbox" checked> plano</label>
+    <span class="lb">opac.</span><input id="opac" type="range" min="0.05" max="1" step="0.05" value="0.35" style="width:56px">
+  </span>
+  <span class="grp">
+    <span class="lb">plano</span>
+    <label>x <input id="pcx" type="number" step="1" value="-37.3"></label>
+    <label>z <input id="pcz" type="number" step="1" value="49"></label>
+    <label>ancho <input id="pancho" type="number" step="5" value="780"></label>
+    <label>giro <input id="pgiro" type="number" step="0.1" value="0"></label>
+    <button id="planReset" title="Volver a la colocación inicial">inicio</button>
+  </span>
+  <span class="grp"><button id="generar" class="primary">Generar resultado</button></span>
+  <span id="status">cargando terreno…</span>
+</div>
+<div id="hint">
+  <b>Splines:</b> con <b>Spline muro</b> o <b>Spline foso</b>, clic izquierdo sobre el terreno añade un punto de control (la curva se ve al momento, pegada al relieve).
+  <b>Enter</b> o «Terminar» cierra el spline activo; <b>Retroceso</b> quita su último punto; <b>Supr</b> lo borra; <b>Ctrl+Z</b> deshace.
+  Para editar uno ya hecho: termina el activo y haz clic sobre su curva; arrastra un punto de control para moverlo; <b>Ctrl+clic</b> en un punto lo elimina.
+  <b>Puerta:</b> elige «Puerta» y haz clic sobre un muro (se pega al punto más cercano del muro); arrástrala para moverla; <b>Ctrl+clic</b> o <b>Supr</b> la borra;
+  el campo «ancho» fija el hueco en metros (se puede cambiar con la puerta seleccionada).
+  <b>Cámara:</b> botón derecho = girar, central = desplazar, rueda = zoom. <b>Plano:</b> «Mover plano» o campos x·z·ancho·giro.
+</div>
+
+<script type="module">
+/* Editor 3D de splines del trazado de Intxur: el propio terreno (MDE 1 m, mallas y luces iguales que index.html),
+   con el plano de Bertan, las murallas actuales (data/murallas.json) y los splines dibujados, todo proyectado en vertical
+   sobre la superficie. Los splines son curvas Catmull-Rom con puntos de control puestos sobre el terreno (rayo → cota).
+   «Generar resultado» envía los splines a tools/editor_server.py → data/edicion_trazado.json. */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const HALF = 600, SIZE = 1200;
+const $ = id => document.getElementById(id);
+const statusEl = $('status');
+const PLAN0 = { cx: -37.3, cz: 49, ancho: 780, giro: 0, opacidad: 0.35 };
+const plan = { ...PLAN0 };
+try { const s = JSON.parse(localStorage.getItem('intxur_editor_plano') || 'null'); if (s && typeof s === 'object') Object.assign(plan, s); } catch (e) {}
+
+let tool = 'muro', showPlan = true, showRef = true, refOpac = 0.9;
+const COLORS = { muro: 0xff9224, foso: 0x3d8fd6 };
+const PTCOL = { muro: 0xffd79a, foso: 0xbfe3ff };
+
+/* ---------- render 3D ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x10141a);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 1, 16000);
+const HOME = { pos: [470, 820, 1080], target: [-20, 230, 80] };
+camera.position.set(...HOME.pos);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(...HOME.target);
+controls.enableDamping = true; controls.dampingFactor = 0.12;
+controls.minDistance = 25; controls.maxDistance = 3600; controls.maxPolarAngle = Math.PI * 0.495;
+controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+controls.update();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 0.6));
+const light = new THREE.DirectionalLight(0xffffff, 1.6); light.position.set(-350, 500, 250); scene.add(light);
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+/* ---------- terreno MDE 1 m (misma malla que index.html) ---------- */
+let meta = null, dtmQ = null, terrain = null, terrainMat = null, orthoMat = null, orthoTex = null, ready = false;
+function heightAt(x, z) {
+  const { cols, rows, cell, z_scale } = meta;
+  const half = cols * cell / 2;
+  const cc = (x + half) / cell - 0.5, rr = (z + half) / cell - 0.5;
+  const c0 = Math.min(cols - 2, Math.max(0, Math.floor(cc))), r0 = Math.min(rows - 2, Math.max(0, Math.floor(rr)));
+  const fc = Math.min(1, Math.max(0, cc - c0)), fr = Math.min(1, Math.max(0, rr - r0));
+  const i = r0 * cols + c0;
+  const qv = dtmQ[i] * (1 - fc) * (1 - fr) + dtmQ[i + 1] * fc * (1 - fr) + dtmQ[i + cols] * (1 - fc) * fr + dtmQ[i + cols + 1] * fc * fr;
+  return qv * z_scale;
+}
+
+/* ---------- lienzos 1200×1200 (1 px = 1 m): plano + murallas actuales de referencia + composición ---------- */
+function mkCtx() { const c = document.createElement('canvas'); c.width = c.height = SIZE; return { c, g: c.getContext('2d') }; }
+const planCv = mkCtx(), refCv = mkCtx(), compCv = mkCtx();
+const compTex = new THREE.CanvasTexture(compCv.c);
+compTex.colorSpace = THREE.SRGBColorSpace; compTex.generateMipmaps = false;
+compTex.minFilter = THREE.LinearFilter; compTex.magFilter = THREE.LinearFilter;
+compTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+let compDirty = true;
+
+const planoImg = new Image(); let planoReady = false;
+planoImg.onload = () => { planoReady = true; repaintPlan(); };
+planoImg.src = 'data/plano_bertan.png';
+const PLAN_ASPECT = 820 / 1200;
+
+function repaintPlan() {
+  planCv.g.clearRect(0, 0, SIZE, SIZE);
+  if (planoReady) {
+    planCv.g.save();
+    planCv.g.translate(plan.cx + HALF, plan.cz + HALF);
+    planCv.g.rotate(plan.giro * Math.PI / 180);
+    const hw = plan.ancho / 2, hh = hw * PLAN_ASPECT;
+    planCv.g.imageSmoothingEnabled = true; planCv.g.imageSmoothingQuality = 'high';
+    planCv.g.drawImage(planoImg, -hw, -hh, hw * 2, hh * 2);
+    planCv.g.restore();
+  }
+  compDirty = true;
+}
+function paintRef() {                                    // murallas actuales dibujadas como líneas finas de referencia
+  const g = refCv.g; g.clearRect(0, 0, SIZE, SIZE);
+  const D = window.__refData; if (!D || !D.muros) return;
+  const line = (P, w1, col, w2, col2) => {
+    for (const [lw, c] of [[w2, col2], [w1, col]]) {
+      g.beginPath();
+      P.forEach(([x, z], i) => i ? g.lineTo(x + HALF, z + HALF) : g.moveTo(x + HALF, z + HALF));
+      g.lineWidth = lw; g.strokeStyle = c; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke();
+    }
+  };
+  for (const m of D.muros) {
+    if (m.tipo === 'puerta') continue;            // las puertas se dibujan en 3D (marcadores editables)
+    const col = m.tipo === 'foso' ? '#7fe0ff' : (m.tipo === 'empalizada' ? '#ffd27f' : '#fff1b8');
+    line(m.puntos, m.tipo === 'foso' ? 4.5 : 2.2, col, m.tipo === 'foso' ? 7 : 4.4, 'rgba(10,12,10,0.85)');
+  }
+  compDirty = true;
+}
+function recomposite() {
+  const g = compCv.g; g.clearRect(0, 0, SIZE, SIZE);
+  if (showPlan) { g.globalAlpha = plan.opacidad; g.drawImage(planCv.c, 0, 0); }
+  if (showRef) { g.globalAlpha = (showPlan ? 1 : refOpac); g.drawImage(refCv.c, 0, 0); }
+  g.globalAlpha = 1;
+  compTex.needsUpdate = true; compDirty = false;
+}
+
+let overlayMesh = null, splinesGroup = null, pointsGroup = null, gatesGroup = null;
+async function buildTerrain() {
+  meta = await (await fetch('data/intxur_dtm.json')).json();
+  const buf = await (await fetch('data/intxur_dtm_1m.bin')).arrayBuffer();
+  dtmQ = new Uint16Array(buf);
+  const { cols, rows, cell, z_base, z_scale } = meta;
+  const pos = new Float32Array(cols * rows * 3), col = new Float32Array(cols * rows * 3), uv = new Float32Array(cols * rows * 2);
+  const half = cols * cell / 2;
+  let zmin = Infinity, zmax = -Infinity;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * cols + c, z = z_base + dtmQ[i] * z_scale;
+    if (z < zmin) zmin = z; if (z > zmax) zmax = z;
+    pos[i * 3] = (c + 0.5) * cell - half; pos[i * 3 + 1] = z - z_base; pos[i * 3 + 2] = (r + 0.5) * cell - half;
+    uv[i * 2] = (c + 0.5) / cols; uv[i * 2 + 1] = 1 - (r + 0.5) / rows;
+  }
+  for (let i = 0; i < cols * rows; i++) {
+    const t = (pos[i * 3 + 1] + z_base - zmin) / (zmax - zmin);
+    col[i * 3] = 0.30 + 0.48 * t; col[i * 3 + 1] = 0.34 + 0.44 * t; col[i * 3 + 2] = 0.30 + 0.40 * t;
+  }
+  const idx = new Uint32Array((cols - 1) * (rows - 1) * 6);
+  let k = 0;
+  for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols - 1; c++) {
+    const a = r * cols + c, b = a + 1, d = a + cols, e = d + 1;
+    idx[k++] = a; idx[k++] = d; idx[k++] = b; idx[k++] = b; idx[k++] = d; idx[k++] = e;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeVertexNormals();
+  terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+  terrain = new THREE.Mesh(geo, terrainMat);
+  scene.add(terrain);
+  // malla de proyección vertical (plano + referencia): la misma superficie 0,35 m por encima
+  const pos2 = new Float32Array(pos); for (let i = 0; i < pos2.length; i += 3) pos2[i + 1] += 0.35;
+  const geo2 = new THREE.BufferGeometry();
+  geo2.setAttribute('position', new THREE.BufferAttribute(pos2, 3));
+  geo2.setAttribute('uv', geo.getAttribute('uv'));
+  geo2.setIndex(geo.getIndex());
+  const overlayMat = new THREE.MeshBasicMaterial({ map: compTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  overlayMesh = new THREE.Mesh(geo2, overlayMat); overlayMesh.renderOrder = 4; overlayMesh.frustumCulled = false;
+  scene.add(overlayMesh);
+  splinesGroup = new THREE.Group(); pointsGroup = new THREE.Group(); gatesGroup = new THREE.Group();
+  scene.add(splinesGroup); scene.add(pointsGroup); scene.add(gatesGroup);
+  ready = true;
+  rebuildGates();
+  statusEl.innerHTML = 'listo · clic sobre el terreno para poner puntos del spline';
+}
+function loadOrtho() {
+  if (orthoTex) return Promise.resolve();
+  return new THREE.TextureLoader().loadAsync('data/ortofoto.jpg').then(t => {
+    orthoTex = t; orthoTex.colorSpace = THREE.SRGBColorSpace; orthoTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    orthoMat = new THREE.MeshStandardMaterial({ map: orthoTex, roughness: 1, metalness: 0 });
+    if ($('base').value === 'orto') terrain.material = orthoMat;
+  }).catch(() => { statusEl.textContent = 'no se pudo cargar la ortofoto'; });
+}
+$('base').addEventListener('change', () => {
+  if (!terrain) return;
+  if ($('base').value === 'orto') { loadOrtho().then(() => { if ($('base').value === 'orto') terrain.material = orthoMat || terrainMat; }); }
+  else terrain.material = terrainMat;
+});
+
+/* ---------- rayo → punto del terreno ---------- */
+const raycaster = new THREE.Raycaster();
+const _ndc = new THREE.Vector2();
+function pick(clientX, clientY) {
+  if (!ready) return null;
+  const rect = renderer.domElement.getBoundingClientRect();
+  _ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+  raycaster.setFromCamera(_ndc, camera);
+  const O = raycaster.ray.origin, D = raycaster.ray.direction;
+  const lift = 0.35, margin = 4;
+  let prevT = 0;
+  for (let t = 1.5; t < 6000; t += 1.5) {
+    const x = O.x + D.x * t, y = O.y + D.y * t, z = O.z + D.z * t;
+    if (x < -HALF - margin || x > HALF + margin || z < -HALF - margin || z > HALF + margin) { prevT = t; continue; }
+    if (y <= heightAt(x, z) + lift) {
+      let a = Math.max(0, prevT), b = t;
+      for (let k = 0; k < 14; k++) {
+        const m = (a + b) / 2, xm = O.x + D.x * m, ym = O.y + D.y * m, zm = O.z + D.z * m;
+        if (ym <= heightAt(xm, zm) + lift) b = m; else a = m;
+      }
+      const tf = (a + b) / 2, xf = O.x + D.x * tf, zf = O.z + D.z * tf;
+      if (xf < -HALF || xf > HALF || zf < -HALF || zf > HALF) return null;
+      return [xf, zf, heightAt(xf, zf)];
+    }
+    prevT = t;
+  }
+  return null;
+}
+
+/* ---------- splines: Catmull-Rom uniforme (igual que index.html) ---------- */
+const splines = [];                                  // [{capa:'muro'|'foso', pts:[[x,z]...], poly:[[x,z]...]}]
+const gates = [];                                    // puertas: [{x, z, ancho, nombre}]
+let active = -1, activeGate = -1, gatesReady = false;
+const undoStack = [];
+function dumpSplines() {
+  return JSON.stringify({
+    splines: splines.map(s => ({ capa: s.capa, pts: s.pts.map(p => [p[0], p[1]]) })),
+    gates: gates.map(g => ({ x: g.x, z: g.z, ancho: g.ancho, nombre: g.nombre || '' })),
+  });
+}
+function pushUndo() { undoStack.push(dumpSplines()); if (undoStack.length > 60) undoStack.shift(); }
+function restoreSplines(str) {
+  const st = JSON.parse(str);
+  splines.length = 0;
+  for (const s of st.splines) splines.push({ capa: s.capa, pts: s.pts, poly: [] });
+  gates.length = 0;
+  for (const g of (st.gates || [])) gates.push({ x: g.x, z: g.z, ancho: g.ancho, nombre: g.nombre || '' });
+  active = -1; activeGate = -1; rebuildSplines(); rebuildGates();
+}
+function doUndo() { if (undoStack.length) restoreSplines(undoStack.pop()); }
+function sampleSpline(pts, step = 1.6) {
+  const n = pts.length;
+  if (n === 0) return [];
+  if (n === 1) return [[pts[0][0], pts[0][1]]];
+  if (n === 2) {
+    const L = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]), m = Math.max(1, Math.ceil(L / step));
+    const out = []; for (let k = 0; k <= m; k++) out.push([pts[0][0] + (pts[1][0] - pts[0][0]) * k / m, pts[0][1] + (pts[1][1] - pts[0][1]) * k / m]);
+    return out;
+  }
+  const out = [];
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)];
+    const L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+    const m = Math.max(1, Math.ceil(L / step));
+    for (let k = 0; k < m; k++) {
+      const t = k / m, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, c, d) => 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push([pts[n - 1][0], pts[n - 1][1]]);
+  return out;
+}
+
+/* ---------- geometría: cinta pegada al relieve + bolas de control ---------- */
+function ribbonGeo(poly, width, yoff) {
+  const hw = width / 2, pos = [], idx = [], m = poly.length;
+  if (m < 2) return null;
+  for (let i = 0; i < m; i++) {
+    const a = poly[Math.max(0, i - 1)], b = poly[Math.min(m - 1, i + 1)];
+    let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+    const nx = -tz, nz = tx, p = poly[i];
+    const lx = p[0] + nx * hw, lz = p[1] + nz * hw, rx = p[0] - nx * hw, rz = p[1] - nz * hw;
+    pos.push(lx, heightAt(lx, lz) + yoff, lz,  p[0], heightAt(p[0], p[1]) + yoff + 0.08, p[1],  rx, heightAt(rx, rz) + yoff, rz);
+    if (i < m - 1) { const A = i * 3, B = (i + 1) * 3; idx.push(A, B, B + 1, A, B + 1, A + 1, A + 1, B + 1, B + 2, A + 1, B + 2, A + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+const MAT = {
+  muro: new THREE.MeshBasicMaterial({ color: COLORS.muro, transparent: true, opacity: 0.92, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
+  foso: new THREE.MeshBasicMaterial({ color: COLORS.foso, transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
+};
+const sphereGeo = new THREE.SphereGeometry(1, 14, 10);
+const matPt = { muro: new THREE.MeshBasicMaterial({ color: PTCOL.muro }), foso: new THREE.MeshBasicMaterial({ color: PTCOL.foso }) };
+const matPtActive = new THREE.MeshBasicMaterial({ color: 0xffffff });
+function clearGroup(G) { while (G.children.length) { const c = G.children.pop(); if (c.geometry && c.geometry !== sphereGeo) c.geometry.dispose(); } }
+function rebuildSplines() {
+  if (!splinesGroup) return;
+  clearGroup(splinesGroup); clearGroup(pointsGroup);
+  splines.forEach((s, si) => {
+    s.poly = sampleSpline(s.pts, 1.6);
+    const ribbon = ribbonGeo(s.poly, s.capa === 'foso' ? 5.0 : 2.2, 0.75 + 0.1 * (si % 3));
+    ribbon.renderOrder = 10 + (si === active ? 5 : 0);
+    splinesGroup.add(new THREE.Mesh(ribbon, MAT[s.capa]));
+    const isAct = si === active;
+    s.pts.forEach((p, pi) => {
+      const sph = new THREE.Mesh(sphereGeo, isAct ? matPtActive : matPt[s.capa]);
+      const r = isAct ? 1.5 : 1.1;
+      sph.scale.set(r, r, r);
+      sph.position.set(p[0], heightAt(p[0], p[1]) + 1.6, p[1]);
+      sph.renderOrder = 30; pointsGroup.add(sph);
+    });
+  });
+  updateStatus();
+}
+
+/* ---------- puertas: marcadores (anillo magenta en el terreno) editables ---------- */
+const gateRingGeo = new THREE.RingGeometry(1.5, 2.2, 28);
+const matGate = new THREE.MeshBasicMaterial({ color: 0xff5fe0, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthTest: false });
+const matGateSel = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1.0, side: THREE.DoubleSide, depthTest: false });
+function rebuildGates() {
+  if (!gatesGroup) return;
+  while (gatesGroup.children.length) { const c = gatesGroup.children.pop(); if (c.geometry && c.geometry !== gateRingGeo && c.geometry !== sphereGeo) c.geometry.dispose(); }
+  gates.forEach((g, gi) => {
+    const sel = gi === activeGate, mat = sel ? matGateSel : matGate, y = heightAt(g.x, g.z);
+    const ring = new THREE.Mesh(gateRingGeo, mat);
+    ring.rotation.x = -Math.PI / 2; ring.position.set(g.x, y + 1.1, g.z); ring.scale.setScalar(sel ? 1.35 : 1.0); ring.renderOrder = 50;
+    gatesGroup.add(ring);
+    const dot = new THREE.Mesh(sphereGeo, mat);
+    dot.position.set(g.x, y + 1.6, g.z); dot.scale.setScalar(sel ? 1.3 : 0.9); dot.renderOrder = 51;
+    gatesGroup.add(dot);
+  });
+  updateStatus();
+}
+function hitGate(clientX, clientY) {
+  let best = null;
+  for (let gi = 0; gi < gates.length; gi++) {
+    const g = gates[gi];
+    const [sx, sy] = screenOf(g.x, heightAt(g.x, g.z) + 1.6, g.z);
+    const d = Math.hypot(sx - clientX, sy - clientY);
+    if (d < 18 && (!best || d < best.d)) best = { gi, d };
+  }
+  return best ? best.gi : -1;
+}
+/* punto más cercano de un muro (splines de muro dibujados + muros de referencia actuales) a (wx, wz), si está a ≤ maxD */
+function nearestWallPoint(wx, wz, maxD) {
+  let best = null;
+  const test = (Pm) => {
+    for (let i = 0; i < Pm.length - 1; i++) {
+      const ax = Pm[i][0], az = Pm[i][1], dx = Pm[i + 1][0] - ax, dz = Pm[i + 1][1] - az, L2 = dx * dx + dz * dz || 1e-9;
+      let t = ((wx - ax) * dx + (wz - az) * dz) / L2; t = Math.max(0, Math.min(1, t));
+      const qx = ax + dx * t, qz = az + dz * t, dd = Math.hypot(qx - wx, qz - wz);
+      if (!best || dd < best.d) best = { d: dd, x: qx, z: qz };
+    }
+  };
+  for (const s of splines) if (s.capa === 'muro') test(s.poly && s.poly.length ? s.poly : sampleSpline(s.pts, 1.6));
+  if (window.__refData) for (const m of window.__refData.muros) if (m.tipo === 'muro' || m.tipo === 'empalizada') test(m.puntos);
+  return (best && best.d <= maxD) ? [best.x, best.z] : null;
+}
+function selectGateInput() { if (activeGate >= 0 && gates[activeGate]) $('gancho').value = gates[activeGate].ancho || 3; }
+
+/* ---------- proyección a pantalla para hit-test ---------- */
+const _v = new THREE.Vector3();
+function screenOf(x, y, z) {
+  _v.set(x, y, z).project(camera);
+  const r = renderer.domElement.getBoundingClientRect();
+  return [(r.left + (_v.x * 0.5 + 0.5) * r.width), (r.top + (-_v.y * 0.5 + 0.5) * r.height)];
+}
+function hitPoint(clientX, clientY) {
+  let best = null;
+  for (let si = 0; si < splines.length; si++) for (let pi = 0; pi < splines[si].pts.length; pi++) {
+    const p = splines[si].pts[pi];
+    const [sx, sy] = screenOf(p[0], heightAt(p[0], p[1]) + 1.6, p[1]);
+    const d = Math.hypot(sx - clientX, sy - clientY);
+    if (d < 15 && (!best || d < best.d)) best = { si, pi, d };
+  }
+  return best;
+}
+function hitCurve(clientX, clientY) {
+  let best = null;
+  for (let si = 0; si < splines.length; si++) {
+    const poly = splines[si].poly.length ? splines[si].poly : sampleSpline(splines[si].pts, 1.6);
+    for (const p of poly) {
+      const [sx, sy] = screenOf(p[0], heightAt(p[0], p[1]) + 2.2, p[1]);
+      const d = Math.hypot(sx - clientX, sy - clientY);
+      if (d < 10 && (!best || d < best.d)) best = { si, d };
+    }
+  }
+  return best;
+}
+
+/* ---------- interacción ---------- */
+let drag = null;                                        // {type:'point'|'plan', ...}
+let downXY = null;
+function updateStatus() {
+  statusEl.innerHTML = statusHTML();
+}
+const mouse = {};
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (!ready) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.sx = e.clientX; mouse.sy = e.clientY;
+  if (e.button !== 0) return;
+  if (tool === 'mover') {
+    const p = pick(e.clientX, e.clientY);
+    if (p) drag = { type: 'plan', cx: plan.cx, cz: plan.cz, wx: p[0], wz: p[1] };
+    return;
+  }
+  if (tool === 'puerta') {
+    downXY = [e.clientX, e.clientY];
+    const gi = hitGate(e.clientX, e.clientY);
+    if (gi >= 0) {
+      if (e.ctrlKey || e.metaKey) {                // Ctrl+clic en una puerta: borrarla
+        pushUndo(); gates.splice(gi, 1); activeGate = -1; rebuildGates(); downXY = null; return;
+      }
+      activeGate = gi; selectGateInput();
+      if (active >= 0) { active = -1; rebuildSplines(); }
+      rebuildGates();
+      drag = { type: 'gate', gi, moved: false, undo: dumpSplines() };
+    }
+    return;
+  }
+  downXY = [e.clientX, e.clientY];
+  const hp = hitPoint(e.clientX, e.clientY);
+  if (hp) {
+    if (e.ctrlKey || e.metaKey) {                    // Ctrl+clic: borrar punto de control
+      pushUndo();
+      active = hp.si;
+      splines[hp.si].pts.splice(hp.pi, 1);
+      if (!splines[hp.si].pts.length) { splines.splice(hp.si, 1); active = -1; }
+      rebuildSplines(); downXY = null; return;
+    }
+    active = hp.si; rebuildSplines();
+    drag = { type: 'point', si: hp.si, pi: hp.pi, moved: false, undo: dumpSplines() };
+    return;
+  }
+});
+addEventListener('pointermove', e => {
+  if (!ready) return;
+  if (!drag) { const p = pick(e.clientX, e.clientY); if (p) { mouse.wx = p[0]; mouse.wz = p[1]; } updateStatusLight(); return; }
+  if (drag.type === 'plan') {
+    const p = pick(e.clientX, e.clientY); if (!p) return;
+    plan.cx = Math.round((drag.cx + (p[0] - drag.wx)) * 10) / 10; plan.cz = Math.round((drag.cz + (p[1] - drag.wz)) * 10) / 10;
+    syncPlanInputs(); savePlanLocal(); repaintPlan(); return;
+  }
+  if (drag.type === 'gate') {
+    const p = pick(e.clientX, e.clientY); if (!p) return;
+    const sn = nearestWallPoint(p[0], p[1], 12) || [p[0], p[1]];
+    gates[drag.gi].x = sn[0]; gates[drag.gi].z = sn[1]; drag.moved = true; gatesReady = true; rebuildGates();
+    return;
+  }
+  if (drag.type === 'point') {
+    const p = pick(e.clientX, e.clientY); if (!p) return;
+    splines[drag.si].pts[drag.pi] = [p[0], p[1]]; drag.moved = true; rebuildSplines();
+  }
+});
+function updateStatusLight() { statusEl.innerHTML = statusHTML(); }
+function statusHTML() {
+  const a = active >= 0 && splines[active] ? `activo: ${splines[active].pts.length} pts (${splines[active].capa})` : 'ningún spline activo';
+  const nPts = splines.reduce((a, s) => a + s.pts.length, 0);
+  const g = `puertas: <b>${gates.length}</b>${activeGate >= 0 && gates[activeGate] ? ` (sel. ancho ${(+gates[activeGate].ancho).toFixed(1)} m)` : ''}`;
+  const hint = tool === 'puerta' ? '· clic en un muro = nueva puerta; arrastra = mover; Ctrl+clic o Supr = borrar' : (active >= 0 ? '· Enter para terminar' : '');
+  return `<b>${splines.length}</b> splines (<b>${nPts}</b> pts) · ${a} · ${g} ${hint} &nbsp; x ${mouse.wx !== undefined ? mouse.wx.toFixed(1) : '—'} z ${mouse.wz !== undefined ? mouse.wz.toFixed(1) : '—'} &nbsp; plano x ${plan.cx.toFixed(1)} z ${plan.cz.toFixed(1)} ancho ${plan.ancho.toFixed(1)} giro ${plan.giro.toFixed(1)}°`;
+}
+addEventListener('pointerup', e => {
+  if (!ready) return;
+  if (drag) {
+    if ((drag.type === 'point' || drag.type === 'gate') && drag.moved) { undoStack.push(drag.undo); if (undoStack.length > 60) undoStack.shift(); }
+    drag = null; downXY = null; return;
+  }
+  if (!downXY || e.button !== 0 || tool === 'mover') { downXY = null; return; }
+  const moved = Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]);
+  downXY = null;
+  if (moved > 5) return;
+  if (tool === 'puerta') {                            // poner puerta nueva sobre el muro más cercano
+    const p = pick(e.clientX, e.clientY); if (!p) return;
+    const sn = nearestWallPoint(p[0], p[1], 12);
+    if (!sn) { statusEl.innerHTML = '⚠ para poner una puerta, haz clic sobre un muro (a ≤ 12 m)'; return; }
+    pushUndo();
+    gates.push({ x: sn[0], z: sn[1], ancho: +$('gancho').value || 3, nombre: '' });
+    gatesReady = true; activeGate = gates.length - 1;
+    if (active >= 0) { active = -1; rebuildSplines(); }
+    rebuildGates(); return;
+  }
+  const p = pick(e.clientX, e.clientY); if (!p) return;
+  const pt = [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
+  if (active >= 0 && splines[active]) {              // añadir punto al spline activo
+    pushUndo(); splines[active].pts.push(pt); rebuildSplines(); return;
+  }
+  const hc = hitCurve(e.clientX, e.clientY);         // sin spline activo: clic en curva existente = seleccionarla
+  if (hc && !e.shiftKey) { active = hc.si; rebuildSplines(); return; }
+  pushUndo();                                        // si no, empezar spline nuevo del tipo activo
+  splines.push({ capa: tool, pts: [pt], poly: [] }); active = splines.length - 1; rebuildSplines();
+});
+function finishSpline() { if (active >= 0) { const s = splines[active]; if (!s.pts.length) { splines.splice(active, 1); } active = -1; rebuildSplines(); } }
+window.addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); doUndo(); return; }
+  if (e.key === 'Enter') { e.preventDefault(); finishSpline(); return; }
+  if (e.key === 'Escape') { active = -1; activeGate = -1; rebuildSplines(); rebuildGates(); return; }
+  if (e.key === 'Backspace') {
+    e.preventDefault();
+    if (active >= 0 && splines[active]) { pushUndo(); splines[active].pts.pop(); if (!splines[active].pts.length) { splines.splice(active, 1); active = -1; } rebuildSplines(); }
+    return;
+  }
+  if (e.key === 'Delete') {
+    if (tool === 'puerta' && activeGate >= 0 && gates[activeGate]) { pushUndo(); gates.splice(activeGate, 1); activeGate = -1; gatesReady = true; rebuildGates(); return; }
+    if (active >= 0 && splines[active]) { pushUndo(); splines.splice(active, 1); active = -1; rebuildSplines(); }
+    return;
+  }
+  const k = e.key, st = e.shiftKey ? 5 : 1; let used = true;
+  if (k === 'ArrowLeft') plan.cx -= st; else if (k === 'ArrowRight') plan.cx += st;
+  else if (k === 'ArrowUp') plan.cz -= st; else if (k === 'ArrowDown') plan.cz += st;
+  else if (k === 'q' || k === 'Q') plan.giro -= 0.5; else if (k === 'e' || k === 'E') plan.giro += 0.5;
+  else if (k === '+' || k === '=') plan.ancho *= 1.02; else if (k === '-') plan.ancho /= 1.02;
+  else if (k === 'f' || k === 'F') plan.ancho *= 1.02; else if (k === 'v' || k === 'V') plan.ancho /= 1.02;
+  else used = false;
+  if (used) { e.preventDefault(); syncPlanInputs(); savePlanLocal(); repaintPlan(); }
+});
+
+/* ---------- controles de barra ---------- */
+document.querySelectorAll('#bar button[data-tool]').forEach(b => b.addEventListener('click', () => {
+  tool = b.dataset.tool;
+  document.querySelectorAll('#bar button[data-tool]').forEach(x => x.classList.toggle('on', x === b));
+  updateStatus();
+}));
+$('gancho').addEventListener('input', () => {
+  if (activeGate >= 0 && gates[activeGate]) { gates[activeGate].ancho = +$('gancho').value || 3; gatesReady = true; updateStatus(); }
+});
+$('fin').addEventListener('click', finishSpline);
+$('delpt').addEventListener('click', () => {
+  if (active >= 0 && splines[active]) { pushUndo(); splines[active].pts.pop(); if (!splines[active].pts.length) { splines.splice(active, 1); active = -1; } rebuildSplines(); }
+});
+$('delsp').addEventListener('click', () => { if (active >= 0 && splines[active]) { pushUndo(); splines.splice(active, 1); active = -1; rebuildSplines(); } });
+$('undo').addEventListener('click', doUndo);
+$('clear').addEventListener('click', () => { if (!splines.length) return; if (!confirm('¿Vaciar todos los splines dibujados?')) return; pushUndo(); splines.length = 0; active = -1; rebuildSplines(); });
+$('showPlan').addEventListener('change', e => { showPlan = e.target.checked; compDirty = true; });
+$('showRef').addEventListener('change', e => { showRef = e.target.checked; compDirty = true; });
+$('opacRef').addEventListener('input', e => { refOpac = +e.target.value; compDirty = true; });
+$('opac').addEventListener('input', e => { plan.opacidad = +e.target.value; savePlanLocal(); compDirty = true; });
+function syncPlanInputs() {
+  plan.cx = Math.round(plan.cx * 10) / 10; plan.cz = Math.round(plan.cz * 10) / 10; plan.ancho = Math.round(plan.ancho * 10) / 10; plan.giro = Math.round(plan.giro * 100) / 100;
+  $('pcx').value = plan.cx; $('pcz').value = plan.cz; $('pancho').value = plan.ancho; $('pgiro').value = plan.giro;
+}
+function readPlanInputs() {
+  plan.cx = +$('pcx').value || 0; plan.cz = +$('pcz').value || 0; plan.ancho = Math.max(50, +$('pancho').value || 500); plan.giro = +$('pgiro').value || 0;
+  savePlanLocal(); repaintPlan();
+}
+function savePlanLocal() { try { localStorage.setItem('intxur_editor_plano', JSON.stringify({ cx: plan.cx, cz: plan.cz, ancho: plan.ancho, giro: plan.giro, opacidad: plan.opacidad })); } catch (e) {} }
+['pcx', 'pcz', 'pancho', 'pgiro'].forEach(id => { $(id).addEventListener('change', readPlanInputs); $(id).addEventListener('input', readPlanInputs); });
+$('planReset').addEventListener('click', () => { Object.assign(plan, PLAN0); syncPlanInputs(); savePlanLocal(); repaintPlan(); });
+function setView(pos, target) { camera.position.set(...pos); controls.target.set(...target); controls.update(); }
+$('v3d').addEventListener('click', () => setView(HOME.pos, HOME.target));
+$('vfit').addEventListener('click', () => setView(HOME.pos, HOME.target));
+$('vtop').addEventListener('click', () => { const t = controls.target.clone(); setView([t.x, t.y + 1250, t.z + 40], [t.x, t.y, t.z]); });
+
+/* ---------- generar resultado ---------- */
+$('generar').addEventListener('click', async () => {
+  finishSpline();
+  const buenos = splines.filter(s => s.pts.length >= 2);
+  const hayPuertas = gatesReady;
+  if (!buenos.length && !(hayPuertas && gates.length)) { statusEl.textContent = '⚠ no hay splines con 2 o más puntos ni puertas'; return; }
+  const payload = {
+    version: 4, editor: 'splines-3D', fecha: new Date().toISOString(),
+    mapa: { half: HALF, size: SIZE, px_por_m: 1, x_min: -HALF, z_min: -HALF },
+    plano: { archivo: 'data/plano_bertan.png', ...plan },
+    vista: { pos: camera.position.toArray().map(v => Math.round(v * 10) / 10), target: controls.target.toArray().map(v => Math.round(v * 10) / 10) },
+    splines: buenos.map(s => ({
+      capa: s.capa,
+      controles: s.pts.map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]),
+      puntos: sampleSpline(s.pts, 1.5).map(p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]),
+    })),
+  };
+  if (hayPuertas) payload.puertas = gates.map(g => ({ x: Math.round(g.x * 10) / 10, z: Math.round(g.z * 10) / 10, ancho: +(g.ancho || 3) }));
+  statusEl.textContent = 'guardando…';
+  try {
+    const r = await fetch('guardar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json();
+    statusEl.innerHTML = `✔ guardado en <b>${j.archivo}</b>: ${buenos.length} splines (${buenos.reduce((a, s) => a + s.pts.length, 0)} pts de control)` +
+      `${hayPuertas ? ` + ${gates.length} puertas` : ''}. Ahora: <b>python tools/splines_a_murallas.py</b>`;
+  } catch (err) {
+    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'edicion_trazado.json'; document.body.appendChild(a); a.click(); a.remove();
+    statusEl.innerHTML = '⚠ sin servidor de guardado: se ha descargado <b>edicion_trazado.json</b> a Descargas. Cópialo en intxur/data/.';
+  }
+});
+
+/* ---------- arranque ---------- */
+repaintPlan();
+buildTerrain().then(() => { rebuildSplines(); repaintPlan(); });
+fetch('data/murallas.json?ts=' + Date.now()).then(r => r.json()).then(d => {
+  window.__refData = d; paintRef(); compDirty = true;
+  gates.length = 0;
+  for (const m of d.muros || []) if (m.tipo === 'puerta' && m.puntos && m.puntos.length) gates.push({ x: m.puntos[0][0], z: m.puntos[0][1], ancho: m.ancho || 3, nombre: m.nombre || '' });
+  if ((d.muros || []).some(m => m.tipo === 'puerta')) gatesReady = true;
+  rebuildGates(); updateStatus();
+}).catch(() => {});
+function tick() {
+  requestAnimationFrame(tick);
+  controls.update();
+  if (compDirty) recomposite();
+  renderer.render(scene, camera);
+}
+syncPlanInputs(); $('opac').value = plan.opacidad; $('opacRef').value = refOpac;
+updateStatus();
+tick();
+window.__editor = {
+  get plan() { return plan; }, get ready() { return ready; }, splines, gates, undoStack,
+  get active() { return active; }, set active(v) { active = v; rebuildSplines(); },
+  get activeGate() { return activeGate; }, set activeGate(v) { activeGate = v; rebuildGates(); },
+  get gatesReady() { return gatesReady; }, get tool() { return tool; },
+  pick, sampleSpline, finishSpline, rebuildSplines, rebuildGates, nearestWallPoint, hitGate, camera, controls, setView, doUndo,
+};</script>
+</body>
+</html>

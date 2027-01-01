@@ -1,0 +1,26 @@
+{
+  "name": "Murumendi - MDE LiDAR 2017 (geoEuskadi)",
+  "crs": "ETRS89 / UTM 30N (EPSG:25830)",
+  "center_utm": [
+    564929.2,
+    4771303.4
+  ],
+  "xmin": 564629.2,
+  "xmax": 565229.2,
+  "ymin": 4771003.4,
+  "ymax": 4771603.4,
+  "cell": 1.0,
+  "cols": 600,
+  "rows": 600,
+  "row_order": "north_to_south",
+  "col_order": "west_to_east",
+  "z_base": 560.0,
+  "z_scale": 0.01,
+  "dtype": "uint16_le",
+  "z_min": 588.88,
+  "z_max": 866.91,
+  "z_ground_raw_min": 588.18,
+  "z_ground_raw_max": 867.01,
+  "smoothing_sigma_cells": 1.0,
+  "source": "LiDAR 2017 ETRS89 geoEuskadi, hojas 088/5645-47710, 5650-47710, 5645-47715, 5650-47715; class 2"
+}

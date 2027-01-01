@@ -1,0 +1,429 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+  <name>Megalitos de Aranzadi</name>
+  <description>Megalitos y otros elementos arqueológicos procedentes del mapa de Aranzadi.</description>
+
+  <!-- ===================== ESTILOS ===================== -->
+
+  <Style id="tumulo">
+    <IconStyle>
+      <color>ff0000ff</color>
+      <scale>1.1</scale>
+      <Icon><href>http://maps.google.com/mapfiles/kml/paddle/red-circle.png</href></Icon>
+    </IconStyle>
+    <LabelStyle>
+      <scale>0</scale>
+    </LabelStyle>
+  </Style>
+
+  <Style id="dolmen">
+    <IconStyle>
+      <color>ffff0000</color>
+      <scale>1.1</scale>
+      <Icon><href>http://maps.google.com/mapfiles/kml/paddle/blu-circle.png</href></Icon>
+    </IconStyle>
+    <LabelStyle>
+      <scale>0</scale>
+    </LabelStyle>
+  </Style>
+
+  <Style id="cromlech">
+    <IconStyle>
+      <color>ff00aa00</color>
+      <scale>1.1</scale>
+      <Icon><href>http://maps.google.com/mapfiles/kml/paddle/grn-circle.png</href></Icon>
+    </IconStyle>
+    <LabelStyle>
+      <scale>0</scale>
+    </LabelStyle>
+  </Style>
+
+  <Style id="monolito">
+    <IconStyle>
+      <color>ff00a5ff</color>
+      <scale>1.1</scale>
+      <Icon><href>http://maps.google.com/mapfiles/kml/paddle/ylw-circle.png</href></Icon>
+    </IconStyle>
+    <LabelStyle>
+      <scale>0</scale>
+    </LabelStyle>
+  </Style>
+
+  <Style id="cista">
+    <IconStyle>
+      <color>ffff00ff</color>
+      <scale>1.1</scale>
+      <Icon><href>http://maps.google.com/mapfiles/kml/paddle/purple-circle.png</href></Icon>
+    </IconStyle>
+    <LabelStyle>
+      <scale>0</scale>
+    </LabelStyle>
+  </Style>
+
+  <Style id="castillo">
+    <IconStyle>
+      <color>ff555555</color>
+      <scale>1.1</scale>
+      <Icon><href>http://maps.google.com/mapfiles/kml/paddle/wht-circle.png</href></Icon>
+    </IconStyle>
+    <LabelStyle>
+      <scale>0</scale>
+    </LabelStyle>
+  </Style>
+
+
+  <!-- ================================================== -->
+  <!-- TÚMULOS -->
+  <!-- ================================================== -->
+
+  <Folder>
+    <name>🟤 Túmulos</name>
+
+    <Placemark><name>LINATZA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 81</description><Point><coordinates>-2.4653596123316,43.00382300794,0</coordinates></Point></Placemark>
+    <Placemark><name>AANTZETAKO GAÑA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 155</description><Point><coordinates>-2.2884550870858,43.113593800019,0</coordinates></Point></Placemark>
+    <Placemark><name>AITZGAIN</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 156</description><Point><coordinates>-2.4509079027972,43.007770841762,0</coordinates></Point></Placemark>
+    <Placemark><name>AIZKOIN</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 157</description><Point><coordinates>-2.3831208518215,43.181031141669,0</coordinates></Point></Placemark>
+    <Placemark><name>ALABITARTE</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 158</description><Point><coordinates>-2.5111803104715,42.968917034015,0</coordinates></Point></Placemark>
+    <Placemark><name>ANTOLARRE</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 159</description><Point><coordinates>-2.2815229365075,43.002096215842,0</coordinates></Point></Placemark>
+    <Placemark><name>ARRETA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 160</description><Point><coordinates>-2.1573064487373,43.233546871607,0</coordinates></Point></Placemark>
+    <Placemark><name>ARRIAUNDI I</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 161</description><Point><coordinates>-2.2189823460967,43.294216502418,0</coordinates></Point></Placemark>
+    <Placemark><name>ARROLAMENDI I</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 163</description><Point><coordinates>-2.37585680346,43.066566998651,0</coordinates></Point></Placemark>
+    <Placemark><name>ARROLAMENDI II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 164</description><Point><coordinates>-2.3623580793606,43.072579920794,0</coordinates></Point></Placemark>
+    <Placemark><name>ARROLAMENDI III</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 165</description><Point><coordinates>-2.3585571892895,43.073098974986,0</coordinates></Point></Placemark>
+    <Placemark><name>ASUNTZETA ESTE</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 167</description><Point><coordinates>-2.508049333287,43.007877628497,0</coordinates></Point></Placemark>
+    <Placemark><name>ASUNTZETA OESTE</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 168</description><Point><coordinates>-2.5082206794166,43.007932395183,0</coordinates></Point></Placemark>
+    <Placemark><name>ATXOLIN TXIKI</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 169</description><Point><coordinates>-2.3847491669851,43.181850339106,0</coordinates></Point></Placemark>
+    <Placemark><name>BASAGAIN</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 170</description><Point><coordinates>-2.1919956922648,43.108730026474,0</coordinates></Point></Placemark>
+    <Placemark><name>BEIBATARI</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 172</description><Point><coordinates>-1.9632302164196,43.136790803626,0</coordinates></Point></Placemark>
+    <Placemark><name>BELANBURU</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 173</description><Point><coordinates>-2.1621773526301,43.197113660956,0</coordinates></Point></Placemark>
+    <Placemark><name>BIDAARTE II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 176</description><Point><coordinates>-2.2639503310223,42.95302397574,0</coordinates></Point></Placemark>
+    <Placemark><name>DEGURIA I</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 177</description><Point><coordinates>-2.5082637046718,42.977918655165,0</coordinates></Point></Placemark>
+    <Placemark><name>DEGURIA II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 178</description><Point><coordinates>-2.5081884710295,42.978125449262,0</coordinates></Point></Placemark>
+    <Placemark><name>ELGEA II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 180</description><Point><coordinates>-2.5392949116974,42.961136150244,0</coordinates></Point></Placemark>
+    <Placemark><name>ELORRIETA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 181</description><Point><coordinates>-2.3208380978082,43.122894506068,0</coordinates></Point></Placemark>
+    <Placemark><name>GALLERDI</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 183</description><Point><coordinates>-2.4109759076304,42.967166523277,0</coordinates></Point></Placemark>
+    <Placemark><name>GIZABURUA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 184</description><Point><coordinates>-2.3953499429313,43.186211134213,0</coordinates></Point></Placemark>
+    <Placemark><name>GOINZARI ZELAIA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 185</description><Point><coordinates>-2.4888799452571,43.102904208626,0</coordinates></Point></Placemark>
+    <Placemark><name>GOROSTIARAN ESTE</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Calcolítico | ID: 186</description><Point><coordinates>-2.3546523695907,42.962828539698,0</coordinates></Point></Placemark>
+    <Placemark><name>IGARATZA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Sin determinar | ID: 187</description><Point><coordinates>-2.0448694227822,42.991586037699,0</coordinates></Point></Placemark>
+    <Placemark><name>IGARTZA ESTE</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 188</description><Point><coordinates>-2.1685509180466,42.935558226575,0</coordinates></Point></Placemark>
+    <Placemark><name>ILLAUN</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 189</description><Point><coordinates>-2.1865725993047,43.128448226104,0</coordinates></Point></Placemark>
+    <Placemark><name>IRUMUGARRIETA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 190</description><Point><coordinates>-2.3131029900125,42.995527313816,0</coordinates></Point></Placemark>
+    <Placemark><name>IRUTONTORRETA III</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 191</description><Point><coordinates>-2.4637307896479,43.096494681651,0</coordinates></Point></Placemark>
+    <Placemark><name>ISIKOAITZA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 192</description><Point><coordinates>-2.5595605664918,42.961369008562,0</coordinates></Point></Placemark>
+    <Placemark><name>ITXUPEAKA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 193</description><Point><coordinates>-2.0191922274795,43.175788567836,0</coordinates></Point></Placemark>
+    <Placemark><name>ITXURAIN</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 194</description><Point><coordinates>-2.1296554543032,43.168821114768,0</coordinates></Point></Placemark>
+    <Placemark><name>JENTILETXE</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 195</description><Point><coordinates>-2.3708971043661,43.053140462698,0</coordinates></Point></Placemark>
+    <Placemark><name>KEIXETA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 196</description><Point><coordinates>-2.3656124655061,43.171390335605,0</coordinates></Point></Placemark>
+    <Placemark><name>KEIXETAKO EGIYA NORTE</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 197</description><Point><coordinates>-2.3646312222722,43.168728478801,0</coordinates></Point></Placemark>
+    <Placemark><name>KUTZEBAKAAR</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 198</description><Point><coordinates>-2.3733186519318,43.175755100518,0</coordinates></Point></Placemark>
+    <Placemark><name>LASARTEGAIN</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 199</description><Point><coordinates>-2.4968662192592,43.103110695367,0</coordinates></Point></Placemark>
+    <Placemark><name>LOA I</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 200</description><Point><coordinates>-2.0017892187114,43.161023358376,0</coordinates></Point></Placemark>
+    <Placemark><name>MALLA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 201</description><Point><coordinates>-2.3855397308809,42.983638193199,0</coordinates></Point></Placemark>
+    <Placemark><name>MARIKUTX I</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 202</description><Point><coordinates>-2.3295716387988,43.20901377404,0</coordinates></Point></Placemark>
+    <Placemark><name>MARIKUTX II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 203</description><Point><coordinates>-2.3223770802256,43.210601239351,0</coordinates></Point></Placemark>
+    <Placemark><name>MAURKETA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 204</description><Point><coordinates>-2.3619525561415,43.163688898215,0</coordinates></Point></Placemark>
+    <Placemark><name>MOA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 205</description><Point><coordinates>-1.983342285436,43.145192644905,0</coordinates></Point></Placemark>
+    <Placemark><name>MUNAIN</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 206</description><Point><coordinates>-2.1630887949151,43.200668189781,0</coordinates></Point></Placemark>
+    <Placemark><name>MURUGIL I</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 207</description><Point><coordinates>-2.1717425157893,43.226997857936,0</coordinates></Point></Placemark>
+    <Placemark><name>MURUGIL II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 208</description><Point><coordinates>-2.1715745260714,43.226672473296,0</coordinates></Point></Placemark>
+    <Placemark><name>NAASIKO GOENA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 209</description><Point><coordinates>-2.3774931014075,43.179046623551,0</coordinates></Point></Placemark>
+    <Placemark><name>OLETA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 210</description><Point><coordinates>-2.3284672027126,43.130089385324,0</coordinates></Point></Placemark>
+    <Placemark><name>PAGOAUNDI</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 214</description><Point><coordinates>-2.0406421699864,43.079529000941,0</coordinates></Point></Placemark>
+    <Placemark><name>PAGOBAKARRA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 215</description><Point><coordinates>-2.3040875267466,43.126792008057,0</coordinates></Point></Placemark>
+    <Placemark><name>PAGOBEDEINKATU</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 216</description><Point><coordinates>-2.380888502378,43.180325715923,0</coordinates></Point></Placemark>
+    <Placemark><name>PUNTIAGA</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 222</description><Point><coordinates>-2.5082328055548,43.007950457394,0</coordinates></Point></Placemark>
+    <Placemark><name>SABERRIKO HAITZAK</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 223</description><Point><coordinates>-2.1871237151933,43.240822292238,0</coordinates></Point></Placemark>
+    <Placemark><name>SAN ADRIAN</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 224</description><Point><coordinates>-2.317993227741,42.936005843543,0</coordinates></Point></Placemark>
+    <Placemark><name>TONTORTXIKI I</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 225</description><Point><coordinates>-2.0853626173563,43.294288585416,0</coordinates></Point></Placemark>
+    <Placemark><name>TONTORTXIKI II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 226</description><Point><coordinates>-2.0881272988222,43.294067537322,0</coordinates></Point></Placemark>
+    <Placemark><name>TONTORTXIKI III</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 227</description><Point><coordinates>-2.0867564107462,43.294236690784,0</coordinates></Point></Placemark>
+    <Placemark><name>TONTORTXIKI IV</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 228</description><Point><coordinates>-2.0866324759791,43.294280723936,0</coordinates></Point></Placemark>
+    <Placemark><name>TRANPALUARRI</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 229</description><Point><coordinates>-2.4997318064001,43.108877390225,0</coordinates></Point></Placemark>
+    <Placemark><name>TREKUTZ</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 230</description><Point><coordinates>-2.3545387456301,43.107204985424,0</coordinates></Point></Placemark>
+    <Placemark><name>TRIKUAIZTI II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 231</description><Point><coordinates>-2.2401177081205,43.088411530829,0</coordinates></Point></Placemark>
+    <Placemark><name>TXORITEGI</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Bajomedieval | ID: 232</description><Point><coordinates>-2.2743579361076,43.006256363195,0</coordinates></Point></Placemark>
+    <Placemark><name>URRUZTUME I</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 233</description><Point><coordinates>-2.1822482434784,43.236069102944,0</coordinates></Point></Placemark>
+    <Placemark><name>URRUZTUME II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 234</description><Point><coordinates>-2.182570514764,43.234072371519,0</coordinates></Point></Placemark>
+    <Placemark><name>URRUZTUME III</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 235</description><Point><coordinates>-2.1840992875468,43.233948215703,0</coordinates></Point></Placemark>
+    <Placemark><name>URRUZTUME IV</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 236</description><Point><coordinates>-2.1852896925491,43.234262858568,0</coordinates></Point></Placemark>
+    <Placemark><name>URTAO</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 237</description><Point><coordinates>-2.4627575621065,43.006746471253,0</coordinates></Point></Placemark>
+    <Placemark><name>URTAPOTOLUETA II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 238</description><Point><coordinates>-2.4612016123207,43.007882798521,0</coordinates></Point></Placemark>
+    <Placemark><name>IRUTONTORRETA OESTE</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 269</description><Point><coordinates>-2.4708424689983,43.102552071928,0</coordinates></Point></Placemark>
+    <Placemark><name>MUÑAZORROTXIKI</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 277</description><Point><coordinates>-2.3366728715767,42.997476356672,0</coordinates></Point></Placemark>
+    <Placemark><name>KANPAIZULO</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 300</description><Point><coordinates>-2.4491942117172,43.232046983613,0</coordinates></Point></Placemark>
+    <Placemark><name>SUPITAITZ II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 306</description><Point><coordinates>-2.1018378662559,42.988148103445,0</coordinates></Point></Placemark>
+    <Placemark><name>SANTA BARBARA II</name><styleUrl>#tumulo</styleUrl><description>Tipo: Túmulo | Cronología: Neolítico/Bronce indeterminado | ID: 330</description><Point><coordinates>-1.8428990006809,43.352395569927,0</coordinates></Point></Placemark>
+  </Folder>
+
+
+  <!-- ================================================== -->
+  <!-- DÓLMENES -->
+  <!-- ================================================== -->
+
+  <Folder>
+    <name>🔵 Dólmenes</name>
+
+    <Placemark><name>ABALLARRI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 1</description><Point><coordinates>-1.9609738488939,43.218425074683,0</coordinates></Point></Placemark>
+    <Placemark><name>AGERREBURU</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 2</description><Point><coordinates>-2.3625412475277,43.153210588385,0</coordinates></Point></Placemark>
+    <Placemark><name>AITXU</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 3</description><Point><coordinates>-2.2154330611351,42.959392497765,0</coordinates></Point></Placemark>
+    <Placemark><name>AITZAZATE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 4</description><Point><coordinates>-2.0811130866363,43.294875838472,0</coordinates></Point></Placemark>
+    <Placemark><name>AITZETAKO TXABALA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 5</description><Point><coordinates>-1.9172494619895,43.291632065534,0</coordinates></Point></Placemark>
+    <Placemark><name>AITZGAIN II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 6</description><Point><coordinates>-2.4537024537551,43.006730623728,0</coordinates></Point></Placemark>
+    <Placemark><name>AITZPURUKO ZABALA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 7</description><Point><coordinates>-2.3737777563803,43.174172773244,0</coordinates></Point></Placemark>
+    <Placemark><name>AIZALEKU</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 8</description><Point><coordinates>-2.3255147404011,43.041787861038,0</coordinates></Point></Placemark>
+    <Placemark><name>AIZKORRITXO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 9</description><Point><coordinates>-2.3480871693208,42.970310596151,0</coordinates></Point></Placemark>
+    <Placemark><name>AKOLAKO LEPUA I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 10</description><Point><coordinates>-1.9222199370698,43.249582674728,0</coordinates></Point></Placemark>
+    <Placemark><name>AKOLAKO LEPUA II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 11</description><Point><coordinates>-1.9221618708252,43.250779738755,0</coordinates></Point></Placemark>
+    <Placemark><name>ALTXISTA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 12</description><Point><coordinates>-1.9555731051676,43.187868058709,0</coordinates></Point></Placemark>
+    <Placemark><name>AMUTXANDA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 13</description><Point><coordinates>-2.3435463530626,43.017903388101,0</coordinates></Point></Placemark>
+    <Placemark><name>ANDATZA I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 14</description><Point><coordinates>-2.0696250418067,43.247058646939,0</coordinates></Point></Placemark>
+    <Placemark><name>ANDATZA II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 15</description><Point><coordinates>-2.0739250685348,43.245364652118,0</coordinates></Point></Placemark>
+    <Placemark><name>AÑI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 16</description><Point><coordinates>-2.0269862883381,43.068382711865,0</coordinates></Point></Placemark>
+    <Placemark><name>ARANZADI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 17</description><Point><coordinates>-2.1120413835298,43.000213404718,0</coordinates></Point></Placemark>
+    <Placemark><name>ARGARBI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 18</description><Point><coordinates>-2.1158313069303,42.994299434232,0</coordinates></Point></Placemark>
+    <Placemark><name>ARGONITZ</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 19</description><Point><coordinates>-2.1325577589014,42.940649169516,0</coordinates></Point></Placemark>
+    <Placemark><name>ARKUTXA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 20</description><Point><coordinates>-2.0431918096803,43.250910683664,0</coordinates></Point></Placemark>
+    <Placemark><name>ARRATOLAGAÑA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 21</description><Point><coordinates>-2.351617429908,43.006621069399,0</coordinates></Point></Placemark>
+    <Placemark><name>ARRAZTARANGAÑA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 22</description><Point><coordinates>-2.1090564965525,42.99367057489,0</coordinates></Point></Placemark>
+    <Placemark><name>ARRITXIETA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 24</description><Point><coordinates>-1.9210543203409,43.250715269302,0</coordinates></Point></Placemark>
+    <Placemark><name>ARROBIGAÑA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 25</description><Point><coordinates>-2.2654714991939,42.899309008591,0</coordinates></Point></Placemark>
+    <Placemark><name>ARROBIZAR</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 26</description><Point><coordinates>-2.0579156533354,43.30025193001,0</coordinates></Point></Placemark>
+    <Placemark><name>ARTASO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 27</description><Point><coordinates>-2.4095373410667,42.963728164385,0</coordinates></Point></Placemark>
+    <Placemark><name>ARTZANBURU</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 28</description><Point><coordinates>-2.3679460049062,42.976959675671,0</coordinates></Point></Placemark>
+    <Placemark><name>ATXIÑAR</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 29</description><Point><coordinates>-1.8429542189589,43.359230483327,0</coordinates></Point></Placemark>
+    <Placemark><name>ATXOLIN</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 30</description><Point><coordinates>-2.3855304125933,43.182475866791,0</coordinates></Point></Placemark>
+    <Placemark><name>ATXUKO ALDAI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 31</description><Point><coordinates>-2.2621440703039,42.912309105983,0</coordinates></Point></Placemark>
+    <Placemark><name>AUSOKOI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Edad del Bronce | ID: 32</description><Point><coordinates>-2.1103905074335,43.010043054929,0</coordinates></Point></Placemark>
+    <Placemark><name>AUSOKOI II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 33</description><Point><coordinates>-2.1207470268536,43.013472947466,0</coordinates></Point></Placemark>
+    <Placemark><name>AXURDARIO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 34</description><Point><coordinates>-2.0281196556016,43.093813101182,0</coordinates></Point></Placemark>
+    <Placemark><name>BALENKALEKU SUR</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 36</description><Point><coordinates>-2.2110225382537,42.945701440181,0</coordinates></Point></Placemark>
+    <Placemark><name>BASABURU</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 37</description><Point><coordinates>-1.992012166828,43.15416606252,0</coordinates></Point></Placemark>
+    <Placemark><name>BELABIETA TXIKI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 38</description><Point><coordinates>-1.9930193165561,43.156498157915,0</coordinates></Point></Placemark>
+    <Placemark><name>BELDARRAIN</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 39</description><Point><coordinates>-2.0979339024914,43.249428496579,0</coordinates></Point></Placemark>
+    <Placemark><name>BELKOAIN</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 40</description><Point><coordinates>-2.0492447778219,43.221317883252,0</coordinates></Point></Placemark>
+    <Placemark><name>BERNOA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 41</description><Point><coordinates>-2.1513164071301,42.942014483356,0</coordinates></Point></Placemark>
+    <Placemark><name>BERROZPIN I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 42</description><Point><coordinates>-1.918304018906,43.292641546845,0</coordinates></Point></Placemark>
+    <Placemark><name>BIDAARTE I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 43</description><Point><coordinates>-2.2596714951951,42.948962090795,0</coordinates></Point></Placemark>
+    <Placemark><name>ELGEA I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 44</description><Point><coordinates>-2.5425987448811,42.950442289009,0</coordinates></Point></Placemark>
+    <Placemark><name>ERREMEDIO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Sin determinar | ID: 45</description><Point><coordinates>-2.1308911622302,42.981564600162,0</coordinates></Point></Placemark>
+    <Placemark><name>ETXEGARATE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 46</description><Point><coordinates>-2.2293940275011,42.949869890167,0</coordinates></Point></Placemark>
+    <Placemark><name>GAINZABAL</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 47</description><Point><coordinates>-1.8433323955367,43.286009956612,0</coordinates></Point></Placemark>
+    <Placemark><name>GARAGARZA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 48</description><Point><coordinates>-2.2499396537666,42.929663777913,0</coordinates></Point></Placemark>
+    <Placemark><name>GOROSTIARAN OESTE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 50</description><Point><coordinates>-2.3573548209767,42.963528132387,0</coordinates></Point></Placemark>
+    <Placemark><name>IGARATZA NORTE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 51</description><Point><coordinates>-2.0433256714134,42.991465083944,0</coordinates></Point></Placemark>
+    <Placemark><name>IGARATZA SUR</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 52</description><Point><coordinates>-2.0429599781593,42.990525505073,0</coordinates></Point></Placemark>
+    <Placemark><name>IGARTZA OESTE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 53</description><Point><coordinates>-2.1728926611289,42.93531952715,0</coordinates></Point></Placemark>
+    <Placemark><name>IGOINGO LEPUA I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 54</description><Point><coordinates>-1.9106592937929,43.254749849639,0</coordinates></Point></Placemark>
+    <Placemark><name>IGOINGO LEPUA II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 55</description><Point><coordinates>-1.9130010695386,43.253997733608,0</coordinates></Point></Placemark>
+    <Placemark><name>INTXUSBURU</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 56</description><Point><coordinates>-2.1592984991881,42.94001121579,0</coordinates></Point></Placemark>
+    <Placemark><name>IRUARRIETA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 57</description><Point><coordinates>-2.3141683506466,43.131211220382,0</coordinates></Point></Placemark>
+    <Placemark><name>IRUARRIETA I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 58</description><Point><coordinates>-2.3100661538337,43.131924955053,0</coordinates></Point></Placemark>
+    <Placemark><name>IRUARRIETA II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 59</description><Point><coordinates>-2.3053808788183,43.128744913375,0</coordinates></Point></Placemark>
+    <Placemark><name>IRUIYA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 60</description><Point><coordinates>-2.3928543140463,43.184721136025,0</coordinates></Point></Placemark>
+    <Placemark><name>IRUKURUTZETA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 61</description><Point><coordinates>-2.3684005425894,43.176619528619,0</coordinates></Point></Placemark>
+    <Placemark><name>ISKULIN</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 62</description><Point><coordinates>-1.8453581736913,43.350250358998,0</coordinates></Point></Placemark>
+    <Placemark><name>ITURRIETA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 63</description><Point><coordinates>-2.0461479814495,43.305368022892,0</coordinates></Point></Placemark>
+    <Placemark><name>JAIZKIBEL III</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 64</description><Point><coordinates>-1.8381031359527,43.357353401483,0</coordinates></Point></Placemark>
+    <Placemark><name>JAIZKIBEL IV</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 65</description><Point><coordinates>-1.8336986213524,43.359235510288,0</coordinates></Point></Placemark>
+    <Placemark><name>JENTILLARRI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 66</description><Point><coordinates>-2.1076507149056,42.992479964943,0</coordinates></Point></Placemark>
+    <Placemark><name>KALPARMUÑOBARRENA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 67</description><Point><coordinates>-2.351293616112,42.958081870504,0</coordinates></Point></Placemark>
+    <Placemark><name>KARRAMIOLOTZ</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 68</description><Point><coordinates>-2.0583603877036,43.248245126954,0</coordinates></Point></Placemark>
+    <Placemark><name>KEIXETAKO EGIYA SUR</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 69</description><Point><coordinates>-2.3638270705161,43.167976612792,0</coordinates></Point></Placemark>
+    <Placemark><name>LABEO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 70</description><Point><coordinates>-2.1088812247397,42.978630803602,0</coordinates></Point></Placemark>
+    <Placemark><name>LANDARBASO I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 71</description><Point><coordinates>-1.9098036150001,43.257136916582,0</coordinates></Point></Placemark>
+    <Placemark><name>LANDARBASO II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 72</description><Point><coordinates>-1.9103189265353,43.256565533683,0</coordinates></Point></Placemark>
+    <Placemark><name>LANDARBASO III</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 73</description><Point><coordinates>-1.9045323265067,43.261165627071,0</coordinates></Point></Placemark>
+    <Placemark><name>LANDARBASO IV</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 74</description><Point><coordinates>-1.9067967200149,43.261313355788,0</coordinates></Point></Placemark>
+    <Placemark><name>LANDARBASO V</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 75</description><Point><coordinates>-1.9082492315323,43.262767961075,0</coordinates></Point></Placemark>
+    <Placemark><name>LANDARBASO VI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 76</description><Point><coordinates>-1.9082323371968,43.263713279961,0</coordinates></Point></Placemark>
+    <Placemark><name>LARRARTE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 78</description><Point><coordinates>-2.2153952441075,43.086686840117,0</coordinates></Point></Placemark>
+    <Placemark><name>LARRELUZE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 79</description><Point><coordinates>-2.188550174135,42.945058063425,0</coordinates></Point></Placemark>
+    <Placemark><name>LARRONDO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 80</description><Point><coordinates>-2.0516498883974,43.04202526552,0</coordinates></Point></Placemark>
+    <Placemark><name>LOA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 82</description><Point><coordinates>-2.0015574441756,43.160904274173,0</coordinates></Point></Placemark>
+    <Placemark><name>LOATZU I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 83</description><Point><coordinates>-2.0901616920408,43.249375944932,0</coordinates></Point></Placemark>
+    <Placemark><name>LOATZU II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 84</description><Point><coordinates>-2.0870567741278,43.248594817654,0</coordinates></Point></Placemark>
+    <Placemark><name>MANDUBI ZELAIA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 85</description><Point><coordinates>-2.2493282159547,43.085734834165,0</coordinates></Point></Placemark>
+    <Placemark><name>MARAMENDI NORTE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 86</description><Point><coordinates>-2.1975008415641,43.104095245257,0</coordinates></Point></Placemark>
+    <Placemark><name>MARAMENDI SUR</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 87</description><Point><coordinates>-2.1977367873512,43.103907797593,0</coordinates></Point></Placemark>
+    <Placemark><name>MATXITXANE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 88</description><Point><coordinates>-2.1297617701201,42.989462442489,0</coordinates></Point></Placemark>
+    <Placemark><name>MUÑAAN</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 90</description><Point><coordinates>-2.1906694585789,42.947963707441,0</coordinates></Point></Placemark>
+    <Placemark><name>NAPALATZA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 91</description><Point><coordinates>-2.229552844835,42.968583547807,0</coordinates></Point></Placemark>
+    <Placemark><name>OAMENDI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 92</description><Point><coordinates>-2.3127653829263,43.001603693541,0</coordinates></Point></Placemark>
+    <Placemark><name>OINDOLAR I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 93</description><Point><coordinates>-2.0169041744114,43.189564153211,0</coordinates></Point></Placemark>
+    <Placemark><name>OINDOLAR II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 94</description><Point><coordinates>-2.017280999534,43.189855541404,0</coordinates></Point></Placemark>
+    <Placemark><name>OINDOLAR III</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 95</description><Point><coordinates>-2.0167841618982,43.189374023008,0</coordinates></Point></Placemark>
+    <Placemark><name>OINDOLAR IV</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 96</description><Point><coordinates>-2.0148921225101,43.19070845169,0</coordinates></Point></Placemark>
+    <Placemark><name>OLAIKO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 97</description><Point><coordinates>-2.0476853208713,43.251884662474,0</coordinates></Point></Placemark>
+    <Placemark><name>OLARTETA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 98</description><Point><coordinates>-2.1655479459712,43.227042885789,0</coordinates></Point></Placemark>
+    <Placemark><name>OTAGAIN</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 99</description><Point><coordinates>-2.1513065237687,43.199095610607,0</coordinates></Point></Placemark>
+    <Placemark><name>OTSAARTE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 100</description><Point><coordinates>-2.2556655842697,42.94264153266,0</coordinates></Point></Placemark>
+    <Placemark><name>BERROZPIN II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 174</description><Point><coordinates>-1.9180242118622,43.292431796012,0</coordinates></Point></Placemark>
+    <Placemark><name>BERROZPIN III</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 175</description><Point><coordinates>-1.9168944572894,43.29218698513,0</coordinates></Point></Placemark>
+    <Placemark><name>OTSABIO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 239</description><Point><coordinates>-2.0555787335106,43.094007016121,0</coordinates></Point></Placemark>
+    <Placemark><name>OTSOLEPO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 240</description><Point><coordinates>-1.964106418905,43.192655102362,0</coordinates></Point></Placemark>
+    <Placemark><name>PAGARRETA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 241</description><Point><coordinates>-2.3521339677786,42.946929281985,0</coordinates></Point></Placemark>
+    <Placemark><name>PAGOBAKOITZA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 242</description><Point><coordinates>-2.3514582170402,42.959919846325,0</coordinates></Point></Placemark>
+    <Placemark><name>POZONTARRIKO LEPOA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 243</description><Point><coordinates>-1.9589527480242,43.227942616225,0</coordinates></Point></Placemark>
+    <Placemark><name>PRAALATA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 244</description><Point><coordinates>-2.2155296496764,42.959510225986,0</coordinates></Point></Placemark>
+    <Placemark><name>SAGASTIETAKO LEPUA I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 245</description><Point><coordinates>-1.9312642309364,43.24732634141,0</coordinates></Point></Placemark>
+    <Placemark><name>SAGASTIETAKO LEPUA II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 246</description><Point><coordinates>-1.9305115338465,43.247400347588,0</coordinates></Point></Placemark>
+    <Placemark><name>TARTALOETXETA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 248</description><Point><coordinates>-2.2858822462204,42.960439031151,0</coordinates></Point></Placemark>
+    <Placemark><name>TRIKAMUÑOOTA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 249</description><Point><coordinates>-2.2733974037779,42.956560305825,0</coordinates></Point></Placemark>
+    <Placemark><name>TRIKUAIZTI I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 250</description><Point><coordinates>-2.2402434539862,43.088178238473,0</coordinates></Point></Placemark>
+    <Placemark><name>TRIKUMUTTEGI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 251</description><Point><coordinates>-2.2137827113441,43.11669801641,0</coordinates></Point></Placemark>
+    <Placemark><name>TXOTXETA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Sin determinar | ID: 252</description><Point><coordinates>-2.1303961878669,42.979264553645,0</coordinates></Point></Placemark>
+    <Placemark><name>UELOGOENA NORTE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 253</description><Point><coordinates>-2.0941256239542,42.992941030293,0</coordinates></Point></Placemark>
+    <Placemark><name>UELOGOENA SUR</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 254</description><Point><coordinates>-2.0940168194969,42.992832108808,0</coordinates></Point></Placemark>
+    <Placemark><name>UIDUI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 255</description><Point><coordinates>-2.1008497836632,42.989455079394,0</coordinates></Point></Placemark>
+    <Placemark><name>UIDUI II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 256</description><Point><coordinates>-2.1030204402395,42.98949012181,0</coordinates></Point></Placemark>
+    <Placemark><name>UNANABI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 257</description><Point><coordinates>-2.221191838603,42.958711418045,0</coordinates></Point></Placemark>
+    <Placemark><name>URIETAGAÑA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 258</description><Point><coordinates>-2.3426102169945,43.000968551873,0</coordinates></Point></Placemark>
+    <Placemark><name>URKITZAKO LEPOA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 259</description><Point><coordinates>-2.3739157430871,42.948221157138,0</coordinates></Point></Placemark>
+    <Placemark><name>URREZULKO ARMUREA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 260</description><Point><coordinates>-2.2124136391791,42.984639996794,0</coordinates></Point></Placemark>
+    <Placemark><name>URRITZA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 261</description><Point><coordinates>-2.0536507856397,43.044437142658,0</coordinates></Point></Placemark>
+    <Placemark><name>URTAPOTOLUETA I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 262</description><Point><coordinates>-2.4607293956057,43.007160170524,0</coordinates></Point></Placemark>
+    <Placemark><name>VENTA DE ZARATE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Calcolítico | ID: 263</description><Point><coordinates>-2.0792346486586,43.228145614313,0</coordinates></Point></Placemark>
+    <Placemark><name>ZAINGO BIZKARRA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 264</description><Point><coordinates>-2.1511956691481,43.189333671914,0</coordinates></Point></Placemark>
+    <Placemark><name>ZAINGO ORDEKA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 265</description><Point><coordinates>-2.1511756455234,43.187226416772,0</coordinates></Point></Placemark>
+    <Placemark><name>ZEARRAGOENA</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 266</description><Point><coordinates>-2.0928414496155,42.990175321932,0</coordinates></Point></Placemark>
+    <Placemark><name>ZORROZTARRI</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 267</description><Point><coordinates>-2.2556729167046,42.972547524246,0</coordinates></Point></Placemark>
+    <Placemark><name>OLASORO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 274</description><Point><coordinates>-2.0838360803806,42.994416994586,0</coordinates></Point></Placemark>
+    <Placemark><name>ZIOSO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 278</description><Point><coordinates>-1.833883231337,43.363127298088,0</coordinates></Point></Placemark>
+    <Placemark><name>BERROZPIN V</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 331</description><Point><coordinates>-1.9178143658518,43.292447819729,0</coordinates></Point></Placemark>
+    <Placemark><name>BERROZPIN IV</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 294</description><Point><coordinates>-1.9177405748929,43.292438116975,0</coordinates></Point></Placemark>
+    <Placemark><name>PALANKALEKU</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 297</description><Point><coordinates>-2.1027888329669,43.219112003002,0</coordinates></Point></Placemark>
+    <Placemark><name>ILLAUN II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 298</description><Point><coordinates>-2.1892642779409,43.130367348507,0</coordinates></Point></Placemark>
+    <Placemark><name>FRANTSESBASO</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 299</description><Point><coordinates>-2.3638553549002,43.155766263527,0</coordinates></Point></Placemark>
+    <Placemark><name>OLABURU</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 301</description><Point><coordinates>-2.4559480993783,43.227306811142,0</coordinates></Point></Placemark>
+    <Placemark><name>AIZALEKU II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 303</description><Point><coordinates>-2.3276420401995,43.042601822114,0</coordinates></Point></Placemark>
+    <Placemark><name>MARIBIDAURRE</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 304</description><Point><coordinates>-2.328752799329,43.042068043701,0</coordinates></Point></Placemark>
+    <Placemark><name>PAGOMAKOR</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 310</description><Point><coordinates>-2.34587283924,42.944354226451,0</coordinates></Point></Placemark>
+    <Placemark><name>ORMATZA I</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 326</description><Point><coordinates>-2.0503123277573,43.028452721644,0</coordinates></Point></Placemark>
+    <Placemark><name>ORMATZA II</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 327</description><Point><coordinates>-2.049586296125,43.028572763773,0</coordinates></Point></Placemark>
+    <Placemark><name>PUTZUZAR</name><styleUrl>#dolmen</styleUrl><description>Tipo: Dolmen | Cronología: Neolítico/Bronce indeterminado | ID: 329</description><Point><coordinates>-1.9271530423863,43.247152785994,0</coordinates></Point></Placemark>
+  </Folder>
+
+
+  <!-- ================================================== -->
+  <!-- CROMLECHS -->
+  <!-- ================================================== -->
+
+  <Folder>
+    <name>🟢 Cromlechs</name>
+
+    <Placemark><name>ABADE KURUTZ</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 118</description><Point><coordinates>-1.922335992798,43.149289724041,0</coordinates></Point></Placemark>
+    <Placemark><name>AITZAZATE I</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 119</description><Point><coordinates>-2.0803566891313,43.29598632372,0</coordinates></Point></Placemark>
+    <Placemark><name>ALTXISTA (ANTXISTA)</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 120</description><Point><coordinates>-1.9547225540005,43.18650958563,0</coordinates></Point></Placemark>
+    <Placemark><name>AMUNOLA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 121</description><Point><coordinates>-1.952504017268,43.213332237035,0</coordinates></Point></Placemark>
+    <Placemark><name>ARLEORKO ZABALA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 122</description><Point><coordinates>-1.96398725885,43.219334861792,0</coordinates></Point></Placemark>
+    <Placemark><name>ARREGINEA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 123</description><Point><coordinates>-1.9335022921299,43.269426472697,0</coordinates></Point></Placemark>
+    <Placemark><name>ARRITXULANGAÑA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 124</description><Point><coordinates>-1.7946805129987,43.246761021145,0</coordinates></Point></Placemark>
+    <Placemark><name>ARRITXURIETA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 125</description><Point><coordinates>-1.8315792127534,43.274121566963,0</coordinates></Point></Placemark>
+    <Placemark><name>ARRITXURIETAKO GAÑA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 126</description><Point><coordinates>-1.8295656653052,43.26922952072,0</coordinates></Point></Placemark>
+    <Placemark><name>BASATE</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 127</description><Point><coordinates>-1.8273675916628,43.254709666146,0</coordinates></Point></Placemark>
+    <Placemark><name>DESKARGA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 129</description><Point><coordinates>-1.9415351627665,43.149919198062,0</coordinates></Point></Placemark>
+    <Placemark><name>EGIAR</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 130</description><Point><coordinates>-1.8322231660437,43.29972800029,0</coordinates></Point></Placemark>
+    <Placemark><name>ELORRITAKO GAÑA (ELORRIETAKO GAINA)</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 131</description><Point><coordinates>-1.8526651581468,43.270814251868,0</coordinates></Point></Placemark>
+    <Placemark><name>ELURZULO (LEIAKO ELURTZULO)</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 132</description><Point><coordinates>-1.9587016232798,43.211587888933,0</coordinates></Point></Placemark>
+    <Placemark><name>ERMAÑALDE</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 133</description><Point><coordinates>-1.9289539604846,43.268096319207,0</coordinates></Point></Placemark>
+    <Placemark><name>ETENETA I</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Bronce | ID: 134</description><Point><coordinates>-1.9640396990729,43.200236442988,0</coordinates></Point></Placemark>
+    <Placemark><name>ETENETA II (ETENETAKO BIZKARRA)</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 135</description><Point><coordinates>-1.9651502335369,43.198616647315,0</coordinates></Point></Placemark>
+    <Placemark><name>ETZELA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 136</description><Point><coordinates>-1.9245171214607,43.172884635662,0</coordinates></Point></Placemark>
+    <Placemark><name>ETZELA OESTE</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 137</description><Point><coordinates>-1.928987159718,43.173358797242,0</coordinates></Point></Placemark>
+    <Placemark><name>ETZELAKO ARRITXURIAK</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 138</description><Point><coordinates>-1.9231365131253,43.170935634605,0</coordinates></Point></Placemark>
+    <Placemark><name>EZIOKO SOROA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 139</description><Point><coordinates>-1.9218266995237,43.206915038183,0</coordinates></Point></Placemark>
+    <Placemark><name>EZIOKO TONTORRA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 140</description><Point><coordinates>-1.922836838407,43.205474803782,0</coordinates></Point></Placemark>
+    <Placemark><name>JAIZKIBEL II (JAIZKIBEL)</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 143</description><Point><coordinates>-1.8388622247696,43.358315579609,0</coordinates></Point></Placemark>
+    <Placemark><name>KAUSO I (KAUSOKO LEPOA)</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 144</description><Point><coordinates>-1.8321389489083,43.243556786305,0</coordinates></Point></Placemark>
+    <Placemark><name>KAUSO II (KAUSOKO GAINA)</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 145</description><Point><coordinates>-1.8304922863746,43.243999195709,0</coordinates></Point></Placemark>
+    <Placemark><name>MENDIZORROTZ I</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 146</description><Point><coordinates>-2.0743741787793,43.297027615421,0</coordinates></Point></Placemark>
+    <Placemark><name>MULISKO GAINA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 147</description><Point><coordinates>-1.9463999200604,43.22821488419,0</coordinates></Point></Placemark>
+    <Placemark><name>MUNERRE</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 148</description><Point><coordinates>-1.8237795229235,43.247829347869,0</coordinates></Point></Placemark>
+    <Placemark><name>OIANLEKU NORTE</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 149</description><Point><coordinates>-1.8265643441542,43.2541971724,0</coordinates></Point></Placemark>
+    <Placemark><name>OIANLEKU SUR</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 150</description><Point><coordinates>-1.8249878364416,43.251614684818,0</coordinates></Point></Placemark>
+    <Placemark><name>TXIMISTA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 151</description><Point><coordinates>-1.9612799728366,43.208369651134,0</coordinates></Point></Placemark>
+    <Placemark><name>TXIMISTAKO EGIA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 152</description><Point><coordinates>-1.959592157705,43.206274234741,0</coordinates></Point></Placemark>
+    <Placemark><name>UNAMENE</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 153</description><Point><coordinates>-1.9213272647744,43.175871181546,0</coordinates></Point></Placemark>
+    <Placemark><name>URKULLU TXIKI EGIA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 154</description><Point><coordinates>-1.8208480194574,43.291219087107,0</coordinates></Point></Placemark>
+    <Placemark><name>ALGORRIETA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 270</description><Point><coordinates>-1.8322790888689,43.308399901206,0</coordinates></Point></Placemark>
+    <Placemark><name>ZARIA I</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 272</description><Point><coordinates>-1.8448033859613,43.242784931877,0</coordinates></Point></Placemark>
+    <Placemark><name>GUARDIKO LEPOA</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 279</description><Point><coordinates>-1.8230132235488,43.302947246141,0</coordinates></Point></Placemark>
+    <Placemark><name>MUNTTO</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 280</description><Point><coordinates>-1.9950241277971,43.196262626293,0</coordinates></Point></Placemark>
+    <Placemark><name>ONDARRE II</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 292</description><Point><coordinates>-2.1131581814073,42.991658290285,0</coordinates></Point></Placemark>
+    <Placemark><name>JAIZKIBEL V</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 302</description><Point><coordinates>-1.8384737326969,43.358626788865,0</coordinates></Point></Placemark>
+    <Placemark><name>ZARIA II</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 307</description><Point><coordinates>-1.8455412528359,43.242846409056,0</coordinates></Point></Placemark>
+    <Placemark><name>ZARIA III</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 308</description><Point><coordinates>-1.8463501219009,43.243061675674,0</coordinates></Point></Placemark>
+    <Placemark><name>ALMITXURI</name><styleUrl>#cromlech</styleUrl><description>Tipo: Cromlech | Cronología: Edad del Hierro | ID: 323</description><Point><coordinates>-2.0117136934115,43.122992299369,0</coordinates></Point></Placemark>
+  </Folder>
+
+
+  <!-- ================================================== -->
+  <!-- MONOLITOS -->
+  <!-- ================================================== -->
+
+  <Folder>
+    <name>🟠 Monolitos</name>
+
+    <Placemark><name>ARRIBIRIBILLETA</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Edad del Bronce | ID: 23</description><Point><coordinates>-2.3703322431808,43.176621171534,0</coordinates></Point></Placemark>
+    <Placemark><name>ARLUZE</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Sin determinar | ID: 106</description><Point><coordinates>-2.2751208312229,43.241377740998,0</coordinates></Point></Placemark>
+    <Placemark><name>ARRUBI</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Sin determinar | ID: 107</description><Point><coordinates>-2.0809820843035,43.009765655705,0</coordinates></Point></Placemark>
+    <Placemark><name>ATAURU GAÑE</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Sin determinar | ID: 108</description><Point><coordinates>-2.1108420102351,43.008515713851,0</coordinates></Point></Placemark>
+    <Placemark><name>IGARATZA III</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Neolítico/Bronce indeterminado | ID: 109</description><Point><coordinates>-2.0395057878493,42.989415967022,0</coordinates></Point></Placemark>
+    <Placemark><name>IRAZUSTAKO LEPOA</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Sin determinar | ID: 110</description><Point><coordinates>-2.073681689461,43.003196187339,0</coordinates></Point></Placemark>
+    <Placemark><name>JENTILLARRI</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Edad del Bronce | ID: 111</description><Point><coordinates>-2.1091134144633,42.991428766936,0</coordinates></Point></Placemark>
+    <Placemark><name>MUGARRIAUNDI</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Sin determinar | ID: 112</description><Point><coordinates>-2.4366465245223,42.95844371383,0</coordinates></Point></Placemark>
+    <Placemark><name>SALTARRI</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Sin determinar | ID: 113</description><Point><coordinates>-2.0945013494082,43.008288539121,0</coordinates></Point></Placemark>
+    <Placemark><name>SUPITAITZ</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Sin determinar | ID: 114</description><Point><coordinates>-2.1022757304725,42.988403679559,0</coordinates></Point></Placemark>
+    <Placemark><name>TXORITOKIETA</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Sin determinar | ID: 115</description><Point><coordinates>-1.9199805916389,43.289154627636,0</coordinates></Point></Placemark>
+    <Placemark><name>USOBELARTZA</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Sin determinar | ID: 116</description><Point><coordinates>-1.9787479427983,43.198054490423,0</coordinates></Point></Placemark>
+    <Placemark><name>ZORROTZARRI</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Sin determinar | ID: 117</description><Point><coordinates>-2.3520924860383,42.952052965111,0</coordinates></Point></Placemark>
+    <Placemark><name>MUGARRILUZE</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Sin determinar | ID: 268</description><Point><coordinates>-2.5112314288378,42.964009462043,0</coordinates></Point></Placemark>
+    <Placemark><name>IGARATZA IV</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Edad del Bronce | ID: 305</description><Point><coordinates>-2.0428801305574,42.99013762169,0</coordinates></Point></Placemark>
+    <Placemark><name>PAGARRETA II</name><styleUrl>#monolito</styleUrl><description>Tipo: Monolito | Cronología: Edad del Bronce | ID: 309</description><Point><coordinates>-2.3520915491612,42.946298682612,0</coordinates></Point></Placemark>
+  </Folder>
+
+
+  <!-- ================================================== -->
+  <!-- CISTAS -->
+  <!-- ================================================== -->
+
+  <Folder>
+    <name>🟣 Cistas</name>
+
+    <Placemark><name>ANDATZA III</name><styleUrl>#cista</styleUrl><description>Tipo: Cista | Cronología: Edad del Bronce | ID: 101</description><Point><coordinates>-2.0738270846139,43.245327840289,0</coordinates></Point></Placemark>
+    <Placemark><name>ATXURBI</name><styleUrl>#cista</styleUrl><description>Tipo: Cista | Cronología: Edad del Bronce | ID: 102</description><Point><coordinates>-2.2118741613023,42.983663737443,0</coordinates></Point></Placemark>
+    <Placemark><name>IRUMUGARRIETA II</name><styleUrl>#cista</styleUrl><description>Tipo: Cista | Cronología: Edad del Bronce | ID: 103</description><Point><coordinates>-2.3128339469206,42.996552274588,0</coordinates></Point></Placemark>
+    <Placemark><name>LANGAGORRI</name><styleUrl>#cista</styleUrl><description>Tipo: Cista | Cronología: Edad del Bronce | ID: 104</description><Point><coordinates>-1.9130433448951,43.266856672699,0</coordinates></Point></Placemark>
+    <Placemark><name>ONYI</name><styleUrl>#cista</styleUrl><description>Tipo: Cista | Cronología: Edad del Bronce | ID: 105</description><Point><coordinates>-1.9512324356961,43.232212325959,0</coordinates></Point></Placemark>
+    <Placemark><name>MARIOLA</name><styleUrl>#cista</styleUrl><description>Tipo: Cista | Cronología: Edad del Bronce | ID: 271</description><Point><coordinates>-1.9155481008984,43.274993558993,0</coordinates></Point></Placemark>
+    <Placemark><name>URTEAGAKO ZABALA</name><styleUrl>#cista</styleUrl><description>Tipo: Cista | Cronología: Edad del Bronce | ID: 273</description><Point><coordinates>-1.9529917292299,43.241665285488,0</coordinates></Point></Placemark>
+    <Placemark><name>ONDARRE</name><styleUrl>#cista</styleUrl><description>Tipo: Cista | Cronología: Edad del Bronce | ID: 293</description><Point><coordinates>-2.1133791581933,42.993352947028,0</coordinates></Point></Placemark>
+    <Placemark><name>ABILLETA</name><styleUrl>#cista</styleUrl><description>Tipo: Cista | Cronología: Edad del Bronce | ID: 311</description><Point><coordinates>-2.2599622299274,42.931854224989,0</coordinates></Point></Placemark>
+    <Placemark><name>ERROIZPE</name><styleUrl>#cista</styleUrl><description>Tipo: Cista | Cronología: Edad del Bronce | ID: 313</description><Point><coordinates>-2.0178550786454,43.125620556144,0</coordinates></Point></Placemark>
+  </Folder>
+
+
+  <!-- ================================================== -->
+  <!-- CASTILLOS MEDIEVALES -->
+  <!-- ================================================== -->
+
+  <Folder>
+    <name>⚫ Castillos medievales</name>
+
+    <Placemark><name>ARRASATE</name><styleUrl>#castillo</styleUrl><description>Tipo: Castillo medieval | Cronología: Medieval indeterminado | ID: 283</description><Point><coordinates>-2.4936095747408,43.064330087918,0</coordinates></Point></Placemark>
+    <Placemark><name>AUSA GAZTELU</name><styleUrl>#castillo</styleUrl><description>Tipo: Castillo medieval | Cronología: Medieval indeterminado | ID: 284</description><Point><coordinates>-2.1161397480199,43.015571641474,0</coordinates></Point></Placemark>
+    <Placemark><name>JENTILBARATZA</name><styleUrl>#castillo</styleUrl><description>Tipo: Castillo medieval | Cronología: Medieval indeterminado | ID: 282</description><Point><coordinates>-2.1693113860038,43.002030177534,0</coordinates></Point></Placemark>
+    <Placemark><name>ATXORROTZ</name><styleUrl>#castillo</styleUrl><description>Tipo: Castillo medieval | Cronología: Medieval indeterminado | ID: 281</description><Point><coordinates>-2.5406482500506,43.00170055532,0</coordinates></Point></Placemark>
+    <Placemark><name>BELOAGA</name><styleUrl>#castillo</styleUrl><description>Tipo: Castillo medieval | Cronología: Medieval indeterminado | ID: 285</description><Point><coordinates>-1.8446561127349,43.313748206845,0</coordinates></Point></Placemark>
+    <Placemark><name>DONOSTIA</name><styleUrl>#castillo</styleUrl><description>Tipo: Castillo medieval | Cronología: Medieval indeterminado | ID: 286</description><Point><coordinates>-1.9891176002399,43.325012259931,0</coordinates></Point></Placemark>
+    <Placemark><name>ELOSUA</name><styleUrl>#castillo</styleUrl><description>Tipo: Castillo medieval | Cronología: Medieval indeterminado | ID: 287</description><Point><coordinates>-2.3584560983799,43.138095671795,0</coordinates></Point></Placemark>
+    <Placemark><name>GAZTELUBERRI</name><styleUrl>#castillo</styleUrl><description>Tipo: Castillo medieval | Cronología: Medieval indeterminado | ID: 288</description><Point><coordinates>-2.2384443149899,42.93666591672,0</coordinates></Point></Placemark>
+    <Placemark><name>HONDARRIBIA</name><styleUrl>#castillo</styleUrl><description>Tipo: Castillo medieval | Cronología: Medieval indeterminado | ID: 289</description><Point><coordinates>-1.791357460837,43.363604190043,0</coordinates></Point></Placemark>
+    <Placemark><name>MENDIKUTE</name><styleUrl>#castillo</styleUrl><description>Tipo: Castillo medieval | Cronología: Medieval indeterminado | ID: 290</description><Point><coordinates>-2.1266716253181,43.145971277317,0</coordinates></Point></Placemark>
+    <Placemark><name>SAN ADRIAN</name><styleUrl>#castillo</styleUrl><description>Tipo: Castillo medieval | Cronología: Medieval indeterminado | ID: 291</description><Point><coordinates>-2.3153282011853,42.935395594958,0</coordinates></Point></Placemark>
+  </Folder>
+
+</Document>
+</kml>
