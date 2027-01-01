@@ -16,7 +16,7 @@ categoryById.set('castro', { id: 'castro', label: 'Castro', color: '#b0472a' });
 const DEFAULT_3D_STATUS = 'Arrastra para girar · rueda para acercar';
 const DEFAULT_2D_STATUS = 'Explora el mapa · acerca o selecciona un punto';
 
-// Castros con modelo 3D detallado propio (carpetas dentro de caminos milenarios/).
+// Castros con modelo 3D detallado propio (carpetas dentro de caminos-milenarios/).
 // El detalle (MDE 1 m + halo 2,5 m + murallas + capas) se incrusta en la escena regional con las
 // coordenadas UTM reales y escala 1/1000; `summit` es la cumbre real en coordenadas locales del MDE
 // (m, relativa a z_base) y `dir`/`distanceKm` reproducen el encuadre inicial del visor local:

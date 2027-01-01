@@ -27,7 +27,7 @@ Modelo 3D interactivo (Three.js) del **castro de Intxur** (Albiztur / Tolosa, Gi
 
 ## Abrir
 
-Este visor vive dentro de `caminos milenarios/intxur/`: en **Caminos milenarios** se abre desde la ficha de Intxur
+Este visor vive dentro de `caminos-milenarios/intxur/`: en **Caminos milenarios** se abre desde la ficha de Intxur
 («Abrir modelo 3D detallado»). En cuanto el modelo (MDE 1 m + halo 2,5 m + murallas) está listo se activa y funde en la propia vista
 regional (aunque estemos lejos) y después la cámara hace una espiral de zoom de más de 360° alrededor del castro; la capa de caminos
 sigue activa todo el tiempo. El modelo se incrusta **directamente en la escena 3D regional**, en su posición y escala reales; las capas
@@ -36,7 +36,7 @@ se controlan desde la barra superior integrada y al abrir quedan encendidas `MDE
 independiente (MDE 1 m aislado, sin halo; por defecto solo `MDE 1 m` + `Murallas`) también se puede abrir solo:
 
 ```bash
-cd "repos/asierai.github.io/caminos milenarios/intxur"
+cd "repos/asierai.github.io/caminos-milenarios/intxur"
 python -m http.server 8080
 # http://localhost:8080/
 ```
@@ -48,7 +48,7 @@ MDE 1 m (o la ortofoto PNOA), viendo como referencia el plano de Bertan (`data/p
 (`data/murallas.json`, líneas finas amarillas = muros, cian = fosos):
 
 ```bash
-cd "repos/asierai.github.io/caminos milenarios/intxur"
+cd "repos/asierai.github.io/caminos-milenarios/intxur"
 python tools/editor_server.py        # abre http://127.0.0.1:8770/editor.html
 ```
 

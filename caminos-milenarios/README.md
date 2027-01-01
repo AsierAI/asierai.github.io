@@ -10,8 +10,8 @@ Desde la raíz del repositorio:
 python -m http.server 8030
 ```
 
-Abre <http://localhost:8030/caminos%20milenarios/>. Hay que servirla por HTTP para que el navegador cargue los GeoJSON y el modelo 3D.
-Todo lo que necesita la app (incluidos `intxur/` y `murumendi/`) cuelga de `caminos milenarios/`, así que también funciona sirviendo
+Abre <http://localhost:8030/caminos-milenarios/>. Hay que servirla por HTTP para que el navegador cargue los GeoJSON y el modelo 3D.
+Todo lo que necesita la app (incluidos `intxur/` y `murumendi/`) cuelga de `caminos-milenarios/`, así que también funciona sirviendo
 esa carpeta directamente.
 
 - **3D Terreno**: relieve de Gipuzkoa con órbita, zoom, altura ajustable, caminos dibujados como cintas continuas, castros con etiquetas y yacimientos.
@@ -69,7 +69,7 @@ El KML completo original se conserva en `source/caminos-milenarios-completo.kml`
 El repositorio guarda los KML de origen, el JSON curado de castros, el límite de Gipuzkoa y el relieve ya preparado; no incluye el GeoTIFF completo. Para regenerar los GeoJSON, las texturas y el modelo 3D, instala `rasterio`, `numpy`, `scipy`, `matplotlib`, `pyproj`, `shapely` y `Pillow`, y ejecuta desde la raíz:
 
 ```powershell
-python "caminos milenarios/scripts/build_data.py" --dem "C:/ruta/al/mdt_lidar_2017_25m_etrs89.tif" --dem-fill "C:/ruta/al/ign_mdt25.tif"
+python "caminos-milenarios/scripts/build_data.py" --dem "C:/ruta/al/mdt_lidar_2017_25m_etrs89.tif" --dem-fill "C:/ruta/al/ign_mdt25.tif"
 ```
 
 `--dem-fill` es el **MDT 25 m del IGN** para la orla fuera del vuelo LiDAR 2017 (Navarra, Álava, Bizkaia); se obtiene una sola vez del WCS del IGN y no se guarda en el repositorio:
@@ -87,7 +87,7 @@ https://servicios.idee.es/wcs-inspire/mdt?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetC
 **Capa «Mapa 2D» sobre el relieve**: `terreno3d_mapa2d.webp` (4096 × 3308 px, ~2 MB) es un mosaico de teselas estándar de OpenStreetMap a zoom 13 (525 teselas, ~13 m/píxel) reproyectado de Web Mercator a la malla UTM de la textura del relieve y registrado por nodos igual que las paletas, de modo que calles, ríos, pueblos y topónimos caen en su sitio sobre la superficie 3D. Se genera una sola vez (no hay descargas ni peticiones a OSM al abrir la web; el visor 3D funciona sin conexión con el archivo local) con:
 
 ```powershell
-python "caminos milenarios/scripts/build_map2d.py" --zoom 13 --width 4096 --quality 80
+python "caminos-milenarios/scripts/build_map2d.py" --zoom 13 --width 4096 --quality 80
 ```
 
 El script cachea las teselas en la carpeta temporal (`%TEMP%/caminos_osm_z13`) para no volver a descargarlas, necesita `numpy`, `Pillow` y `pyproj`, y añade/actualiza la entrada `mapa2d` en `terreno3d.json`. Es una textura fija regional: en vista general se lee como el mapa 2D, pero al acercar mucho la cámara se pixela y los rótulos se ven proyectados sobre la perspectiva del relieve; no se aplica a los modelos LiDAR detallados. Atribución obligatoria: teselas © colaboradores de OpenStreetMap (ODbL); el visor la muestra en la nota inferior («Mapa © OpenStreetMap contributors · MDT LiDAR 25 m») cuando la capa está activa.
@@ -95,8 +95,8 @@ El script cachea las teselas en la carpeta temporal (`%TEMP%/caminos_osm_z13`) p
 El **halo de 2,5 m** de cada castro se genera a partir de todas las hojas LAZ de su carpeta (`intxur/data/laz`, `murumendi/data/laz`; requiere `laspy`, `numpy` y `scipy`):
 
 ```powershell
-python "caminos milenarios/scripts/laz2halo.py" --laz-dir "caminos milenarios/intxur/data/laz" --out "caminos milenarios/intxur/data/intxur_halo" --cell 2.5
-python "caminos milenarios/scripts/laz2halo.py" --laz-dir "caminos milenarios/murumendi/data/laz" --out "caminos milenarios/murumendi/data/murumendi_halo" --cell 2.5
+python "caminos-milenarios/scripts/laz2halo.py" --laz-dir "caminos-milenarios/intxur/data/laz" --out "caminos-milenarios/intxur/data/intxur_halo" --cell 2.5
+python "caminos-milenarios/scripts/laz2halo.py" --laz-dir "caminos-milenarios/murumendi/data/laz" --out "caminos-milenarios/murumendi/data/murumendi_halo" --cell 2.5
 ```
 
 El mismo script escribe `<nombre>_halo.bin` (uint16, filas N→S) y `<nombre>_halo.json` (ámbito UTM, `cell`, `cols`, `rows`, `z_base`, `z_scale`).

@@ -40,7 +40,7 @@ Modelo 3D interactivo (Three.js) del **castro de Murumendi** (Beasain / Itsasond
 
 ## Abrir
 
-Este visor vive dentro de `caminos milenarios/murumendi/`: en **Caminos milenarios** se abre desde la ficha de Murumendi
+Este visor vive dentro de `caminos-milenarios/murumendi/`: en **Caminos milenarios** se abre desde la ficha de Murumendi
 («Abrir modelo 3D detallado»). En cuanto el modelo (MDE 1 m + halo 2,5 m + murallas) está listo se activa y funde en la propia vista
 regional (aunque estemos lejos) y después la cámara hace una espiral de zoom de dos vueltas extra (~2–2,5 vueltas) alrededor del centro
 del recinto amurallado, con la cámara baja (~14° de elevación); la capa de caminos sigue activa todo el tiempo. El modelo se incrusta **directamente en la escena 3D regional**, en su posición y escala reales; las capas
@@ -50,7 +50,7 @@ respaldo si no hay WebGL. Como visor independiente (MDE 1 m aislado, sin halo; p
 puede abrir solo:
 
 ```bash
-cd "repos/asierai.github.io/caminos milenarios/murumendi"
+cd "repos/asierai.github.io/caminos-milenarios/murumendi"
 python -m http.server 8080
 # http://localhost:8080/
 ```

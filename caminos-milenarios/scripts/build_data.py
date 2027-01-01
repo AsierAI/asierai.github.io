@@ -1,7 +1,7 @@
 """Prepara las capas web y el modelo de terreno de Caminos milenarios.
 
 Desde la raíz del repositorio:
-  python "caminos milenarios/scripts/build_data.py" \
+  python "caminos-milenarios/scripts/build_data.py" \
       --dem "C:/Users/usuario/Downloads/mdt_lidar_2017_25m_etrs89/mdt_lidar_2017_25m_etrs89.tif"
 
 Necesita rasterio, numpy, scipy, matplotlib, pyproj, shapely y Pillow.
