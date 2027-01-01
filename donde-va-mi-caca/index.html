@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>¿Dónde va mi caca? · Mapa real del saneamiento de Donostialdea</title>
+<meta name="description" content="Pincha en tu casa y descubre el recorrido real de tus aguas por los colectores de Donostialdea hasta la EDAR de Loiola y el emisario de Mompás.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💩</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..900;1,9..144,500..900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/style.css?v=14">
+</head>
+<body>
+<div id="app">
+
+  <!-- MAPA -->
+  <div id="map" aria-label="Mapa interactivo de Donostialdea"></div>
+
+  <!-- CABECERA -->
+  <header class="brand" id="brand">
+    <div class="brand-kicker"><span class="dot"></span> DONOSTIALDEA · MAPA DEL SANEAMIENTO REAL</div>
+    <h1>¿Dónde va <em>mi caca</em>?<span class="brand-poop" aria-hidden="true">💩</span></h1>
+    <p class="brand-sub">Pincha en tu casa y te enseño el viaje por las alcantarillas, los colectores y la EDAR de Loiola… hasta el mar.</p>
+  </header>
+
+  <!-- LEYENDA / CAPAS -->
+  <div class="legend" id="legend">
+    <button class="legend-toggle" id="legendToggle" aria-expanded="true" aria-controls="legendBody">
+      <span class="legend-toggle-icon">🗺️</span><span class="legend-toggle-text">Capas y leyenda</span><span class="chev" aria-hidden="true">▾</span>
+    </button>
+    <div class="legend-body" id="legendBody">
+      <div class="legend-section">
+        <div class="legend-title">Qué ver en el mapa</div>
+        <label class="layer-row"><input type="checkbox" id="chkAlta" checked><span class="swatch sw-urumea"></span><span class="layer-name">Colectores principales <small>(red de alta, AGASA)</small></span></label>
+        <label class="layer-row"><input type="checkbox" id="chkMuni" checked><span class="swatch sw-muni"></span><span class="layer-name">Red municipal <small>(calles)</small></span></label>
+        <label class="layer-row"><input type="checkbox" id="chkFac" checked><span class="swatch sw-fac">🏭</span><span class="layer-name">EDAR, bombeos y tanques</span></label>
+        <label class="layer-row rain-row"><input type="checkbox" id="chkRain"><span class="swatch sw-rain">🌧️</span><span class="layer-name">Día de lluvia <small>(aliviaderos)</small></span></label>
+      </div>
+      <div class="legend-section legend-systems">
+        <div class="legend-title">Sistemas de colectores</div>
+        <div class="sys-list">
+          <span class="sys-chip"><i class="sw-dot" style="background:#1687b0"></i>Urumea</span>
+          <span class="sys-chip"><i class="sw-dot" style="background:#7a55d6"></i>Herrera</span>
+          <span class="sys-chip"><i class="sw-dot" style="background:#e2673a"></i>Santa Catalina</span>
+          <span class="sys-chip"><i class="sw-dot" style="background:#8d939c"></i>Otros</span>
+          <span class="sys-chip"><i class="sw-line-dash"></i>Conexión estimada</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL -->
+  <aside class="panel" id="panel" aria-live="polite">
+    <div class="panel-scroll" id="panelScroll">
+
+      <!-- VISTA INICIAL -->
+      <section class="view" id="viewIntro">
+        <div class="intro-pill">👆 Pincha en una casa del mapa</div>
+        <h2 class="intro-h">Tu caca no desaparece.<br>Hace <em>este</em> viaje.</h2>
+        <p class="intro-p">Cada vez que tiras de la cadena, el agua sale de tu casa, baja por la tubería de la calle y recorre los colectores de Donostialdea hasta la depuradora. Aquí puedes seguir el recorrido, con la red real dibujada sobre el mapa.</p>
+
+        <div class="flow" aria-hidden="true">
+          <div class="flow-step"><span class="flow-ico">🏠</span><span>Tu casa</span></div>
+          <i>→</i>
+          <div class="flow-step"><span class="flow-ico">🕳️</span><span>Alcantarillas</span></div>
+          <i>→</i>
+          <div class="flow-step"><span class="flow-ico">🏭</span><span>EDAR Loiola</span></div>
+          <i>→</i>
+          <div class="flow-step"><span class="flow-ico">🌊</span><span>Mompás</span></div>
+        </div>
+
+        <div class="chips-label">O prueba en un municipio:</div>
+        <div class="chips" id="chips"></div>
+
+        <div class="stats-row">
+          <div class="stat"><b>3</b><span>colectores principales: Santa Catalina, Urumea y Herrera</span></div>
+          <div class="stat"><b>10</b><span>municipios comparten la EDAR de Loiola</span></div>
+          <div class="stat"><b>1.200 m</b><span>mar adentro sale el agua depurada por el emisario de Mompás</span></div>
+        </div>
+
+        <details class="about">
+          <summary>¿De dónde salen estos datos?</summary>
+          <p>Los colectores principales son los del <strong>SIG público de Aguas del Añarbe</strong> (red de alta). Las tuberías de calle vienen de las redes municipales publicadas (Donostia, Errenteria, Oiartzun, Hernani, Urnieta, Usurbil, Lezo y Pasaia). El emisario y los difusores de Mompás también son los reales del SIG.</p>
+          <p>El trazado de tu casa hasta la red es una conexión estimada (la acometida privada no es pública). Donde el dato publicado tiene pequeños huecos, el camino usa una <em>conexión estimada</em> marcada con línea discontinua. En Lasarte-Oria, Astigarraga, Lezo o Pasai Donibane solo hay publicada red de alta: allí se conecta directamente al colector más cercano.</p>
+          <p>Tiempo de viaje: estimación a velocidad de flujo por gravedad (0,8 m/s en red municipal y 1,2 m/s en colectores). No es un dato hidráulico medido.</p>
+        </details>
+      </section>
+
+      <!-- VISTA VIAJE -->
+      <section class="view" id="viewJourney" hidden></section>
+
+      <!-- VISTA ERROR -->
+      <section class="view" id="viewError" hidden></section>
+
+    </div>
+  </aside>
+
+  <!-- PERFIL LONGITUDINAL (visualización extra del recorrido) -->
+  <div class="profile-modal" id="profileModal" hidden>
+    <div class="profile-backdrop" data-close="1"></div>
+    <div class="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+      <header class="profile-head">
+        <div class="profile-head-text">
+          <div class="j-eyebrow">Sección longitudinal · el viaje en altura</div>
+          <h2 class="profile-title" id="profileTitle">El recorrido, como un corte del terreno</h2>
+          <div class="profile-sub" id="profileSub"></div>
+        </div>
+        <button class="profile-close" id="profileClose" type="button" aria-label="Cerrar el perfil" title="Cerrar (Esc)">✕</button>
+      </header>
+      <div class="profile-body" id="profileBody">
+        <div class="profile-chart-scroll" id="profileChartScroll">
+          <div class="profile-chart" id="profileChart"></div>
+        </div>
+        <div class="profile-stats" id="profileStats"></div>
+        <div class="profile-legend" aria-hidden="true">
+          <span class="pfl"><i class="pfl-line" style="background:#2a1a10"></i>Gravedad <small>(cota real del SIG)</small></span>
+          <span class="pfl"><i class="pfl-line" style="background:#e2673a"></i>Impulsión / bombeo</span>
+          <span class="pfl"><i class="pfl-line pfl-dash" style="border-color:#2a1a10"></i>Sin cota publicada <small>(interpolado)</small></span>
+          <span class="pfl"><i class="pfl-line" style="background:#0f7f9e"></i>Emisario <small>(terrestre esquemático · submarino según proyecto)</small></span>
+          <span class="pfl"><i class="pfl-box" style="background:#eadbc3"></i>Terreno <small>(DEM 25 m)</small></span>
+          <span class="pfl"><i class="pfl-box" style="background:#cfeae2"></i>Mar</span>
+        </div>
+        <div class="profile-pois-wrap">
+          <div class="profile-h">Puntos por los que pasa</div>
+          <div class="profile-pois" id="profilePois"></div>
+        </div>
+        <p class="profile-note" id="profileNote"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast" role="status"></div>
+
+  <!-- CARGANDO -->
+  <div class="loader" id="loader">
+    <div class="loader-card">
+      <div class="loader-poop">💩</div>
+      <div class="loader-title">Abriendo las alcantarillas…</div>
+      <div class="loader-sub">Cargando la red real de saneamiento de Donostialdea</div>
+      <div class="loader-bar"><i></i></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/caca-data.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
+</body>
+</html>

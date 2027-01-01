@@ -1,0 +1,12 @@
+# --- donde-va-mi-caca: datos fuente pesados, solo para regenerar (no los sirve la web) ---
+# Lo que se publica es index.html + css/ + js/ (caca-data.js ya lleva la red, cotas y DEM incrustados).
+# data/ se vuelve a descargar con:  python tools/download_data.py  y  python tools/download_dem.py
+/data/
+
+# Python / temporales (el .gitignore raíz del repo ya cubre casi todo, esto lo hace autónomo)
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
